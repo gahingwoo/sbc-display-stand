@@ -132,7 +132,7 @@ def main():
         f"- 热熔螺母 M2.5 × {P.INSERT_LENGTH:g}：压进边框凸台（从背面）、板托的铜柱座和 4 个脚座。"
         "不要压太深，边框里螺母孔尖端离玻璃台阶只有 1.9 mm。",
         "- 五金、FFC、电子件见 `docs/BOM.md`（核心 BOM）。",
-        "- 可选模块（顶部夹、传感器舱、PoE 位）不在这个包里，见 `addons/<name>/`。",
+        "- 可选的 PoE 位不在这个包里，见 `addons/poe-mount/`。",
         "",
     ]
     (PACK / "PRINT.md").write_text("\n".join(md), encoding="utf-8")

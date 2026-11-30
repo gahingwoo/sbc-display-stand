@@ -39,6 +39,9 @@ class Board:
     io_panel: object = None  # I/O panel (connector cut-outs) for this board
     standoff_h: float | None = None
     source: str = ""
+    # DSI / touch reached through adapter boards that aren't chosen yet: the
+    # FFC route is not final, so its check reports WARNINGs, not failures.
+    route_via_adapter: bool = False
     # Real board outline (x0, y0, x1, y1) when `outline` is a bay-frame extent
     # (boards placed into the bay with in_bay()); None = (0, 0) + outline.
     body: tuple | None = None
@@ -72,23 +75,51 @@ _PI_HOLES = [
 # 40-pin header: centre X = 3.5 + 29 = 32.5 [PI5-DRW]. Its Y is drawn on the
 # top hole line but NOT dimensioned -> TODO.
 PI5_HEADER40_X = 32.5
-PI5_HEADER40_Y = None  # TODO: measure from drawing  (not dimensioned on [PI5-DRW])
+PI5_HEADER40_Y = 52.5  # [PI5-STEP] header body y 49.96..55.04 (not dimensioned on [PI5-DRW])
 # Also on [PI5-DRW]: a Ø3 hole 6 below the top-right mounting hole, i.e.
 # (61.5, 46.5) (fan / heatsink); a 4-pin header (PoE) centred 6 above the
 # bottom-right hole. Not used by the case.
 PI5_EXTRA_HOLE = (61.5, 46.5, 3.0)
 
+# [PI5-STEP]: Raspberry Pi Ltd's official Pi 5 STEP (RaspberryPi5-step.zip,
+#   pip.raspberrypi.com RP-010083-CA, sha256 6841637b4cfa97637bf34b529bfe896f24d9634b2c40b57a156781f55d88f06f;
+#   rpi-5b_no_graphics.step sha256 78164070c1cc7ab854382950d2e85926c6e35432f1e5a146b733397a7c6afb44;
+#   MIT licence), in ~/sbc-display-stand-ref/rpi5/step/. Its PCB solid is
+#   x 0..85, y 0..56 (= board coords); connector bodies read as solid
+#   bounding boxes (the solids are unnamed, identified by shape):
+#   - two 22P 0.5 mm MIPI (CAM/DISP) connectors, vertical entry, 3.0 x 16.7,
+#     3.98 above the PCB: x 47.10..50.16 and x 53.30..56.36, y 0.14..16.85;
+#   - 40-pin header body x 7.10..57.90, y 49.96..55.04.
+# Display: the panel is 31P, so a 31P -> 22P DSI adapter (TODO: pick part)
+# sits on the LCM back in the "LCM 座子" zone, and a 22P 0.5 mm FFC
+# ((22 + 1) x 0.5 = 11.5 wide) runs from it through the LCM slot, around the
+# the board's x = 0 edge (the connector's long side runs along y, so the
+# FFC leaves along x; towards x = 85 it would cross the RJ45), into the MIPI
+# connector from above. Either MIPI port works; the one at x 53.30 is used.
+# Both MIPI connectors span the y = 3.5 hole row, so the FFC passes the
+# corner standoff: the route is a WARNING until the adapter is chosen.
+# Touch: the Pi has no touch connector. The 6P touch FFC goes to a 6P FFC ->
+# 2.54 mm breakout (TODO: pick part) on J8: 3V3 (1), SDA1 (3), SCL1 (5),
+# GND (6) and two GPIOs for INT / RST (pins 11, 13); the target is J8 pins
+# 1..14, cable from the y = 56 edge.
+_PI5_DSI = (53.30, 0.14, 56.36, 16.85)
+_PI5_J8_1_14 = (7.10, 49.96, 7.10 + 7 * 2.54, 55.04)
 RASPBERRY_PI_5 = Board(
     name="raspberry_pi_5",
     outline=(85.0, 56.0),
     holes=_PI_HOLES,
     pcb_hole_d=2.7,  # [PI5-DRW] Ø2.7 -> M2.5 only
     keepout_d=None,  # TODO: measure from drawing  (the pad ring is drawn, not dimensioned on [PI5-DRW])
-    connectors=None,  # TODO: measure from drawing  ([PI5-DRW] draws the two 22-pin MIPI
-                      # CAM/DISP connectors next to the RJ45 but does not dimension them;
-                      # the header Y is not dimensioned either, see above)
+    connectors=(
+        Connector("MIPI1", "dsi", _PI5_DSI, "top", "[PI5-STEP] 22P 0.5 vertical; via a 31P->22P adapter (TODO)",
+                  height=3.98, entry="-x", ffc_w=(22 + 1) * 0.5),
+        Connector("J8", "touch", _PI5_J8_1_14, "top",
+                  "[PI5-STEP] header pins 1..14; via a 6P FFC -> 2.54 breakout (TODO)", entry="+y",
+                  ffc_w=(6 + 1) * 0.5),
+    ),
     standoff_h=P.STANDOFF_H,
-    source="Raspberry Pi 5 mechanical drawing RP-008347-DS-1 [PI5-DRW]",
+    route_via_adapter=True,  # 31P -> 22P DSI adapter and touch breakout not chosen yet
+    source="Raspberry Pi 5 mechanical drawing RP-008347-DS-1 [PI5-DRW] + official STEP [PI5-STEP]",
 )
 
 # LCSC TaishanPi 1M (立创·泰山派1M, RK3566), sold as "LCSC TaishanPi Dev Board".
@@ -337,6 +368,15 @@ ALL_BOARDS = {b.name: b for b in (RASPBERRY_PI_5, TAISHANPI_3M, TAISHANPI_1M, ES
 # Boards whose hole patterns go on the back plate.
 # Boards the case must support (one is installed at a time: dev board OR driver board).
 ENABLED_BOARDS = [RASPBERRY_PI_5, TAISHANPI_3M, TAISHANPI_1M, DRIVER_BOARD]  # one is fitted at a time
+
+
+def selected():
+    """The board this build is for (params.BOARD): BOM cables, previews and
+    the viewer's default. Every enabled board is still checked."""
+    by = {b.name: b for b in ENABLED_BOARDS}
+    if P.BOARD not in by:
+        raise ValueError(f"params.BOARD {P.BOARD!r} is not an enabled board: {sorted(by)}")
+    return by[P.BOARD]
 
 
 def fits_bay(board):

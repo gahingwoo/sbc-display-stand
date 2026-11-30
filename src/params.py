@@ -165,6 +165,10 @@ BOARD_ALIGN = "lower_left"
 # dy 3.5..7.5 for the Pi pattern at that dx. Middle of the window.
 TSPI1M_BAY_OFFSET = (5.5, 5.5)
 
+# The board this build is for: BOM cables and adapters, previews and the 3D
+# viewer's default. Every board in boards.ENABLED_BOARDS is still checked.
+BOARD = "taishanpi_3m"  # "taishanpi_3m" | "taishanpi_1m" | "raspberry_pi_5" | "driver_board"
+
 # Brass hex standoff, M2.5 female-female (purchased part).
 STANDOFF_HEX_AF = 5.0  # across flats of a common M2.5 brass standoff; CHECK the part you buy.
                        # Across corners = AF / cos(30) = 5.774 must fit the PCB keepout (asserted).
@@ -364,18 +368,6 @@ def check_display_stack():
             out.append(f"{name}: {a:.3f} != {b:.3f}")
     return out
 
-
-# ---------------------------------------------------------------------------
-# Top edge: the only add-on geometry in the core. A catch rail along the top
-# edge of the back plate's outer face, and a band below it kept free so an
-# add-on (addons/top-clip) can hook the rail. No holes, no routing.
-# ---------------------------------------------------------------------------
-TOP_RAIL_W = WALL  # rail width (y)
-TOP_RAIL_H = 1.0  # ASSUMED: rail height off the outer face = an add-on's snap undercut
-TOP_EDGE_GAP = 0.25  # ASSUMED: fit gap an add-on keeps to the case, per side
-TOP_EDGE_KEEP = TOP_RAIL_W + TOP_EDGE_GAP + WALL + TOP_RAIL_H  # derived: band below the top edge
-#   (outer face) kept free of tray / feet: rail + gap + a WALL-thick hook arm + its undercut.
-#   addons/top-clip asserts its snap arm fits in it.
 
 # ---------------------------------------------------------------------------
 # Board tray (owner decision): the board's standoffs sit on a separate printed

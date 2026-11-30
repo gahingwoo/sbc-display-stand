@@ -545,3 +545,45 @@ of each section. Numbers come from `export.py` output unless noted.
     with `FPC_MIN_BEND_R` 3 (an S-fold needs about 6.3 mm, and there are
     5 mm under the board and 5 mm behind the LCM). If the real FFC allows
     R ≤ 1.5 mm, an S-fold under the board fits (about 3.3 mm).
+80. **Top clip, camera, sensor pod and standalone base out of the main
+    line** — original: add-ons in `addons/top-clip` and `addons/sensor-pod`
+    (70–74) → problem:
+    - the camera route worked only for the TaishanPi 3M; the 1M needs a
+      longer FFC, the Pi a different connector, and the driver board has no
+      CSI;
+    - the clip, pod and checks cost upkeep on every core change;
+    - a standard USB webcam with a monitor clip does the job →
+    decision:
+    - tag `archive/top-clip-sensor` (pushed) keeps everything;
+    - main drops both add-ons, the top-edge rail and its free band
+      (`TOP_RAIL_*`, `TOP_EDGE_*`), and the tray, feet and PoE rules that
+      kept clear of them;
+    - the board tray now reaches up to one WALL inside the plate's top edge;
+    - the sensor pod will come back later as a separate accessory, designed
+      on its own;
+    - README: "camera: use a USB webcam with a monitor clip";
+    - the PoE mount stays in `addons/`.
+
+    The boards' CSI connector data stays in boards.py (board facts; still
+    used for the standoff-under-connector check). Reason: owner.
+81. **Routes per board, selected board** — original: DSI / touch routes
+    were checked for every board whose connectors were known; the Pi 5 had
+    none → decision:
+    - every board gives its own DSI and touch positions in boards.py;
+    - the routes and checks are generated from those, for every enabled
+      board;
+    - `params.BOARD` picks the board the build is for (BOM cables and
+      adapters, previews, the viewer's default);
+    - the LCM slot is as wide as the widest DSI FFC of the enabled boards
+      (11.5 for the Pi's 22P, was 9.6).
+
+    Raspberry Pi 5, from its official STEP (solid bounding boxes):
+    - MIPI 22P connectors at x 47.1–50.2 and 53.3–56.4, y 0.1–16.9,
+      vertical entry; the 22P FFC leaves along x and wraps the x = 0 edge;
+    - touch to J8 pins 1–14 through a 6P → header breakout;
+    - the MIPI connectors span the y = 3.5 hole row, so the 22P FFC passes
+      a corner standoff.
+
+    Boards with `route_via_adapter` (the Pi: 31P → 22P adapter and breakout
+    not chosen) report route hits as WARNINGs. All four boards run: the
+    3M, 1M and driver board pass; the Pi 5 warns.

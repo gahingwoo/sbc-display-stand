@@ -14,7 +14,7 @@ single-board-computer cases do it.
   standoff set (fit the screws for the board in use), vent slots over the
   board, and a cut-out at a wall keyhole it would cover.
 - Open sides: left (stand, DSI FFC in), the port sides (USB / Ethernet down,
-  long-edge ports out) and the top (camera FFC). Per-board side panels go
+  long-edge ports out) and the top. Per-board side panels go
   through the `io_panel` hook in boards.py (not made yet).
 
 Why not posts on the tray: placed by rule around the bay, only 3 posts fit

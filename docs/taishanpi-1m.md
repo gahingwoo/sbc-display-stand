@@ -43,8 +43,6 @@ your board.
 | Keep-out | pad Ø6.5 ≥ standoff 5.774 across corners: OK |
 | DSI FFC | 56.5 mm, nearest standoff 3.59 mm: clear |
 | Touch FFC (6P extension) | 63.0 mm, nearest standoff 5.44 mm: clear |
-| Camera FFC | needs 92.7 mm, so 100 mm (`CAM_FPC_LEN_BOARD`, ASSUMED). The 80 mm used for the 3M doesn't reach. Shared camera X range unchanged: 145.3–159.8. |
-| Wake lead | to FPC5 through a 39P breakout: 122 mm (sensors_only), 172 mm (both) ≤ 250 |
 
 ## Display connector: pin-for-pin check
 

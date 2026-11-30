@@ -52,10 +52,9 @@ def collar_top():
     return max(P.PLATE_T, 2 * P.FPC_MIN_BEND_R) - P.PLATE_T
 
 
-def clip_arm_low_y(L):
-    """Lowest Y of the top-edge band kept free for an add-on hook
-    (params.TOP_EDGE_KEEP)."""
-    return L["outline"][3] - P.TOP_EDGE_KEEP
+def top_limit_y(L):
+    """Highest Y of the tray: one WALL inside the back plate's top edge."""
+    return L["outline"][3] - P.WALL
 
 
 def tray_layout(L):
@@ -72,16 +71,15 @@ def tray_layout(L):
     x0 = min(bx0, min(x - br for x, _ in mounts))
     right_ribs = [r[0] for r in L["ribs"] if r[0] > (ox0 + ox1) / 2]
     x1 = (min(right_ribs) if right_ribs else ox1 - L["outline_r"]) - g
-    # Y: down to the bottom frame screws' washers, up to CLIP_GAP below the
-    # top-edge band (the top screws get pads in the arm gaps).
+    # Y: down to the bottom frame screws' washers, up to one WALL inside the
+    # plate's top edge.
     supports = [(x, y) for x, y in L["frame_screws"] if x0 + hr <= x <= x1 - hr + 1e-9]
     ys = sorted({round(y, 6) for _, y in supports})
     if len(ys) < 2:
         raise AssertionError(f"board tray: needs frame screws in two rows inside X {x0:.2f}..{x1:.2f}, got {supports}")
     y0 = max(min(ys) - hr, oy0)
-    y1 = clip_arm_low_y(L) - P.TOP_EDGE_GAP
-    rail_y0 = oy1 - P.TOP_RAIL_W
-    pad_y1 = rail_y0 - g  # pads stop TRAY_GAP below the clip catch rail
+    y1 = top_limit_y(L)
+    pad_y1 = y1
     box = (x0, y0, x1, y1)
     openings = []
     for k, c in L["collars"].items():
@@ -320,8 +318,8 @@ def check_tray(L, boards=None):
     for r in L["ribs"]:
         if S._overlap(S._grow(r, P.TRAY_GAP - 1e-6), T["box"]):
             bad.append(f"tray overlaps the edge rib {r}")
-    if T["pad_y1"] > oy1 - P.TOP_RAIL_W - P.TRAY_GAP + 1e-9 or y1 > clip_arm_low_y(L) - P.TOP_EDGE_GAP + 1e-9:
-        bad.append("tray reaches the clip rail / snap arm")
+    if T["pad_y1"] > top_limit_y(L) + 1e-9 or y1 > top_limit_y(L) + 1e-9:
+        bad.append("tray reaches past the plate's top edge margin")
     sr = L["stand_rect"]
     if sr and S._overlap(S._grow(sr, P.TRAY_GAP - 1e-6), T["box"]):
         bad.append(f"tray overlaps the stand footprint {sr}")

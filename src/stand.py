@@ -165,11 +165,16 @@ def case_layout(boards=None, thermal_check=True):
     # FPC_MIN_BEND_R, so the plate is thickened to 2 R by a collar there.
     R, mg = P.FPC_MIN_BEND_R, P.FPC_SLOT_MARGIN
     zx0 = P.LCM_FPC_ZONE[0]
+    # widest DSI FFC that crosses: the panel's 31P (LCM_FFC_W), or a board's
+    # own DSI FFC after an adapter on the LCM side (e.g. Raspberry Pi 22P)
+    ffc_w = max([P.LCM_FFC_W] + [c.ffc_w for b in boards for c in (b.connectors or ())
+                                 if c.kind == "dsi" and c.ffc_w])
+    L["lcm_ffc_w"] = ffc_w
     L["slots"] = {
-        # LCM: only the 9.6 mm FFC crosses (see params.LCM_FFC_W). Centred on
-        # the "LCM 座子" zone in Y, at the zone's edge facing the boards in X.
-        "lcm": (zx0 - mg, P.FPC_EXIT_Y - P.LCM_FFC_W / 2 - mg,
-                zx0 - mg + 2 * R + 2 * mg, P.FPC_EXIT_Y + P.LCM_FFC_W / 2 + mg),
+        # LCM: only the DSI FFC crosses. Centred on the "LCM 座子" zone in Y,
+        # at the zone's edge facing the boards in X.
+        "lcm": (zx0 - mg, P.FPC_EXIT_Y - ffc_w / 2 - mg,
+                zx0 - mg + 2 * R + 2 * mg, P.FPC_EXIT_Y + ffc_w / 2 + mg),
         # touch FPC: drops behind the LCM's bottom edge, next to the frame wall
         "touch": (P.TOUCH_FPC_X[0] - mg, py0, P.TOUCH_FPC_X[1] + mg, py0 + 2 * R + 2 * mg),
     }
@@ -890,7 +895,10 @@ def board_connector_report(L, boards=None):
                     f"nearest standoff {gap:.2f} mm ({seg})")
             if slot_key == "touch adapter" and length > P.TOUCH_EXT_LEN:
                 hits.append(f"6P FFC extension needs {length:.1f} mm > TOUCH_EXT_LEN {P.TOUCH_EXT_LEN:g}")
-            if hits:
+            if hits and b.route_via_adapter:  # adapters not chosen yet: the route is not final
+                warnings.append(what + ", route not final (adapter TODO), conservative check hits: "
+                                + "; ".join(sorted(set(hits))))
+            elif hits:
                 problems.append(what + ", blocked by: " + "; ".join(sorted(set(hits))))
             else:
                 ok.append(what + ", clear")
@@ -1161,10 +1169,6 @@ def build_back_plate(L, extra_holes=()):
         plate -= _ef_chamfer(to_back(x), y, board_hole_d(b) / 2, 0)
     for a_, b_, c_, d_ in L["vents"]:
         plate -= _rbox(to_back(c_), b_, to_back(a_), d_, P.VENT_SLOT_W / 2 - 0.01, -1, t + 1)
-    # catch rail along the top edge (outer face): the only add-on geometry in the core
-    ry1 = L["outline"][3]
-    rx0, rx1 = L["outline"][0] + L["outline_r"], L["outline"][2] - L["outline_r"]
-    plate += _box(to_back(rx1), ry1 - P.TOP_RAIL_W, to_back(rx0), ry1, t, t + P.TOP_RAIL_H)
     kr, sw = P.KEYHOLE_HEAD_D / 2, P.KEYHOLE_SLOT_W / 2
     for x, y in L["keyholes"]:
         plate -= Pos(to_back(x), y, t / 2) * Cylinder(kr, t * 3)

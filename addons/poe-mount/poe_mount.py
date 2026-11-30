@@ -77,19 +77,13 @@ def keyhole_openings(L):
     return [(x - kr, y - kr, x + kr, y + P.KEYHOLE_SLOT_L + sw) for x, y in L["keyholes"]]
 
 
-def clip_arm_zone(L):
-    """Where the optional top clip's snap arm + hook sit behind the back plate
-    (whole width, conservative): from the hook's lead-in up to the top edge."""
-    return (L["outline"][0], L["outline"][3] - P.TOP_EDGE_KEEP, L["outline"][2], L["outline"][3])
-
-
 def route_channel_y(L):
     """Centre of the free band above the keyhole openings and below the top
     row of frame screw heads: where the USB-C cable crosses the case."""
     top_k = max(r[3] for r in keyhole_openings(L))
     y_top_row = max(y for _, y in L["frame_screws"])
     heads = y_top_row - P.SCREW_HEAD_KEEP_D / 2
-    lim = min(heads, clip_arm_zone(L)[1])
+    lim = heads
     return (top_k + lim) / 2, top_k, lim
 
 
@@ -153,8 +147,7 @@ def _obstacles(L, boards=None):
     reach = max(v[2] for v in P.PLUGS.values()) + P.PLUG_BEND_SPACE
     out = [("stand footprint", L["stand_rect"]), ("board bay", L["bay"]),
            ("bay outer-edge plug zone", (bx1, by0, bx1 + reach, by1)),
-           ("touch FPC run", L["touch_run"]["band"]), ("top clip rail", (L["outline"][0], L["outline"][3] - P.TOP_RAIL_W,
-                                                                          L["outline"][2], L["outline"][3]))]
+           ("touch FPC run", L["touch_run"]["band"])]
     out += [(f"{k} FPC slot collar", c) for k, c in L["collars"].items()]
     out += [("rib", r) for r in L["ribs"]]
     out += [("vent", v) for v in L["vents"]]
@@ -342,12 +335,12 @@ def usbc_routes(L, M, boards=None):
     """USB-C cable, splitter top end -> each board's USB-C power input.
     Route: straight up out of the exit into the channel above the keyholes,
     along it to the plug's bend-space end (past the case's outer edge), down
-    to the plug. Checked like the FFC / wake-lead routes:
+    to the plug. Checked like the FFC routes:
       - length (plan + z hops + the plug's bend space) <= POE_USBC_CABLE_LEN;
       - the band (cable diameter + FFC_STANDOFF_CLEARANCE) clear of the
         stand footprint, the board bay and its other plugs, the FFC slots and
         collars, the touch FPC run, the bay's FFC bands, keyholes, vents,
-        frame screw heads, the top clip rail and snap-arm zone;
+        frame screw heads;
       - straight bend space at both ends.
     Boards whose power input is unknown: WARNING (TODO), not a failure.
     Returns (problems, warnings, ok); routes in M["routes"]."""
@@ -381,7 +374,7 @@ def usbc_routes(L, M, boards=None):
         first = math.hypot(pts[1][0] - p0[0], pts[1][1] - p0[1])
         if first < P.PLUG_BEND_SPACE - 1e-9:
             hits.append(f"only {first:.1f} mm straight after the splitter exit (< PLUG_BEND_SPACE)")
-        rects = _obstacles(L, boards) + [("PoE cradle", M["footprint"]), ("top clip snap arm", clip_arm_zone(L))]
+        rects = _obstacles(L, boards) + [("PoE cradle", M["footprint"])]
         others = [k for k in b.connectors if k.kind in P.PLUGS and k is not con]
         rects += [(f"{k.name} plug", (lambda q: (q[0], q[1], q[3], q[4]))(S.plug_envelope(L, b, k, boards)))
                   for k in others]

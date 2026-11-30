@@ -1,8 +1,8 @@
 """Build the CORE parts and write STEP + STL to out/.
 
 Core: frame, back plate, board tray, board cover, stand, removable case feet (keyholes on the plate),
-test pieces. Optional add-ons (top clip, sensor pod + standalone base, PoE
-mount) are NOT built here: each has its own script in addons/<name>/export.py.
+test pieces. The optional PoE mount is NOT built here: it has its own script,
+addons/poe-mount/export.py.
 
 Usage:
     .venv/bin/python export.py            # export what is buildable, list what is blocked
@@ -300,7 +300,7 @@ def main():
     OUT.mkdir(exist_ok=True)
     blocked = []
 
-    print("Enabled boards:", ", ".join(b.name for b in B.ENABLED_BOARDS))
+    print("Enabled boards:", ", ".join(b.name for b in B.ENABLED_BOARDS), f"(selected: {B.selected().name})")
     export_test_plate()
     C = export_display_case()
     L = C["layout"]

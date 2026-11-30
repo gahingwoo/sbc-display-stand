@@ -67,7 +67,7 @@ def plan(L, boards, name, title, plugs=True):
          f'<text x="{m}" y="28" font-size="18" font-weight="bold">{title}</text>',
          f'<text x="{m}" y="50" fill="#555" font-size="11">FRONT view x-ray. Grey = frame bosses, gold hex = M2.5 '
          'standoffs, blue = FFC slots + collars, purple = stand / VESA 75 (M4), green = FFC paths, '
-         'tan = board tray (dashed: its openings), dark discs = feet, thin band at the top edge = add-on rail.</text>',
+         'tan = board tray (dashed: its openings), dark discs = feet.</text>',
          R((x0, y0, x1, y1), fill="#eef1f5", stroke="#222", stroke_width=1.5, rx=L["outline_r"] * k),
          R(L["pocket_lcm"], fill="none", stroke="#999", stroke_dasharray="6,3")]
     if L.get("tray"):  # board tray (on the back plate's outer face), openings drawn on top
@@ -87,7 +87,6 @@ def plan(L, boards, name, title, plugs=True):
         o.append(R(s, fill="white", stroke="#1f4e8c", stroke_width=1.5))
     for r in L["ribs"]:
         o.append(R(r, fill="#2e7d32"))
-    o.append(R((x0 + L["outline_r"], y1 - P.TOP_RAIL_W, x1 - L["outline_r"], y1), fill="#777"))
     o.append(R(L["stand_rect"], fill="#d7c4ec", stroke="#6a3d9a", opacity="0.8"))
     for x, y in L["vesa_holes"]:
         o.append(Cc(x, y, P.M4_CLEAR_D / 2, fill="white", stroke="#6a3d9a"))
@@ -154,7 +153,7 @@ if __name__ == "__main__":
     L = R["case"]["layout"]
     plan(L, B.ENABLED_BOARDS, "preview_case_plan.svg", "Display case (core): all supported boards")
     for b, title in ((B.TAISHANPI_3M, "TaishanPi 3M"), (B.TAISHANPI_1M, "TaishanPi 1M"),
-                     (B.RASPBERRY_PI_5, "Raspberry Pi 5 (DSI / CSI TODO)"), (B.DRIVER_BOARD, "Driver board (placeholder)")):
+                     (B.RASPBERRY_PI_5, "Raspberry Pi 5 (DSI adapter TODO)"), (B.DRIVER_BOARD, "Driver board (placeholder)")):
         plan(L, [b], f"preview_mode_{b.name}.svg", f"Board: {title}")
     side(R)
     print("wrote previews to", OUT)

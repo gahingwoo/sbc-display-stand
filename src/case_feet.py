@@ -59,8 +59,7 @@ def feet_layout(L, boards=None):
     FOOT_GAP): the board bay, the outer-edge plug zone and the cables-down
     zone of the stand check (feet reach past the board), the stand footprint
     (+ WALL), the FPC slot collars, ribs, vents, keyholes (+ WALL), frame screw
-    heads and washers, the touch FPC run and adapter, the top-edge band's
-    arm zone, the back plate split; a foot is either fully on the board tray
+    heads and washers, the touch FPC run and adapter,  the back plate split; a foot is either fully on the board tray
     (clear of its openings, inserts and screw pads) or fully off it; standing
     on the stand, a foot must not be lower than the case's own bottom edge.
     The valid candidate nearest the quarter's outline corner is used."""
@@ -91,9 +90,6 @@ def feet_layout(L, boards=None):
     kr = P.KEYHOLE_HEAD_D / 2
     rects += [("keyhole", S._grow((x - kr, y - kr, x + kr, y + P.KEYHOLE_SLOT_L + kr), P.WALL))
               for x, y in L["keyholes"]]
-    # top-edge band kept free for an add-on hook (params.TOP_EDGE_KEEP)
-    arm_y = L["outline"][3] - P.TOP_EDGE_KEEP
-    rects.append(("top-edge band", (ox0, arm_y - P.TOP_EDGE_GAP, ox1, oy1)))
     circles = [("frame screw head", x, y, P.SCREW_HEAD_KEEP_D / 2) for x, y in L["frame_screws"]]
     circles.append(("touch adapter", *L["touch_run"]["adapter"], 0.0))
     # standing: no lower than the plate's bottom edge with the collar height
@@ -269,7 +265,7 @@ def check_feet_flat(L, boards=None):
         gap = z - zt
         (ok if gap >= P.FOOT_MARGIN - 1e-9 else problems).append(
             f"flat on the feet: {what} {gap:.2f} mm above the table (min FOOT_MARGIN {P.FOOT_MARGIN:g})")
-    case_low = -(P.PLATE_T + max(collar_top(), P.RIB_H, P.TOP_RAIL_H,
+    case_low = -(P.PLATE_T + max(collar_top(), P.RIB_H,
                                  (P.TRAY_T if P.TRAY_ENABLED else 0.0)))
     if case_low - zt < P.FOOT_MARGIN - 1e-9:
         problems.append(f"flat: a case feature is only {case_low - zt:.2f} mm above the table")

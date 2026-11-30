@@ -11,7 +11,7 @@ Supported boards, one fitted at a time:
 |---|---|---|
 | TaishanPi 3M (RK3576) | vendor PCB v1.4 | DSI and touch FFC routes checked |
 | TaishanPi 1M (RK3566) | vendor PCB | on its own four standoffs in the same bay; DSI and touch checked ([notes](docs/taishanpi-1m.md)) |
-| Raspberry Pi 5 | official drawing RP-008347-DS-1 | DSI / CSI positions TODO |
+| Raspberry Pi 5 | official drawing RP-008347-DS-1 + official STEP | DSI through a 31P → 22P adapter and touch through a header breakout (both TODO); route reported, not final |
 | Display driver board | constraint proposal, not designed | placeholder ([constraints](docs/driver-board-constraints.md)) |
 
 **3D preview:** <https://blog.gahingwoo.com/sbc-display-stand/>. It is built
@@ -230,22 +230,18 @@ Check these on real parts before printing more than one sample.
 
 **Boards**
 
-- Raspberry Pi 5: DSI / CSI positions and the hole keep-out aren't
-  dimensioned on its drawing (TODO).
+- Raspberry Pi 5: its MIPI connectors span a mounting-hole row, so the
+  22P FFC passes a corner standoff. The route stays a warning until the
+  31P → 22P adapter is chosen. The hole keep-out isn't dimensioned (TODO).
 - Driver board: every connector position is a proposal.
 
-## Optional add-ons
+## Optional parts
 
-These are not part of the core. Each add-on has its own parameters, export
-script, checks and BOM, and its checks run only when you run its script.
-The core keeps only the rail along the top edge.
-
-- [Top clip](addons/top-clip/README.md): a snap-on module on the top edge
-  for a camera, the sensor pod, both, or blank.
-- [Sensor pod](addons/sensor-pod/README.md): an ESP32 box with presence,
-  light and temperature sensors, on one USB-C cable (power + serial).
 - [PoE mount](addons/poe-mount/README.md): a cradle for a PoE → USB-C
-  splitter, with its own back plate half.
+  splitter, with its own back plate half. It has its own script, checks and
+  BOM.
+- Camera: use a standard USB webcam with a monitor clip. The case has no
+  camera mount.
 
 ## License
 
