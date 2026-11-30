@@ -416,3 +416,17 @@ TRAY_GAP = 0.5  # ASSUMED: printed fit gap per side, tray <-> back plate feature
 TRAY_SCREW_L = 10  # frame screws through washer + tray + plate into the insert; checked in board_tray.py
 TRAY_BOARD_SCREW_L = 6  # board -> M-F standoff (washer + PCB_T + engagement); checked in board_tray.py
 TRAY_GRID = 2.5  # deflection model grid (mm); 1.25 gives 4 % less (the coarser grid is kept: it errs high)
+
+# ---------------------------------------------------------------------------
+# Case feet (owner decision): 4 feet on the back so the case can lie flat on
+# its back with the board and its cables plugged in. case_feet.py.
+# ---------------------------------------------------------------------------
+FEET_ENABLED = True  # owner decision
+FEET_STYLE = "printed"  # "printed" (foot end printed) or "bumper" (shallow seat for a silicone pad)
+FOOT_MARGIN = 3.0  # brief (owner): the table stays this far below the lowest board / plug / bend space
+BUMPER_D = 10.0  # ASSUMED: round self-adhesive silicone bumper pad, diameter
+BUMPER_H = 3.0  # ASSUMED: bumper pad height (uncompressed)
+BUMPER_SEAT_DEPTH = 1.0  # ASSUMED: depth of the shallow seat the pad sits in
+FOOT_SEAT_GAP = 0.25  # ASSUMED: radial gap pad <-> seat
+FOOT_D = BUMPER_D + 2 * (FOOT_SEAT_GAP + WALL)  # derived: seat + one WALL; printed feet use the same post
+FOOT_GAP = TRAY_GAP  # clearance of a foot to other back plate / tray features (same fit gap)

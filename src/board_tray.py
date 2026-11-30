@@ -384,6 +384,9 @@ def build_tray(L):
         tray -= Pos(x, y, z0 - 1) * Cylinder(r, t + 2, align=up)
         # elephant-foot chamfer on the bed side (plate-side face, z1)
         tray -= Pos(x, y, z1 + 0.01) * Cone(r, r + c + 0.01, c + 0.01, align=down)
+    if L.get("feet"):
+        import case_feet
+        tray = case_feet.add_feet(tray, L, "tray")
     tray.label = "board_tray"
     return tray
 

@@ -36,6 +36,7 @@ supports (`export.py` checks overhangs ≤ 45° and the 220 × 220 bed).
 | M2.5 heat-set insert, 4 long, hole Ø3.6 | 29 | frame 13 + board tray seats 4 + pod Qwiic bosses 8 + pod lid 4 |
 | M2.5 M-F hex standoff, 5 AF × 5 mm + 6 mm stud (stud ASSUMED) | 4 | into the tray inserts; fit the 4 for the board in use; across corners ≤ 6.096 |
 | Dowel pin ISO 2338, Ø2 × 4 (ASSUMED) | 2 | frame lap joint |
+| Silicone bumper pad Ø10 × 3 (ASSUMED) | 0 | case feet seats (FEET_STYLE = "bumper") |
 | Wall screw for keyholes (head ≤ Ø8, shank ≤ Ø4.5) | 2 | only for wall mounting; +1 for the standalone pod |
 
 ## FFC, adapters, leads

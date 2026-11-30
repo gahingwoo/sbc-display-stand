@@ -151,6 +151,19 @@ Two keyholes in the back plate (`KEYHOLE_*`, ASSUMED sizes, 150 mm apart).
 The screw head passes into the gap behind the LCM, and an assert checks it
 clears the LCM.
 
+### Case feet
+
+Four feet on the back (`src/case_feet.py`, `FEET_ENABLED`) let the case lie
+flat on its back with the board and cables plugged in (stand removed). The
+foot end is `FOOT_MARGIN` 3 mm past the lowest thing behind the case, which
+is the bay envelope (board top + `BOARD_TOP_H`): 31.6 mm from the back
+plate. `FEET_STYLE` "printed" (default) or "bumper" (a shallow seat for a
+silicone pad, ASSUMED Ø10 × 3). One foot per quarter, placed by rule clear
+of everything on the back; the right two grow from the board tray, the left
+two from the back plate. Asserted: lying flat, no board, plug or plug bend
+space is within 3 mm of the table, and the centres are inside the feet;
+standing on the stand, no foot is the lowest point.
+
 ### Stand
 
 The stand is a separate printed part, screwed to the back plate's 75 × 75
@@ -355,8 +368,8 @@ the design rules to
   ASSUMED. Check it against the board and the plugs.
 - **Driver board** (not built yet): J_USBC / J_HDMI / TP_BL_EN positions and
   the plug overmolds (`PLUGS`) are ASSUMED. Lying flat, the plugs reach about
-  5 mm below the board top (export warning): the case needs feet, or the
-  plugs must be right-angle. See docs/driver-board-constraints.md.
+  5 mm below the board top; the case feet (see "Case feet" below) keep them
+  15 mm off the table (asserted). See docs/driver-board-constraints.md.
 - **Top clip**: snap strain 2.5 % (≤ 4 % allowed) is computed from PETG
   data; print one clip and check the snap by hand. `CAM_MODULE` and
   `CAM_FPC_LEN` 80 mm are ASSUMED; the allowed camera X range is
@@ -394,6 +407,23 @@ the design rules to
   moves to y 54.0. Check that the FPC lies flat at assembly.
 - Wall mounting: the wall screw shank now passes the tray (5) + plate (2.4)
   at the right keyhole (the tray has an opening for the head travel).
+
+### Case feet (ASSUMED / open)
+
+- The feet reach **31.6 mm** past the back plate: the bay envelope
+  (`BOARD_TOP_H` 17, ASSUMED) + 3. If your board is lower, a smaller
+  `BOARD_TOP_H` gives shorter feet; the plugs alone would need 19.7.
+- `FEET_STYLE = "bumper"`: pad Ø`BUMPER_D` 10 × `BUMPER_H` 3, seat
+  `BUMPER_SEAT_DEPTH` 1, `FOOT_SEAT_GAP` 0.25 are ASSUMED; pad compression
+  is not counted (it uses up part of the 3 mm margin).
+- Flat posture asserted: no plug, plug bend space, board or board envelope
+  closer than 3 mm to the table; the display and board centres inside the
+  feet. Not checked: cables bending down to the table after their 10 mm
+  straight bend space.
+- Wall mounting: the feet now hold the case 31.6 mm off the wall, so the
+  wall screws must stand out that far for the keyholes.
+- The bottom-left foot ends only about 0.1 mm above the case's lowest point
+  when standing (asserted not lower).
 
 ### From the design review
 

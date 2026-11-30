@@ -93,6 +93,9 @@ def main():
          f"frame {n_frame} + board tray seats {n_seats} + pod Qwiic bosses {n_qwiic} + pod lid {n_lid}"),
     ] + standoff_row + [
         ("Dowel pin ISO 2338, Ø%g × %g (ASSUMED)" % (P.DOWEL_D, P.DOWEL_L), n_dowel, "frame lap joint"),
+        ("Silicone bumper pad Ø%g × %g (ASSUMED)" % (P.BUMPER_D, P.BUMPER_H),
+         len(L["feet"]["feet"]) if L.get("feet") and P.FEET_STYLE == "bumper" else 0,
+         "case feet seats (FEET_STYLE = \"bumper\")"),
         ("Wall screw for keyholes (head ≤ Ø%g, shank ≤ Ø%g)" % (P.KEYHOLE_HEAD_D, P.KEYHOLE_SLOT_W), n_key,
          "only for wall mounting; +1 for the standalone pod"),
     ]

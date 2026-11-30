@@ -29,6 +29,7 @@ import stand as S  # noqa: E402
 import top_clip as TC  # noqa: E402
 import sensor_pod as SP  # noqa: E402
 import board_tray as BT  # noqa: E402
+import case_feet as CF  # noqa: E402
 
 OUT = Path(__file__).parent / "out"
 
@@ -429,6 +430,22 @@ def main():
     for line in plug_warnings:
         print("  WARNING", line)
     problems = problems + plug_problems
+
+    if L.get("feet"):
+        F = L["feet"]
+        print(f"\n[case feet ({P.FEET_STYLE}): lying flat on the back, stand removed]")
+        what, zl = min(F["low"], key=lambda t: t[1])
+        print(f"  lowest behind the case: {what}, {-P.PLATE_T - zl:.1f} mm past the back plate; feet reach "
+              f"{F['height']:.1f} mm (= that + FOOT_MARGIN {P.FOOT_MARGIN:g}), foot D {P.FOOT_D:.2f}"
+              + (f", post {F['height'] - F['pad']:.1f} + bumper pad {P.BUMPER_D:g} x {P.BUMPER_H:g} (ASSUMED) in a "
+                 f"{P.BUMPER_SEAT_DEPTH:g} mm seat" if F["pad"] else ""))
+        print("  feet at " + ", ".join(f"({f['x']:.1f}, {f['y']:.1f}) on the {f['host']}" for f in F["feet"]))
+        feet_problems, feet_ok = CF.check_feet_flat(L)
+        for line in feet_ok:
+            print("  OK     ", line)
+        for line in feet_problems:
+            print("  FAILED ", line)
+        problems = problems + feet_problems
 
     print("\nDone." + (f" Blocked: {', '.join(blocked)}" if blocked else ""))
     if problems:

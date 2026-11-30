@@ -286,3 +286,30 @@ of each section. Numbers come from `export.py` output unless noted.
     gaps and `TRAY_GAP` below the rail → reason: no interference (checked
     against the case, stand, all clip variants and the pod); the tray adds
     61 g, side-to-side margin 35 → 30 mm (≥ 15).
+53. **Case feet** (owner decision) — original: no feet, "plug reaches
+    5.1 mm below the board top" only warned → problem: lying flat on its
+    back the plugs, the board and the cable bend space would sit on the
+    table → decision: 4 feet on the back, height derived: lowest thing behind
+    the case + `FOOT_MARGIN` 3 (owner). The lowest thing is the bay envelope
+    (board top + `BOARD_TOP_H` 17, ASSUMED), 28.6 mm past the plate, not the
+    plugs (16.7 mm), so the feet reach 31.6 mm; asserted flat: bay envelope
+    3.0 mm, plugs 15.1 / 14.9 mm above the table → reason: one rule covers
+    every board in the bay; with only the plugs (19.7 mm feet) a Pi's USB
+    stack would touch the table.
+54. **Foot style** — original: — → problem: the owner wants printed feet
+    or silicone pads → decision: `FEET_STYLE` "printed" (default) or
+    "bumper": the post is shorter by the pad's protrusion (`BUMPER_H` 3 −
+    `BUMPER_SEAT_DEPTH` 1, ASSUMED Ø10 pad) and has a shallow seat at its end;
+    one post size `FOOT_D` = pad + gap + 2 WALL = 15.3 for both → reason: the
+    same foot positions and asserts for both; the seat opens upwards in
+    print.
+55. **Foot placement** — original: — → problem: feet 31.6 mm long must miss
+    the stand, the board and its plug / cable zones, collars, vents,
+    keyholes, screw heads, the touch FPC, the clip arm and the plate split,
+    and must not become the lowest point when standing → decision: one foot
+    per quarter, the free spot nearest the outline corner on a 0.5 mm grid;
+    the right two grow from the board tray (it covers that area), the left
+    two from the back plate's left half → reason: (9.5, 15.6), (231.5, 25.1),
+    (231.0, 146.1), (9.5, 145.1); display centre 59 mm and bay centre 38 mm
+    inside the feet; standing, the feet stay above the case's lowest point
+    (asserted), so the stand is unchanged.

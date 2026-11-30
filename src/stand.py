@@ -381,6 +381,9 @@ def case_layout(boards=None, thermal_check=True):
         L["tray"] = board_tray.tray_layout(L)
         board_tray.check_tray(L, boards)
     check_reliefs(L)
+    if P.FEET_ENABLED:  # feet for lying flat (case_feet.py)
+        import case_feet
+        L["feet"] = case_feet.feet_layout(L, boards)
     L["edge_spans"] = edge_spans(L)
     return L
 
@@ -931,7 +934,7 @@ def plug_report(L, case_parts_display, stand_world=None, world=None, boards=None
             else:
                 ok.append(f"{tag}, flat: clear")
             board_top = -(P.PLATE_T + P.STANDOFF_H + P.PCB_T)
-            if e[2] < board_top - 1e-9:
+            if e[2] < board_top - 1e-9 and not L.get("feet"):  # with feet: case_feet.check_feet_flat
                 warnings.append(f"{tag}, flat: plug reaches {board_top - e[2]:.2f} mm below the board's top side "
                                 "(touches the table unless the case has feet)")
             if stand_world is not None and world is not None:
@@ -1099,6 +1102,9 @@ def build_back_plate(L):
         plate -= Pos(to_back(x), y, t / 2) * Cylinder(kr, t * 3)
         plate -= _rbox(to_back(x) - sw, y, to_back(x) + sw, y + P.KEYHOLE_SLOT_L + sw, sw - 0.01, -1, t + 1)
     plate = add_board_mounts(plate, [(b, to_back(x), y) for b, x, y in L["board_holes"]], t)
+    if L.get("feet"):
+        import case_feet
+        plate = case_feet.add_feet(plate, L, "back_plate")
     plate.label = "back_plate"
     return plate
 
@@ -1383,6 +1389,11 @@ def build_stand(C=None):
     case_low = min(p.bounding_box(optimal=True).min.Z for p in case_parts + glass)
     if case_low < P.TABLE_CLEARANCE - 1e-6:
         raise AssertionError(f"case is {case_low:.2f} mm above the table (< {P.TABLE_CLEARANCE})")
+    if L.get("feet"):  # the feet must not be what the case stands lowest on
+        F = L["feet"]
+        foot_low = min(_world_yz(f["y"] - F["r"], F["z_table"], dz)[1] for f in F["feet"])
+        if foot_low < case_low + 1e-3:
+            raise AssertionError(f"standing: a case foot is the lowest point ({foot_low:.2f} mm)")
 
     # stand profile in the world YZ plane, extruded along X
     T = P.STAND_T
