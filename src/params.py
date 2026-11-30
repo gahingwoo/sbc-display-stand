@@ -12,32 +12,73 @@ clear message instead of silently using a made-up number.
 """
 
 # ---------------------------------------------------------------------------
-# Display: CC10128007-31C, 10.1" MIPI-DSI, 800x1280, ILI9881C
+# Display: touch module JD-10054-V1-6pin (Easy Touch, 2024-07-17) =
+#          cover lens + touch sensor fully laminated onto LCM CC10128007-31C
 # ---------------------------------------------------------------------------
-# Source: "Spec CC10128007-31C" V0.0 (2022-09-29), p.4 and p.11
-# "Mechanical dimension". Values marked * on the drawing are key dimensions.
-# Not yet checked against the physical panel or the JD-101054-V6 case .dwg.
-DISPLAY_W = 143.00  # spec p.11: *143.00 +/-0.2 outline
-DISPLAY_H = 228.60  # spec p.11: *228.60 +/-0.2 outline
-DISPLAY_T = 2.6  # spec p.11: *2.6 +/-0.2. CAUTION: spec p.4 says the backlight is
-                 # NOT included in this OLB module, p.11 shows a 28-LED backlight.
-                 # Measure the real panel + backlight stack before designing the pocket.
-DISPLAY_AA_W = 135.36  # spec p.4/p.11: active area
-DISPLAY_AA_H = 216.58  # spec p.4/p.11: active area
-DISPLAY_AA_LEFT = 3.82  # spec p.11 front view: (3.82 +/-0.4) outline edge -> AA, reference
-DISPLAY_AA_TOP = 3.23  # spec p.11 front view: (3.23 +/-0.4) top edge -> AA, reference
+# Sources:
+#   [DWG]  "JD-101054-V6翻盖.dwg", right-hand sheet "JD-10054-V1-6pin"
+#          (the newer sheet; the left sheet "JD-10054-V1" has the same outline).
+#          Positions read from the drawing geometry, not just dimension text.
+#   [SPEC] "Spec CC10128007-31C" V0.0 (2022-09-29), p.4 and p.11 (LCM only).
+# Frame: FRONT view, landscape (long edge along X), origin at the cover
+# lens's lower-left corner, X right, Y up. The DWG's back view is this
+# mirrored left-right.
 
-# Display's own mounting holes, list of (x, y) from the panel's lower-left
-# corner, viewed from the back. The spec drawing shows none.
-DISPLAY_HOLES = None  # TODO: measure from drawing
-DISPLAY_HOLE_D = None  # TODO: measure from drawing
+# Cover lens (the outermost glass; this is the visible outline)
+COVER_W = 240.98  # [DWG] 240.98 +/-0.1 COVER LENS O.D
+COVER_H = 159.12  # [DWG] 159.12 +/-0.1 COVER LENS O.D
+COVER_TOL = 0.1  # [DWG] +/- on COVER_W, COVER_H
+COVER_R = 1.6  # [DWG] "4=R1.6" corner radius
+COVER_T = 1.1  # [DWG] side view: Cover T=1.1mm
+COVER_VA_W = 217.46  # [DWG] 217.46 +/-0.2 COVER LENS V.A (black print border inside)
+COVER_VA_H = 135.6  # [DWG] 135.6 +/-0.2; V.A centred, 11.76 to each edge
 
-# FPC exits the short (bottom) edge. Both are reference dims (in brackets)
-# on spec p.11, back view; confirm which FPC feature 52.91 is measured to.
-FPC_EXIT_X_FROM_RIGHT_BACK = 52.91  # spec p.11 back view: right outline edge -> FPC connector
-FPC_TAIL_L = 11.48  # spec p.11 back view: bottom outline edge -> end of FPC tail
+# Touch sensor glass, laminated behind the cover with SCA
+SENSOR_W = 229.56  # [DWG] 229.56 +/-0.15 SENSOR LENS O.D
+SENSOR_H = 149.2  # [DWG] 149.2 +/-0.15
+SENSOR_TOL = 0.15
+SENSOR_X = 6.96  # [DWG] cover left edge -> sensor (front view; back view shows it on the right)
+SENSOR_Y = 3.07  # [DWG] cover bottom edge -> sensor (top gap is 6.85)
+SCA_T = 0.2  # [DWG] side view
+SENSOR_T = 0.55  # [DWG] side view / notes
+TP_T = 1.85  # [DWG] TP thickness 1.85 +/-0.1, excluding back adhesive (= 1.1 + 0.2 + 0.55)
+
+# LCM (LCD + backlight), laminated behind the sensor with OCA
+OCA_T = 0.175  # [DWG] side view: OCA T=0.175mm
+LCM_W = 228.6  # [DWG] block "FDA" 228.6 x 143.0; [SPEC] p.11 *228.60 +/-0.2
+LCM_H = 143.0  # [DWG]; [SPEC] p.11 *143.00 +/-0.2
+LCM_TOL = 0.2  # [SPEC] +/-
+LCM_T = 2.5  # [DWG] LCM 2.5 +/-0.2 ([SPEC] p.11 says 2.6; DWG total 4.525 confirms 2.5)
+LCM_X = 8.965  # [DWG] geometry: cover left edge -> LCM (front view); right gap 3.415
+LCM_Y = 8.06  # [DWG] geometry: LCM centred vertically, (159.12 - 143) / 2
+STACK_T = 4.525  # [DWG] "TP+LCM 全贴合总厚度 T=4.525 +/-0.3" (cover front -> LCM back)
+STACK_TOL = 0.3
+COMPONENT_T_MAX = 3.5  # [DWG] "元件区厚度 MAX 3.5 +/-0.1" (touch FPC component area)
+
+# LCM active area. [SPEC] p.4/p.11 (LCM in portrait there).
+DISPLAY_AA_W = 216.58  # long edge, along X in this frame
+DISPLAY_AA_H = 135.36
+DISPLAY_AA_CX = LCM_X + 111.52  # [DWG]/[SPEC] (111.52) LCM edge -> AA centre = 120.485,
+                                # i.e. AA centred on the cover V.A (120.49)
+
+# Mounting: the module has NO screw holes. [DWG] the cover lens is fixed by
+# back adhesive (背胶) around its rear border, outside the sensor.
+DISPLAY_HOLES = ()  # [DWG] none: adhesive mount
+ADHESIVE_T = None  # TODO: measure from drawing  (back adhesive thickness; TP_T excludes it)
+
+# LCM FPC (31-pin MIPI): leaves the LCM's right short edge in front view
+# (the side with the 3.415 gap; DWG back view "LCM 座子" on the left).
+FPC_EXIT_X_FROM_RIGHT_BACK = 52.91  # [SPEC] p.11 portrait back view, reference dim
+FPC_TAIL_L = 11.48  # [SPEC] p.11, reference dim
 FPC_EXIT_W = None  # TODO: measure from drawing  (31-pin FH26-compatible FPC width)
 FPC_MIN_BEND_R = None  # TODO: measure from drawing  (FPC datasheet; minimum bend radius)
+
+# Touch FPC (6-pin, 0.5 pitch, H2.0 back-lock connector): leaves the bottom
+# long edge, near the right in front view.
+TOUCH_FPC_W = 26.00  # [DWG] back view: stiffener end width (0.2 steel + conductive tape)
+TOUCH_FPC_RIGHT = 25.17  # [DWG] front view: cover right edge -> FPC right edge
+TOUCH_FPC_TAIL = 66.27  # [DWG] front view: cover bottom edge -> FPC end
+TOUCH_FPC_STIFF_L = 32.50  # [DWG] back view: stiffener length
 
 # ---------------------------------------------------------------------------
 # Printing / structure
@@ -112,7 +153,7 @@ DRIVER_BOARD_HOLES = None  # [(x, y), ...] or None
 def require(**values):
     """Raise a clear error if any of the named parameters is still None.
 
-    Usage: require(DISPLAY_W=DISPLAY_W, DISPLAY_H=DISPLAY_H)
+    Usage: require(STANDOFF_H=STANDOFF_H, FOOT_W=FOOT_W)
     """
     missing = [name for name, v in values.items() if v is None]
     if missing:
@@ -121,3 +162,19 @@ def require(**values):
             + ", ".join(missing)
         )
     return tuple(values.values()) if len(values) > 1 else next(iter(values.values()))
+
+
+def check_display_stack():
+    """Cross-check the drawing values against each other. Returns problems."""
+    tol = 1e-6
+    checks = [
+        ("TP_T = COVER_T + SCA_T + SENSOR_T", TP_T, COVER_T + SCA_T + SENSOR_T),
+        ("STACK_T = TP_T + OCA_T + LCM_T", STACK_T, TP_T + OCA_T + LCM_T),
+        ("LCM centred vertically", LCM_Y, (COVER_H - LCM_H) / 2),
+        ("AA centred on cover V.A", DISPLAY_AA_CX, COVER_W / 2),
+    ]
+    out = []
+    for name, a, b in checks:
+        if abs(a - b) > max(tol, 0.01):
+            out.append(f"{name}: {a:.3f} != {b:.3f}")
+    return out

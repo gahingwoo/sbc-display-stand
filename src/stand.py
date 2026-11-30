@@ -95,11 +95,7 @@ def build_test_plate(boards=None):
 def build_stand():
     """Full stand. Stops with a clear error while dimensions are missing."""
     P.require(
-        DISPLAY_W=P.DISPLAY_W,
-        DISPLAY_H=P.DISPLAY_H,
-        DISPLAY_T=P.DISPLAY_T,
-        DISPLAY_HOLES=P.DISPLAY_HOLES,
-        DISPLAY_HOLE_D=P.DISPLAY_HOLE_D,
+        ADHESIVE_T=P.ADHESIVE_T,
         FPC_EXIT_X_FROM_RIGHT_BACK=P.FPC_EXIT_X_FROM_RIGHT_BACK,
         FPC_EXIT_W=P.FPC_EXIT_W,
         FPC_MIN_BEND_R=P.FPC_MIN_BEND_R,
@@ -119,7 +115,7 @@ def tip_over_check():
         MASS_DISPLAY=P.MASS_DISPLAY,
         MASS_BOARD=P.MASS_BOARD,
         MASS_STAND=P.MASS_STAND,
-        DISPLAY_H=P.DISPLAY_H,
+        COVER_H=P.COVER_H,
         FOOT_DEPTH=P.FOOT_DEPTH,
     )
     raise NotImplementedError
