@@ -305,6 +305,7 @@ EF_CHAMFER = 0.4  # ASSUMED
 # the board. The adapter sits where the touch FPC tail ends.
 # ---------------------------------------------------------------------------
 TOUCH_ADAPTER_SIZE = None  # TODO: measure from drawing  (the adapter board you buy; keep-out only)
+TOUCH_EXT_LEN = 100.0  # ASSUMED: 6P 0.5 mm FFC extension, adapter -> board (common stock length)
 
 # ---------------------------------------------------------------------------
 # Cable plugs on a board (checked for the driver board): overmold envelope

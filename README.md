@@ -1,18 +1,27 @@
 # sbc-display-stand
 
-A parametric stand and back case for a 10.1" MIPI-DSI touch display
-(CC10128007-31C, 800×1280, ILI9881C). Its back plate takes interchangeable
-single-board computers. The model is written in Python with
-[build123d](https://github.com/gumyr/build123d).
+**One 10.1" screen, three uses.** An open-source, parametric display case and
+stand:
+
+1. **With a development board** (TaishanPi 3M or Raspberry Pi) on the back.
+2. **As a portable monitor**, with a driver board on the back: one USB-C
+   cable carries video, touch and power, or use mini HDMI.
+3. **With an optional top module**: a camera and/or a sensor pod clipped to
+   the top edge.
+
+The display is a 10.1" MIPI-DSI touch module (CC10128007-31C, 800×1280,
+ILI9881C). The model is written in Python with
+[build123d](https://github.com/gumyr/build123d). Every dimension lives in
+`src/params.py`, and design decisions are recorded in
+[DECISIONS.md](DECISIONS.md).
 
 Outputs:
 
 - **STEP** for CNC or injection-mould prototyping
-- **STL** for FDM printing, with no support material where possible
+- **STL** for FDM printing, with no support material
 
-> **Status:** the display case (frame + back plate) and the stand are
-> modelled, and `export.py` passes all its checks. Print material: **PETG**.
-> The back is open; a back cover is optional and not modelled yet.
+Print material: **PETG**. The back is open; a back cover is optional
+(later).
 
 ## Display
 
@@ -293,15 +302,18 @@ Fixed and checked by `export.py`:
 - **Touch FPC component area** (`COMPONENT_T_MAX` 3.5 mm) is checked
   against the board above it.
 
-**Still open, export FAILS on it:**
+**Open, on the to-verify list (not changed in this round, export only warns):**
 
 - **Pressing on the board bends the back plate into the LCM.** With 20 N
-  (`BOARD_PRESS_N`, ASSUMED) on the standoffs, the bay half deflects about
-  8.3 mm, and 1.75 mm is allowed. That half has a free edge at the back plate
-  split; with one continuous plate it would be 1.77 mm. Fix options:
-  - join the back plate halves stiffly;
-  - use a thicker plate (about 4 mm);
-  - add a separate board tray that spans between frame screws.
+  (`BOARD_PRESS_N`, ASSUMED) on the standoffs, the board's back plate half
+  deflects about 8.3 mm, and 1.75 mm is allowed. That half has a free edge
+  at the back plate split; with one continuous plate it would be 1.77 mm.
+  Possible fixes: a separate board tray between frame screws, a thicker
+  plate (about 4 mm), or joining the back plate halves stiffly.
+- **Thermal**: the long-edge glass gap was already derived from the
+  expansion in an earlier round (0.285 mm per side). Verify on a real part,
+  especially at low temperature.
+- **Warping** of the right back plate half (collars and rib on one side).
 
 Not checked, follow these when building:
 

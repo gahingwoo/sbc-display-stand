@@ -1,0 +1,111 @@
+# Design decisions
+
+Format: **original plan → problem → decision → reason**. Newest at the bottom
+of each section. Numbers come from `export.py` output unless noted.
+
+## Basis
+
+1. **Dimensions** — original: fill in plausible values → problem: values
+   that are invented can't be trusted → decision: each value comes from the
+   brief, a cited drawing or standard, or is `None` / `ASSUMED` →
+   reason: the build stops on `None`, and every `ASSUMED` value is listed
+   in the README to-verify list.
+2. **Display data** — original: spec PDF only, panel 2.6 mm → problem: the
+   spec says the backlight is not included, but its p.11 shows one →
+   decision: use the touch-module DWG (JD-10054-V1-6pin), LCM 2.5 mm →
+   reason: the DWG's stack 1.1 + 0.2 + 0.55 + 0.175 + 2.5 = 4.525 matches its
+   total-thickness callout.
+3. **Display mounting** — original: screw holes in the display → problem:
+   the module has none (DWG) → decision: glass recess, with the cover glass
+   on back adhesive on a ledge → reason: that's how the module is designed
+   to be held.
+
+## Case structure
+
+4. **Case architecture** — original: one tray (pocket + floor + board
+   bosses) → problem: the board bosses face out and the display pocket
+   faces in, so it can't print without supports → decision: frame (holds
+   the glass, open back) + flat back plate → reason: both print flat with
+   no overhangs.
+5. **Bed size** — original: one-piece parts → problem: 246 mm > 220 mm bed
+   → decision: split frame and back plate into halves at staggered X
+   positions → reason: each half bridges the other part's joint, with no
+   glue and no extra parts.
+6. **Frame bosses** — original: inserts at the pocket corners → problem:
+   in the worst case the LCM sits on the bosses (0 mm gap) → decision:
+   bosses outside the LCM's worst-case projection, ≥ 1.0 mm, asserted →
+   reason: no point load on the backlight.
+7. **One screw size** — original: M3 for the TaishanPi (3.2 mm holes),
+   M2.5 for the Pi → problem: two screw and insert kinds → decision:
+   `SCREW = "M2.5"` everywhere → reason: M2.5 passes 3.2 mm holes, one kit.
+8. **Board mounting** — original: printed bosses (Ø8.4) → problem: they
+   overlap TaishanPi FPC2 by 0.85 mm (PCB keep-out Ø6.096) → decision: M2.5
+   brass hex standoffs, 5 mm across flats (5.774 across corners), 10 mm →
+   reason: fits the keep-out; 10 mm is the smallest common length ≥ the
+   8.6 mm FFC-bend minimum.
+9. **LCM FFC slot** — original: open the whole "LCM 座子" zone (57.9 ×
+   27.3) → problem: weak plate and big collar → decision: 11.6 × 8 slot for
+   the 9.6 mm FFC only → reason: the panel's 11.48 mm FPC tail can't leave
+   the case, so the joint sits inside the zone; the section left at the
+   slot went from 65 % to 93 %.
+10. **FFC bend radius** — original: wait for the vendor spec → problem: not
+    on the DWG or the spec → decision: `FPC_MIN_BEND_R` 3.0, ASSUMED → reason:
+    about 10× the FFC thickness (0.2–0.3 mm, from the connector datasheets).
+11. **Connector entry sides** — original: assumed towards the nearest board
+    edge → problem: an unverified guess → decision: taken from the JS
+    datasheets plus the PCB mirror rule (checked against the PCB tracks) →
+    reason: FPC2 +y and FPC3 −x confirmed.
+12. **FPC2 clearance** — original: ≥ 2 mm to standoffs → problem: the last
+    stretch into FPC2 is 1.23 mm, set by the TaishanPi layout → decision:
+    `FFC_STANDOFF_CLEARANCE` 1.0, confirm at assembly → reason: moving the
+    board can't change a board-local distance.
+13. **Touch FPC** — original: plug the touch FPC straight into the board →
+    problem: route ~105 mm, tail 66.27 mm → decision: 6P adapter on the
+    plate plus a 6P FFC extension (`TOUCH_EXT_LEN`, ASSUMED), both
+    lengths asserted → reason: same approach as ThePiHut; the board
+    layout doesn't have to move for it.
+14. **Board bay** — original: board placed by its own connectors → problem:
+    the case body changes with the board → decision: fixed bay (`BAY_*`);
+    board-specific parts go through hooks in `boards.py` → reason: one
+    case for every board, with per-board I/O panels later.
+15. **Frame split joint** — original: straight cut → problem: the halves
+    misalign by up to ~0.4 mm, and bending goes through the glass →
+    decision: 45° stepped lap plus 2 dowels (ISO 2338 2 × 4, ASSUMED); pad
+    in the thin bottom wall → reason: the halves align; the 45° ramp prints
+    without support.
+16. **Material** — original: unspecified (PLA assumed) → problem: PLA
+    softens at ~55–60 °C, near the backlight → decision: PETG → reason:
+    Tg ≈ 80 °C and less creep.
+17. **Washers** — original: heads directly on the plastic → problem: creep
+    under the clamp load → decision: ISO 7089 washers under every head;
+    keep-outs and lengths include them → reason: lower contact pressure.
+18. **Screw lengths** — original: unspecified → problem: a long frame
+    screw can enter the cavity → decision: lengths are parameters, and
+    engagement and tip position are asserted → reason: no tip in the
+    cavity.
+19. **Glass gap, long edges** — original: 0.25 mm all round → problem:
+    PETG shrinks more than glass; −10 °C uses up 0.235 mm per side →
+    decision: long-edge gap derived from the CTEs (0.285 mm), short edges
+    checked → reason: no glass pinch when cold. (Done before this round;
+    kept, and listed to verify.)
+20. **FPC bend reliefs** — original: the pocket fits the parts with no
+    extra room → problem: the touch FPC and the LCM FPC have no room to
+    bend → decision: reliefs `FPC_MIN_BEND_R` deep, measured from the part
+    edge → reason: the FPCs can fold; ledge lost over 40 mm and 56 mm.
+
+## Stand and table
+
+21. **VESA screws** — original: M2.5 (one-screw rule) → problem: the
+    standard is M4 → decision: M4 is the one exception, and the stand uses
+    M4 too → reason: standard arms fit; an M4 nut on the stand avoids
+    inserts.
+22. **Table contact** — original: the case stood on the touch-slot collar
+    plus the stand → problem: a slot collar acted as a foot → decision:
+    only the stand touches the table, the case is ≥ 2 mm above (asserted),
+    and the stand's foot bar spans the centre of mass → reason: defined
+    support; tip-over margin 14–16 mm.
+23. **Back plate deflection** — original: no check → problem: 20 N on the
+    board gives ~8.3 mm (free edge at the split) vs 1.75 allowed → decision:
+    computed and warned, listed to verify, not fixed in this round →
+    reason: needs an architecture choice (tray, thicker plate or stiff
+    joint).

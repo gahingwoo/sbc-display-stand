@@ -816,6 +816,8 @@ def board_connector_report(L, boards=None):
                     f"({p0[0]:.1f}, {p0[1]:.1f}) -> ({pa[0]:.1f}, {pa[1]:.1f}) -> connector "
                     f"({pc[0]:.1f}, {pc[1]:.1f}), {2 * hw:.1f} wide, {length:.1f} mm, "
                     f"nearest standoff {gap:.2f} mm ({seg})")
+            if slot_key == "touch adapter" and length > P.TOUCH_EXT_LEN:
+                hits.append(f"6P FFC extension needs {length:.1f} mm > TOUCH_EXT_LEN {P.TOUCH_EXT_LEN:g}")
             if hits:
                 problems.append(what + ", blocked by: " + "; ".join(sorted(set(hits))))
             else:
