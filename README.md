@@ -322,6 +322,27 @@ the design rules to
   keep-out are unknown (TODO in `boards.py`). These are WARNINGs and never
   fail the export. The panel is 31-pin, so a Pi needs an adapter board.
 
+### Added in phases 2–5 (ASSUMED / TODO, check on real parts)
+
+- **Board bay**: `BOARD_TOP_H` 17 mm (tallest part on the board top) is
+  ASSUMED. Check it against the board and the plugs.
+- **Driver board** (not built yet): J_USBC / J_HDMI / TP_BL_EN positions and
+  the plug overmolds (`PLUGS`) are ASSUMED. Lying flat, the plugs reach about
+  5 mm below the board top (export warning): the case needs feet, or the
+  plugs must be right-angle. See docs/driver-board-constraints.md.
+- **Top clip**: snap strain 2.5 % (≤ 4 % allowed) is computed from PETG
+  data; print one clip and check the snap by hand. `CAM_MODULE` and
+  `CAM_FPC_LEN` 80 mm are ASSUMED; the allowed camera X range is
+  145.3–159.8.
+- **Raspberry Pi CSI**: position TODO, camera reach not checked (warning).
+- **Sensor pod**: module sizes and holes, the light-sensor position and
+  the mmWave range through 2.4 mm PETG are ASSUMED (docs/sensor-module.md).
+- **`WAKE_GPIO`**: TODO, owner decides. Until then the dev-board wake lead
+  has no pin.
+- **`WAKE_LEAD_LEN`** 250 mm and the 10 mm pod → plate drop are ASSUMED.
+- **BOM** (docs/BOM.md): the 31P / 6P adapters are not chosen yet, and the
+  board-side M2.5 screw length assumes a 1.6 mm board.
+
 ### From the design review
 
 Fixed and checked by `export.py`:
@@ -376,6 +397,15 @@ Not checked, follow these when building:
 
 - **Back cover**: the back stays open (like ThePiHut / Waveshare stands).
   A cover over the board bay is optional and not modelled yet.
+
+## Previews and BOM
+
+- `tools/previews.py` writes `out/preview_case_plan.svg` (all boards),
+  `out/preview_mode_devboard.svg`, `out/preview_mode_driver.svg`,
+  `out/preview_side.svg` (section through the stand) and
+  `out/preview_clip_<variant>.svg`.
+- `tools/bom.py` writes [docs/BOM.md](docs/BOM.md), with counts taken from
+  the model.
 
 ## Print orientation
 

@@ -231,3 +231,15 @@ of each section. Numbers come from `export.py` output unless noted.
     of `_teardrop_cutter`.
 46. **No speaker** — decision: not part of the case → reason: every board
     does audio differently; it would bloat the design.
+47. **BOM from the model** — original: hand-written parts list → problem:
+    counts drift when the layout changes (the frame now has 13 screws, not
+    the 15 of an earlier round) → decision: `tools/bom.py` counts screws,
+    inserts, standoffs, dowels and keyholes from `case_layout()` and
+    `pod_layout()`, and checks the pod screw engagement → reason: one source
+    of truth, like every dimension.
+48. **One preview per installation mode** — original: one plan with every
+    board overlaid → problem: the dev board and driver board connectors sit
+    on top of each other and are hard to read → decision: a plan per mode
+    (`preview_mode_devboard` / `preview_mode_driver`), with only that
+    board's FFCs, plugs, camera FFC and wake lead, plus the combined plan →
+    reason: each mode can be checked on its own.

@@ -1,0 +1,124 @@
+"""Write docs/BOM.md: the parts list for the first sample, counted from the
+model (layout, pod, clip), not typed by hand.
+
+    .venv/bin/python tools/bom.py
+"""
+
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+
+import params as P  # noqa: E402
+import sensor_pod as SP  # noqa: E402
+import stand as S  # noqa: E402
+
+
+def engagement(screw_l, grip):
+    return screw_l - P.WASHER_T - grip
+
+
+def main():
+    L = S.case_layout()
+    PL = SP.pod_layout()
+    n_frame = len(L["frame_screws"])
+    n_board = len({(round(x, 3), round(y, 3)) for _, x, y in L["board_holes"]})
+    n_vesa = len(L["vesa_holes"])
+    n_dowel = len(L["lap"]["pins"])
+    n_key = len(L["keyholes"])
+    n_qwiic = len(PL["bosses"])
+    n_lid = len(PL["lid_screws"])
+    pod_l = 6  # M2.5 x 6 for both pod screws (checked below)
+    e_qwiic = engagement(pod_l, P.PCB_T)
+    e_lid = engagement(pod_l, P.POD_LID_T)
+    for e, what in ((e_qwiic, "Qwiic"), (e_lid, "pod lid")):
+        if not P.INSERT_LENGTH / 2 <= e <= P.INSERT_LENGTH:
+            raise AssertionError(f"{what} screw M2.5x{pod_l}: {e:.1f} mm in the insert")
+    mat = P.MATERIAL
+
+    printed = [
+        ("frame_left / frame_right", "out/frame_left.stl, out/frame_right.stl", 1,
+         "back face down, glass recess up; insert holes end in a 45° point"),
+        ("back_plate_left / back_plate_right", "out/back_plate_left.stl, out/back_plate_right.stl", 1,
+         "inner face down, collars and rib up"),
+        ("stand", "out/stand.stl", 1, "on its side, profile flat; M4 holes as teardrops"),
+        ("sensor_pod (tray)", "out/sensor_pod.stl", 1, "front face down"),
+        ("sensor_pod_lid", "out/sensor_pod_lid.stl", 1, "flat"),
+        ("top_clip_* (optional, pick one: camera_only / sensors_only / both / blank)",
+         "out/top_clip_<variant>.stl", 1, "on its side, X up (as exported)"),
+        ("sensor_pod_standalone (optional, instead of a clip)", "out/sensor_pod_standalone.stl", 1, "foot down"),
+        ("Test pieces (print first)", "out/strip_test_c015/c025/c035.stl, out/corner_test_c015/c025/c035.stl",
+         "1 each", "flat, as exported"),
+    ]
+    hw = [
+        ("M2.5 × %d pan / cheese head (ISO 7045 / 1207)" % P.FRAME_SCREW_L, n_frame,
+         f"back plate → frame inserts ({engagement(P.FRAME_SCREW_L, P.PLATE_T):.1f} mm in the insert)"),
+        ("M2.5 × %d" % P.BOARD_SCREW_L, n_board,
+         f"from inside the case → standoffs ({engagement(P.BOARD_SCREW_L, P.PLATE_T):.1f} mm in)"),
+        ("M2.5 × 6 (board side, ASSUMED: board 1.6 + washer)", n_board, "board → standoffs"),
+        ("M2.5 × %d" % pod_l, n_qwiic, f"Qwiic modules → pod bosses ({e_qwiic:.1f} mm in the insert)"),
+        ("M2.5 × %d" % pod_l, n_lid, f"pod lid → pod ({e_lid:.1f} mm in the insert)"),
+        ("M2.5 washer ISO 7089 (Ø%g × %g)" % (P.WASHER_D, P.WASHER_T), n_frame + 2 * n_board + n_qwiic + n_lid,
+         "under every M2.5 head"),
+        ("M4 × %d (ISO 7045)" % P.VESA_SCREW_L, n_vesa, "VESA 75: stand → back plate"),
+        ("M4 washer ISO 7089 (Ø%g × %g)" % (P.M4_WASHER_D, P.M4_WASHER_T), 2 * n_vesa, "head side + nut side"),
+        ("M4 hex nut ISO 4032 (%g AF × %g)" % (P.M4_NUT_S, P.M4_NUT_M), n_vesa, "inside the stand frame"),
+        ("M2.5 heat-set insert, %g long, hole Ø%g" % (P.INSERT_LENGTH, P.INSERT_HOLE_D), n_frame + n_qwiic + n_lid,
+         f"frame {n_frame} + pod Qwiic bosses {n_qwiic} + pod lid {n_lid}"),
+        ("M2.5 F-F hex standoff, %g AF × %g mm" % (P.STANDOFF_HEX_AF, P.STANDOFF_H), n_board,
+         "across corners ≤ 6.096 (TaishanPi keep-out)"),
+        ("Dowel pin ISO 2338, Ø%g × %g (ASSUMED)" % (P.DOWEL_D, P.DOWEL_L), n_dowel, "frame lap joint"),
+        ("Wall screw for keyholes (head ≤ Ø%g, shank ≤ Ø%g)" % (P.KEYHOLE_HEAD_D, P.KEYHOLE_SLOT_W), n_key,
+         "only for wall mounting; +1 for the standalone pod"),
+    ]
+    cables = [
+        ("31P 0.3 mm FFC, %g mm wide (contact sides: check at assembly)" % P.LCM_FFC_W, 1,
+         "LCM joint → board DSI (FPC2 / J_DSI); path ~66 mm, so a 100 mm stock length (ASSUMED)"),
+        ("31P 0.3 mm connector / adapter for the LCM FPC tail", 1,
+         "on the LCM back, \"LCM 座子\" zone, must fit the 5 mm gap (TODO: pick part)"),
+        ("6P 0.5 mm adapter board (H2.0 back-lock)", 1, "touch FPC tail → extension; TOUCH_ADAPTER_SIZE TODO"),
+        ("6P 0.5 mm FFC extension, %g mm (ASSUMED)" % P.TOUCH_EXT_LEN, 1, "adapter → board touch (FPC3 / J_TOUCH), path 84 mm"),
+        ("Camera module + %g mm CSI FPC (ASSUMED)" % P.CAM_FPC_LEN, "optional", "only with top_clip_camera_only / both"),
+        ("3-wire lead 5V / GND / WAKE, %g mm (ASSUMED)" % P.WAKE_LEAD_LEN, "optional",
+         "pod → 40-pin header (dev board) or TP_BL_EN (driver board)"),
+    ]
+    elec = [
+        ("Display: JD-10054-V1-6pin (cover glass + touch + LCM)", 1, "see README Display"),
+        ("Board: TaishanPi 3M, or the driver board, or Raspberry Pi (+ adapter)", 1, "one of"),
+        ("Sensor pod: ESP32-C3 SuperMini (or C6), 2 × Qwiic modules, LD2410C-class mmWave", "optional",
+         "docs/sensor-module.md"),
+        ("VHB-type compliant tape for the glass", "–", "ADHESIVE_T TODO; see thermal note"),
+        ("Threadlocker (medium)", "–", "inside screws on F-F standoffs"),
+    ]
+
+    def table(head, rows):
+        out = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+        out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
+        return out
+
+    md = ["# BOM: first sample",
+          "",
+          "Generated by `tools/bom.py` from the model (counts come from the layout, the pod and the",
+          "clip, not typed by hand). Regenerate after changing `params.py`.",
+          "",
+          f"All printed parts: **{mat}**. Every STL is exported in its print orientation; none needs",
+          "supports (`export.py` checks overhangs ≤ 45° and the 220 × 220 bed).",
+          "",
+          "## Printed parts", ""]
+    md += table(("Part", "File", "Qty", "Orientation"), printed)
+    md += ["", "## Screws, nuts, inserts, standoffs", ""]
+    md += table(("Item", "Qty", "Where"), hw)
+    md += ["", "## FFC, adapters, leads", ""]
+    md += table(("Item", "Qty", "Use"), cables)
+    md += ["", "## Electronics and consumables", ""]
+    md += table(("Item", "Qty", "Note"), elec)
+    md += ["",
+           "Values marked ASSUMED or TODO are on the README \"待验证\" list. Check them against",
+           "the parts you buy before ordering in quantity.", ""]
+    (ROOT / "docs" / "BOM.md").write_text("\n".join(md))
+    print("wrote docs/BOM.md")
+
+
+if __name__ == "__main__":
+    main()
