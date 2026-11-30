@@ -639,3 +639,10 @@ of each section. Numbers come from `export.py` output unless noted.
     - 3M header pin 15 (GPIO0_C7): PMUIO1 (VCC_3V3_S3), plain GPIO in the
       official Linux device tree. Only relevant to the archived sensor pod
       wake.
+85. **TaishanPi component models stay envelope boxes** — the vendor PCB
+    projects name an LCEDA library 3D model per part, but the EasyEDA terms
+    (easyeda.com/legal, VII) forbid scripted bulk download and any
+    redistribution of library content, which a public page would be. Owner
+    decision: keep the envelope boxes from the PCB projects. The page's
+    flex cables are one blue (FPC_BLUE) so they don't read as the brass
+    standoffs.
