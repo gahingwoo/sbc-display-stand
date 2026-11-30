@@ -139,6 +139,22 @@ def export_display_case():
           f"(min {P.LCM_BOSS_CLEARANCE})")
     for w in L["standoff_warnings"]:
         print("  WARNING", w)
+    bx0, by0, bx1, by1 = L["bay"]
+    print(f"  board bay (fixed, independent of the board): {bx1 - bx0:g} x {by1 - by0:g} at ({bx0:.2f}, {by0:.2f}), "
+          f"58 x 49 holes; vents: {len(L['vents'])} x {P.VENT_SLOT_W:g} x {L['vent_slot_l']:.1f} mm (width ASSUMED)")
+    for w in L["bay_warnings"]:
+        print("  WARNING", w)
+    t = L["touch_run"]
+    print(f"  touch FPC: tail {P.TOUCH_FPC_TAIL} = {t['offset']:.1f} offset + {t['drop']:.1f} drop + {t['run']:.1f} flat run "
+          f"on the plate; 6P adapter at ({t['adapter'][0]:.1f}, {t['adapter'][1]:.1f}) (size TODO), "
+          f"then a 6P FFC extension to the board")
+    print(f"  keyholes: {len(L['keyholes'])} at " + ", ".join(f"({x:.1f}, {y:.1f})" for x, y in L["keyholes"])
+          + f", head {P.KEYHOLE_HEAD_D:g} / slot {P.KEYHOLE_SLOT_W:g} x {P.KEYHOLE_SLOT_L:g} (ASSUMED)")
+    lap = L["lap"]
+    print(f"  frame split joint: 45-deg stepped lap +-{lap['a']:g} mm, 2 dowels {P.DOWEL_D:g} x {P.DOWEL_L:g} "
+          f"(ASSUMED) at " + ", ".join(f"({x:.1f}, {y:.1f})" for x, y in lap["pins"]))
+    for k, v in L["screws"].items():
+        print(f"  screws, {k}: {v}")
     for k, s in L["slots"].items():
         print(f"  {k} FPC slot: {s[2] - s[0]:.2f} x {s[3] - s[1]:.2f} mm at ({s[0]:.2f}, {s[1]:.2f}), "
               f"mouth/corner radius {P.FPC_MIN_BEND_R} (ASSUMED), collar to {L['slot_t']:.1f} mm")
@@ -212,13 +228,13 @@ def export_stand(C):
     L, r = C["layout"], R["report"]
     vx, vy = L["vesa_centre"]
     print(f"  VESA {P.VESA_PITCH:g} x {P.VESA_PITCH:g} pattern, centre ({vx:.2f}, {vy:.2f}) front coords, "
-          f"{P.SCREW} screws from inside into heat-set inserts (VESA standard would be M4)")
+          f"M4 x {P.VESA_SCREW_L} from inside, M4 nut on the stand (the one exception to {P.SCREW})")
     print(f"  tilt {P.TILT_DEG:g} deg; front table contact Y = {r['y_front']:.1f}, rear foot Y = {r['y_foot']:.1f} "
           f"(world Y = backwards)")
-    front_x = [x for x, y in r["hull"] if abs(y - r["y_front"]) < 0.5]
-    print(f"  case touches the table at X {min(front_x):.1f}..{max(front_x):.1f} (lowest point of the case)")
+    print(f"  only the stand touches the table; every case feature is >= {P.TABLE_CLEARANCE:g} mm above it "
+          f"(lowest: {r['case_low']:.2f} mm)")
     print(f"  masses: payload {r['payload_mass']:.0f} g (display {P.MASS_DISPLAY:.0f} g and board "
-          f"{P.MASS_BOARD:.0f} g incl. x{P.MASS_SAFETY}, printed case parts solid PLA), stand {r['stand_mass']:.0f} g")
+          f"{P.MASS_BOARD:.0f} g incl. x{P.MASS_SAFETY}, printed parts solid {P.MATERIAL}), stand {r['stand_mass']:.0f} g")
     for name, m, com, margin, ahead, behind in r["cases"]:
         print(f"  {name}: {m:.0f} g, CoM ({com[0]:.1f}, {com[1]:.1f}, {com[2]:.1f}); "
               f"{margin:.1f} mm inside the support area; {ahead:.1f} mm behind the front contact, "

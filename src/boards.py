@@ -32,6 +32,11 @@ class Board:
     pcb_hole_d: float | None = None  # the board's own mounting-hole diameter
     connectors: tuple | None = None  # (Connector, ...); None = not yet known
     keepout_d: float | None = None  # component keep-out circle around each mounting hole
+    # Board-specific parts, generated here so the case body never changes
+    # with the board. Each is a callable(board, layout) -> build123d Part, or
+    # None (not made yet).
+    adapter_plate: object = None  # hole plate for boards that don't match the bay
+    io_panel: object = None  # I/O panel (connector cut-outs) for this board
     standoff_h: float | None = None
     source: str = ""
 
@@ -137,6 +142,30 @@ ALL_BOARDS = {b.name: b for b in (RASPBERRY_PI, TAISHANPI_3M, ESP32_P4)}
 
 # Boards whose hole patterns go on the back plate.
 ENABLED_BOARDS = [RASPBERRY_PI, TAISHANPI_3M]
+
+
+def fits_bay(board):
+    """True if `board` mounts straight onto the back plate's board bay:
+    outline within BAY_W x BAY_H and the same holes as BAY_HOLES."""
+    if board.outline is None or board.holes is None:
+        return False
+    w, h = board.outline
+    same = sorted((round(x, 3), round(y, 3)) for x, y in board.holes) == \
+        sorted((round(x, 3), round(y, 3)) for x, y in P.BAY_HOLES)
+    return w <= P.BAY_W + 1e-3 and h <= P.BAY_H + 1e-3 and same
+
+
+def board_parts(board, layout):
+    """Board-specific printed parts: {name: Part}. Empty until the hooks
+    (adapter_plate, io_panel) are filled in for that board."""
+    out = {}
+    for name in ("adapter_plate", "io_panel"):
+        fn = getattr(board, name)
+        if fn is not None:
+            part = fn(board, layout)
+            part.label = f"{board.name}_{name}"
+            out[part.label] = part
+    return out
 
 
 def placement(board, plate_w, plate_h):

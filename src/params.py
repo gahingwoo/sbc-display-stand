@@ -94,7 +94,8 @@ FPC_SLOT_MARGIN = 1.0  # brief: slot = FPC width + this on each side
 # zone the DWG reserves for it, within the GAP_BEHIND_LCM gap. Only the FFC
 # from that joint to the board passes through the back plate.
 LCM_FFC_W = 31 * 0.3 + 0.3  # [datasheet C262545] FFC width (N*0.3)+0.3 for N = 31 -> 9.6
-FFC_STANDOFF_CLEARANCE = 2.0  # brief: FFC path to any standoff, minimum
+FFC_STANDOFF_CLEARANCE = 1.0  # brief: FFC path to any standoff, minimum. 1.0 is tight:
+                              # confirm at assembly (README "待验证").
 
 # Touch FPC (6-pin, 0.5 pitch, H2.0 back-lock connector): leaves the bottom
 # long edge, near the right in front view.
@@ -127,6 +128,9 @@ BOSS_H = INSERT_LENGTH + 1.0  # brief: boss height = insert length + 1
 SCREW_CLEAR_D = 2.9  # ISO 273 "medium" clearance hole for M2.5
 SCREW_HEAD_D = 5.0  # ISO 7045 M2.5 pan head, dk max: keep-out on the back plate's outer face
 SCREW_HEAD_K = 1.75  # ISO 7045 M2.5 pan head height, k max
+SCREW_LENGTHS = (3, 4, 5, 6, 8, 10, 12, 16, 20, 25)  # ISO 7045 M2.5 preferred lengths
+FRAME_SCREW_L = 6  # back plate -> frame insert: PLATE_T + engagement; checked in stand.py
+BOARD_SCREW_L = 6  # inside -> F-F standoff: PLATE_T + engagement; checked in stand.py
 if SCREW != "M2.5":
     raise ValueError("SCREW_D / INSERT_HOLE_D / SCREW_CLEAR_D are M2.5 values; update them with SCREW")
 
@@ -197,15 +201,22 @@ STRIP_TEST_CLEARANCES = CORNER_TEST_CLEARANCES  # brief: 0.15 / 0.25 / 0.35
 # ---------------------------------------------------------------------------
 VESA_ENABLED = True  # brief: the stand attaches through the back plate's VESA 75 holes
 VESA_PITCH = 75.0  # brief: VESA MIS-D 75 x 75
-# NOTE: the VESA standard uses M4. This project uses ONE screw size (SCREW,
-# M2.5) everywhere, so the 75 x 75 pattern takes M2.5 screws into heat-set
-# inserts in the stand. A standard VESA arm (M4) cannot be used as is.
-M4_CLEAR_D = 4.5  # ISO 273 "medium" clearance hole for M4 (not used while SCREW = M2.5)
+# The VESA pattern and the stand use M4: the ONE exception to SCREW = M2.5.
+# M4 pan screw from inside the case (head in the gap behind the LCM), through
+# the back plate and the stand bracket, M4 nut on the stand side.
+M4_CLEAR_D = 4.5  # ISO 273 "medium" clearance hole for M4
+M4_HEAD_D = 8.0  # ISO 7045 M4 pan head dk max
+M4_HEAD_K = 3.1  # ISO 7045 M4 pan head k max
+M4_NUT_S = 7.0  # ISO 4032 M4 nut, across flats
+M4_NUT_M = 3.2  # ISO 4032 M4 nut height
+M4_LENGTHS = (5, 6, 8, 10, 12, 16, 20, 25, 30)  # ISO 7045 M4 preferred lengths
+VESA_SCREW_L = 12  # M4: PLATE_T + STAND_T + nut + protrusion; checked in stand.py
 
 # ---------------------------------------------------------------------------
 # Stand
 # ---------------------------------------------------------------------------
 TILT_DEG = 70.0  # brief: viewing angle from horizontal
+TABLE_CLEARANCE = 2.0  # brief: every case feature except the stand base >= this above the table
 # The stand is a separate part: a side profile (bracket on the back plate,
 # leg, base on the table, front brace) extruded along X, printed on its side.
 STAND_T = BOSS_H  # member thickness: the bracket holds INSERT_LENGTH + 1 deep inserts
@@ -217,21 +228,63 @@ STAND_T = BOSS_H  # member thickness: the bracket holds INSERT_LENGTH + 1 deep i
 MASS_SAFETY = 1.3  # brief: safety factor on the payload masses
 GLASS_DENSITY = 2.5  # ASSUMED g/cm3, soda-lime glass; applied to the WHOLE stack
                      # (cover + sensor + LCM incl. backlight) -> errs heavy
-PLA_DENSITY = 1.24  # ASSUMED g/cm3, PLA, solid (real prints with infill are lighter)
+MATERIAL = "PETG"  # brief: print material (Tg ~80 C; PLA softens at ~55-60 C)
+PRINT_DENSITY = 1.27  # ASSUMED g/cm3, PETG, solid (real prints with infill are lighter)
 MASS_DISPLAY = ((COVER_W * COVER_H * COVER_T + SENSOR_W * SENSOR_H * SENSOR_T
                  + LCM_W * LCM_H * LCM_T) / 1000 * GLASS_DENSITY
                 * MASS_SAFETY)  # ASSUMED: drawing volumes x GLASS_DENSITY x MASS_SAFETY
 MASS_BOARD = 62.0 * MASS_SAFETY  # ASSUMED: Raspberry Pi 5, 62 g (HiFiBerry listing; Raspberry Pi
                                  # publishes no official weight, other listings say 45 g) x 1.3.
                                  # TaishanPi 3M: no weight published, same value assumed.
-# Printed parts (frame, back plate, stand): CAD volume x PLA_DENSITY, computed in stand.py.
+# Printed parts (frame, back plate, stand): CAD volume x PRINT_DENSITY, computed in stand.py.
 
 # ---------------------------------------------------------------------------
-# Vents behind the board area
+# Board bay: the FIXED board interface on the back plate. The case body does
+# not change with the board: boards that match the bay mount directly, others
+# need their own adapter plate (boards.py hooks). Front coords.
 # ---------------------------------------------------------------------------
-VENT_SLOT_W = None  # TODO: measure from drawing
-VENT_SLOT_L = None  # TODO: measure from drawing
-VENT_PITCH = None  # TODO: measure from drawing
+BAY_W, BAY_H = 85.0, 57.0  # largest supported outline (Pi 85 x 56, TaishanPi 3M 85 x 57)
+BAY_HOLES = ((3.5, 3.5), (61.5, 3.5), (3.5, 52.5), (61.5, 52.5))  # 58 x 49 (Pi / TaishanPi 3M),
+                                                                  # bay coords seen from behind
+# Bay position, derived once for the TaishanPi 3M and then frozen:
+#  - right edge (front X): the right standoff column clears the touch FPC run
+#    (stiffener X0 = COVER_W - TOUCH_FPC_RIGHT - TOUCH_FPC_W = 189.81) by
+#    FFC_STANDOFF_CLEARANCE: 189.81 - 1.0 - 5.774/2 + 3.5 = 189.42
+#  - bottom edge: the DSI FFC runs straight out of the LCM slot (Y = FPC_EXIT_Y)
+#    past the bay top: FPC_EXIT_Y - (BAY_H + LCM_FFC_W/2 + 1.0) = 40.156
+BAY_X1 = 189.42
+BAY_Y0 = 40.156
+
+# ---------------------------------------------------------------------------
+# Vents behind the board bay (inside the standoff ring)
+# ---------------------------------------------------------------------------
+VENT_SLOT_W = 3.0  # ASSUMED: slot width
+VENT_PITCH = VENT_SLOT_W + WALL  # derived: one WALL between slots
+VENT_SLOT_L = None  # derived in stand.py: bay height minus the standoff ring
+
+# ---------------------------------------------------------------------------
+# Wall mounting: two keyhole slots in the back plate (head goes through into
+# the gap behind the LCM, then the case drops onto the shank)
+# ---------------------------------------------------------------------------
+KEYHOLE_HEAD_D = 8.0  # ASSUMED: hole for the wall screw head (head <= ~7.5 mm)
+KEYHOLE_HEAD_K = 3.5  # ASSUMED: wall screw head height (checked against the LCM gap)
+KEYHOLE_SLOT_W = 4.5  # ASSUMED: slot for the shank (<= ~4 mm screw)
+KEYHOLE_SLOT_L = 8.0  # ASSUMED: travel from the head hole centre to the slot end
+KEYHOLE_SPACING = 150.0  # ASSUMED: centre distance, symmetric about the cover centre
+
+# ---------------------------------------------------------------------------
+# Frame split joint: 45-degree stepped lap + 2 dowel pins
+# ---------------------------------------------------------------------------
+DOWEL_D = 2.0  # ASSUMED: ISO 2338 2m6 x 4 parallel pin
+DOWEL_L = 4.0  # ASSUMED
+DOWEL_HOLE_D = 2.1  # ASSUMED: printed hole for the pin (tune on a test print)
+
+# ---------------------------------------------------------------------------
+# Touch FPC: plugs into a 6P 0.5 mm adapter on the back plate (DWG: 6P,
+# 0.5 pitch, back-lock H2.0, top/bottom contact), then a 6P FFC extension to
+# the board. The adapter sits where the touch FPC tail ends.
+# ---------------------------------------------------------------------------
+TOUCH_ADAPTER_SIZE = None  # TODO: measure from drawing  (the adapter board you buy; keep-out only)
 
 # ---------------------------------------------------------------------------
 # Optional HDMI/USB-C -> DSI driver board

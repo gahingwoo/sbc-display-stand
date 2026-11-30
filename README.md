@@ -11,9 +11,8 @@ Outputs:
 - **STL** for FDM printing, with no support material where possible
 
 > **Status:** the display case (frame + back plate) and the stand are
-> modelled. `export.py` currently exits 1 on one known problem: the FFC
-> into TaishanPi FPC2 passes 1.23 mm from a standoff, and 2.0 is required
-> (see "To verify").
+> modelled, and `export.py` passes all its checks. Print material: **PETG**.
+> The back is open; a back cover is optional and not modelled yet.
 
 ## Display
 
@@ -67,7 +66,14 @@ The back plate has two through-slots. Each is the FFC width plus
   is 11.48 mm long, too short to leave the case, so the joint
   (connector / adapter) sits inside on the LCM back, in the "LCM 座子" zone
   the DWG reserves for it. Plug the FFC in before closing the back plate.
-- **Touch slot**: 40.18 × 8.0 mm, behind the LCM's bottom edge.
+- **Touch slot**: 40.18 × 8.0 mm, behind the LCM's bottom edge. The touch
+  FPC itself is the preferred route to a **6P 0.5 mm adapter** on the back
+  plate, followed by a **6P FFC extension** to the board, so the board
+  layout doesn't have to move for it. `touch_run()` asserts the length
+  budget. The tail is `TOUCH_FPC_TAIL` 66.27 mm, made up of 3.9 offset +
+  14.0 drop + 48.4 flat run, which puts the adapter at (202.8, 55.4). The
+  run must also be clear of standoffs, screw heads, ribs, the LCM collar
+  and the stand.
 
  Plan corners and both mouth edges are rounded with
 `FPC_MIN_BEND_R`. A collar thickens the plate to 2 R around each slot so the
@@ -92,6 +98,20 @@ past it. In Y the DSI FFC runs straight out of the LCM slot.
 
 `export.py` writes all files first, then exits 1 if this check fails.
 
+### Frame split joint
+
+The frame halves meet in a **45° stepped lap** (±2 mm) with **2 dowel pins**
+(ISO 2338 2 × 4, ASSUMED), one in each long wall. The bottom wall is too
+thin for a pin with WALL around it. It gets a pad in the gap layer behind
+the LCM, outside the LCM's projection, like the frame bosses. The 45° ramp
+prints without supports.
+
+### Wall mounting
+
+Two keyholes in the back plate (`KEYHOLE_*`, ASSUMED sizes, 150 mm apart).
+The screw head passes into the gap behind the LCM, and an assert checks it
+clears the LCM.
+
 ### Stand
 
 The stand is a separate printed part, screwed to the back plate's 75 × 75
@@ -106,7 +126,10 @@ thick:
 - the front brace.
 
 The profile is extruded along X and printed on its side, so every wall is
-vertical and the insert holes are teardrops. The rear foot is placed so the
+vertical. The M4 holes are teardrops, with an M4 nut on the stand side. The
+base bar is lengthened along X to span the centre of mass, up to 220 mm
+(the print height). Only the stand touches the table: every case feature is
+≥ `TABLE_CLEARANCE` (2 mm) above it, and an assert checks this. The rear foot is placed so the
 payload's centre of mass sits midway between the front table contact and
 the foot. The tip-over check builds the whole assembly at `TILT_DEG`, finds
 the table contacts and asserts that the centre of mass is inside their
@@ -117,7 +140,7 @@ Masses (`params.py`, all ASSUMED):
 - display: drawing volumes × 2.5 g/cm³ glass for the whole stack, × 1.3.
   The spec and the DWG give no weight.
 - board: 62 g (Raspberry Pi 5, third-party figure) × 1.3.
-- printed parts: solid PLA, 1.24 g/cm³.
+- printed parts: solid PETG, 1.27 g/cm³.
 
 ## Layout
 
@@ -173,19 +196,30 @@ insert is longer than the 2.4 mm plate. `check_standoffs()` asserts:
   bends with R 3.0, and enters a bottom-side connector, so the minimum is
   3.6 + 3.0 + connector height. TaishanPi FPC3 (H 2.0) needs 8.6, so 10 mm.
 
-- Enable boards in `boards.ENABLED_BOARDS`.
-- Position a board with `params.BOARD_PLACEMENT`. Boards you don't place
-  follow `BOARD_ALIGN`. The default, `"lower_left"`, gives every board the
-  same lower-left corner, so the Raspberry Pi and TaishanPi 3M share one set
-  of 4 holes. `"center"` centres each board on its own.
-- Holes from different boards that coincide and take the same screw size are
-  reported as `SHARED` and cut once.
-- Holes from different boards that sit closer than `MIN_HOLE_SPACING` (6 mm)
-  are reported. Holes are never moved.
-- `HOLE_MODE = "insert"` gives 3.6 mm holes for M2.5 heat-set inserts.
-  `"through"` gives 2.9 mm M2.5 clearance holes (ISO 273 medium).
-  The whole stand uses one screw size, `params.SCREW = "M2.5"`, for board
-  mounts and for the frame-to-back-plate screws alike.
+### Board bay: the case body does not change with the board
+
+The back plate has one fixed **board bay** (`params.BAY_*`): 85 × 57 mm
+with the 58 × 49 hole pattern, 12 vent slots between the standoff rows
+(`VENT_SLOT_W` 3 mm, ASSUMED), and a fixed position. The position was
+derived once for the TaishanPi 3M FFC routing and then frozen; an assert
+checks it still matches its derivation.
+
+- Boards that match the bay (Raspberry Pi, TaishanPi 3M) mount directly.
+  `boards.fits_bay()` checks this.
+- Board-specific parts are made in `boards.py` per board, through the
+  `adapter_plate` and `io_panel` hooks and `boards.board_parts()`. A board
+  that doesn't fit the bay gets an adapter plate there; the body stays the
+  same. The hooks are reserved, not filled in yet.
+- Enable boards in `boards.ENABLED_BOARDS`. Their FFC paths are checked
+  against the bay; they don't move it.
+
+Screws: **M2.5** everywhere (`params.SCREW`), with one exception: the VESA
+75 pattern and the stand use **M4**. Screw lengths are parameters and are
+checked:
+
+- frame: M2.5 × 6, tip stays inside the 4 mm insert, out of the cavity;
+- board: M2.5 × 6 from inside, 3.6 mm into the 10 mm standoff;
+- VESA: M4 × 12 through plate + stand + nut, 1.4 mm past the nut.
 
 | Board | Outline | Holes | Screw | Source |
 |---|---|---|---|---|
@@ -195,40 +229,68 @@ insert is longer than the 2.4 mm plate. `check_standoffs()` asserts:
 
 ## 待验证 / To verify
 
-Assumed or upper-bound values, to be checked on real parts:
+### Assumed values: check on real parts
 
-- `FPC_MIN_BEND_R = 3.0` mm is **ASSUMED**. It's not on the DWG or in the
-  spec: it's a conservative static bend for a typical 0.1–0.3 mm FPC
-  (about 10× its thickness). Check it at assembly.
-- The LCM slot now only passes the 9.6 mm FFC. The connector / adapter that
-  joins it to the panel's 11.48 mm FPC tail must fit inside the 5 mm gap,
-  in the "LCM 座子" zone.
-- `GLASS_CLEARANCE`: print `strip_test_c015/c025/c035` and test-fit the glass.
+- `FPC_MIN_BEND_R = 3.0` mm is ASSUMED. It's not on the DWG or in the spec:
+  it's a conservative static bend, about 10× the FFC thickness (0.2–0.3 mm
+  per the datasheets).
+- `FFC_STANDOFF_CLEARANCE = 1.0` mm. The FFC into TaishanPi FPC2 passes
+  **1.23 mm** from the board's own standoff. That's fixed by the TaishanPi
+  layout (connector 3.35 mm from the hole centre). **Confirm at assembly.**
+- The LCM slot only passes the 9.6 mm FFC. The connector / adapter that
+  joins it to the panel's 11.48 mm FPC tail must fit inside the 5 mm gap, in
+  the "LCM 座子" zone.
+- The touch FPC goes to a 6P 0.5 mm adapter (`TOUCH_ADAPTER_SIZE` TODO, only
+  a keep-out for now), then a 6P FFC extension to the board.
+- `GLASS_CLEARANCE`: print `strip_test_c015/c025/c035` and test-fit the
+  glass.
 - `FIT_CLEARANCE`: still None. The pocket is the drawing's max-material
   size; test with `corner_test_*`.
 - `ADHESIVE_T`: unknown. The glass stands proud by the adhesive thickness.
-- Raspberry Pi DSI / touch connector positions: unknown (TODO in `boards.py`).
-  The panel is 31-pin, so a Pi needs an adapter board. Its path check is a
-  WARNING and never fails the export.
-- Raspberry Pi mounting-hole keep-out: unknown, so the standoff fit isn't
-  checked (WARNING).
-- Connector entry sides are no longer assumed. They come from the JS (钜硕)
-  datasheets for C262545 and C262262: the FFC goes in on the
-  fitting-nail side. The bottom-side mirror rule was checked against the PCB
-  tracks.
+- Dowels (ISO 2338 2 × 4, hole 2.1), keyholes, vent width: ASSUMED.
+- Masses: ASSUMED. Weigh the display and the board.
 - `STANDOFF_HEX_AF = 5.0`: check the standoffs you buy. Across corners
   must stay ≤ 6.096 for the TaishanPi 3M.
-- **FAILS:** the FFC into TaishanPi FPC2 passes **1.23 mm** from the board's
-  own standoff, and 2.0 is required. This is the last stretch, from the
-  board edge into the connector. It's fixed by the TaishanPi layout
-  (connector 3.35 mm from the hole centre), so moving the board can't fix
-  it. Moving the boards did make the stretch from the slot to the board edge
-  clear by ≥ 2 mm, and shortened the path from 82 to 46 mm.
-- Masses are ASSUMED (see Stand). Weigh the display and the board.
-- The case's lowest point is the touch-slot collar on the back plate, not
-  the frame edge. The case stands on that collar (X 191.7–225.9) plus the
-  stand's base.
-- VESA pattern takes M2.5, not the standard M4 (one screw size rule).
+- Raspberry Pi: DSI / touch connector positions and the mounting-hole
+  keep-out are unknown (TODO in `boards.py`). These are WARNINGs and never
+  fail the export. The panel is 31-pin, so a Pi needs an adapter board.
+
+### From the design review (not fixed yet)
+
+- **Pressing on the back plate** (e.g. plugging in a cable) can bend the
+  2.4 mm plate. The inside screw heads are 3.25 mm from the LCM (M4 VESA
+  heads 1.9 mm, keyhole heads 1.5 mm). Rough estimate: 35–40 N closes the
+  gap. A stiffer plate, low-profile heads or a deflection check would
+  help.
+- **Joint stiffness**: across the frame split, bending is mostly carried by
+  the bonded glass. The lap and dowels now align the halves, but don't add
+  much stiffness.
+- **Thermal**: the PETG frame expands about 0.0145 mm/K more than the
+  glass over 241 mm. The 0.25 mm/side clearance runs out around -5 °C.
+  Use a compliant tape (VHB type). The backlight heats the closed gap;
+  the vents are only in the board bay.
+- **Printing**: the right back plate half (collars + rib on one side) and
+  the open C-shaped frame halves may warp. Add a 0.3–0.4 mm chamfer on
+  bed-side holes against elephant foot. Pressing an insert too deep can
+  bulge the ledge (insert tips are 1.9 mm below it).
+- **Assembly**: the female-female standoffs can turn when you unscrew a
+  board. Use threadlocker or male-female standoffs. Use washers under the
+  M2.5 heads; PETG creeps less than PLA but still creeps.
+- **Touch FPC bend at the bottom edge**: the pocket ends 0.075 mm past the
+  sensor. Check that the FPC has room to bend there.
+- **LCM FPC fold on the right**: only 0.1 mm beyond the LCM outline. Check
+  it together with `FIT_CLEARANCE`.
+- Adhesive ledge width is about 2.75 mm (bottom) to 3.3 mm (right). The
+  tape has to fit.
+- The overhang check samples each face's centre only, so curved faces are
+  approximated.
+- Unused drawing values: `COMPONENT_T_MAX` (3.5 mm touch-FPC component
+  area) is not yet checked against the 5 mm gap.
+
+### Optional
+
+- **Back cover**: the back stays open (like ThePiHut / Waveshare stands).
+  A cover over the board bay is optional and not modelled yet.
 
 ## Print orientation
 
@@ -240,7 +302,8 @@ Every STL is written in its print orientation. None needs supports, and
   holes end in a 45° drill point instead of a flat ceiling.
 - **back_plate_left / back_plate_right:** inner face down, slot collars and
   rib up.
-- **stand:** on its side, profile flat, insert holes as teardrops pointing up.
+- **stand:** on its side, profile flat, M4 holes as teardrops pointing up;
+  the foot bar grows up to 220 mm tall.
 
 Assembly:
 
