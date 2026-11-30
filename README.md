@@ -142,6 +142,10 @@ Masses (`params.py`, all ASSUMED):
 - board: 62 g (Raspberry Pi 5, third-party figure) × 1.3.
 - printed parts: solid PETG, 1.27 g/cm³.
 
+Material constants for the thermal and deflection checks are ASSUMED:
+PETG CTE 68e-6/K, E 1700 MPa (printed), glass CTE 9e-6/K, range −10 to
+50 °C.
+
 ## Layout
 
 | Path | Contents |
@@ -266,37 +270,52 @@ receptacle position and writes the resulting design rules to
   keep-out are unknown (TODO in `boards.py`). These are WARNINGs and never
   fail the export. The panel is 31-pin, so a Pi needs an adapter board.
 
-### From the design review (not fixed yet)
+### From the design review
 
-- **Pressing on the back plate** (e.g. plugging in a cable) can bend the
-  2.4 mm plate. The inside screw heads are 3.25 mm from the LCM (M4 VESA
-  heads 1.9 mm, keyhole heads 1.5 mm). Rough estimate: 35–40 N closes the
-  gap. A stiffer plate, low-profile heads or a deflection check would
-  help.
-- **Joint stiffness**: across the frame split, bending is mostly carried by
-  the bonded glass. The lap and dowels now align the halves, but don't add
-  much stiffness.
-- **Thermal**: the PETG frame expands about 0.0145 mm/K more than the
-  glass over 241 mm. The 0.25 mm/side clearance runs out around -5 °C.
-  Use a compliant tape (VHB type). The backlight heats the closed gap;
-  the vents are only in the board bay.
-- **Printing**: the right back plate half (collars + rib on one side) and
-  the open C-shaped frame halves may warp. Add a 0.3–0.4 mm chamfer on
-  bed-side holes against elephant foot. Pressing an insert too deep can
-  bulge the ledge (insert tips are 1.9 mm below it).
-- **Assembly**: the female-female standoffs can turn when you unscrew a
-  board. Use threadlocker or male-female standoffs. Use washers under the
-  M2.5 heads; PETG creeps less than PLA but still creeps.
-- **Touch FPC bend at the bottom edge**: the pocket ends 0.075 mm past the
-  sensor. Check that the FPC has room to bend there.
-- **LCM FPC fold on the right**: only 0.1 mm beyond the LCM outline. Check
-  it together with `FIT_CLEARANCE`.
-- Adhesive ledge width is about 2.75 mm (bottom) to 3.3 mm (right). The
+Fixed and checked by `export.py`:
+
+- **Washers** (ISO 7089) under every head: less creep on PETG. Head
+  heights, keep-outs and screw lengths include them; the VESA screw is now
+  M4 × 16.
+- **Thermal**: the long-edge glass gap is derived from the PETG / glass
+  expansion at `T_MIN` (0.285 mm per side; short edges 0.25, checked).
+  At `T_MAX` the adhesive shears about 0.19 mm per side, so use a
+  compliant (VHB-type) tape. CTEs and the temperature range are ASSUMED.
+- **FPC bend reliefs** in the frame: below the sensor edge for the touch
+  FPC, and past the LCM's right edge for the LCM FPC, each
+  `FPC_MIN_BEND_R` deep. They remove the glass ledge over 40 mm and 56 mm.
+  The ledge left elsewhere is 2.74 (bottom) / 3.03 (right) / 6.5 mm; the
   tape has to fit.
-- The overhang check samples each face's centre only, so curved faces are
-  approximated.
-- Unused drawing values: `COMPONENT_T_MAX` (3.5 mm touch-FPC component
-  area) is not yet checked against the 5 mm gap.
+- **Elephant foot**: 0.4 mm 45° chamfer on the bed-side edge of round holes
+  (`EF_CHAMFER`, ASSUMED).
+- **Overhang check** samples curved faces on a 5 × 5 grid instead of one
+  point.
+- **Touch FPC component area** (`COMPONENT_T_MAX` 3.5 mm) is checked
+  against the board above it.
+
+**Still open, export FAILS on it:**
+
+- **Pressing on the board bends the back plate into the LCM.** With 20 N
+  (`BOARD_PRESS_N`, ASSUMED) on the standoffs, the bay half deflects about
+  8.3 mm, and 1.75 mm is allowed. That half has a free edge at the back plate
+  split; with one continuous plate it would be 1.77 mm. Fix options:
+  - join the back plate halves stiffly;
+  - use a thicker plate (about 4 mm);
+  - add a separate board tray that spans between frame screws.
+
+Not checked, follow these when building:
+
+- **Printing**: the right back plate half (collars + rib on one side) and
+  the open C-shaped frame halves may warp. Print PETG with a brim and a
+  warm enclosure if you have one. Pressing an insert too deep can bulge the
+  glass ledge: the insert hole tips are 1.9 mm below it.
+- **Standoffs**: female-female standoffs can turn when you unscrew a board.
+  Use medium threadlocker on the inside screws, or male-female standoffs.
+- **Heat**: the backlight warms the closed gap behind the LCM. Its only
+  vents are in the board bay. PETG (Tg ≈ 80 °C) has more margin than PLA.
+- **Joint stiffness**: across the frame split, bending is still mostly
+  carried by the bonded glass. The lap and dowels align the halves but add
+  little stiffness.
 
 ### Optional
 

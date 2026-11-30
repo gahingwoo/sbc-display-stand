@@ -129,6 +129,9 @@ SCREW_CLEAR_D = 2.9  # ISO 273 "medium" clearance hole for M2.5
 SCREW_HEAD_D = 5.0  # ISO 7045 M2.5 pan head, dk max: keep-out on the back plate's outer face
 SCREW_HEAD_K = 1.75  # ISO 7045 M2.5 pan head height, k max
 SCREW_LENGTHS = (3, 4, 5, 6, 8, 10, 12, 16, 20, 25)  # ISO 7045 M2.5 preferred lengths
+WASHER_T = 0.5  # ISO 7089 M2.5 washer thickness (under every M2.5 head: less creep on PETG)
+WASHER_D = 6.0  # ISO 7089 M2.5 washer outer diameter
+SCREW_HEAD_KEEP_D = max(WASHER_D, SCREW_HEAD_D)  # derived: keep-out = larger of washer OD and head dk
 FRAME_SCREW_L = 6  # back plate -> frame insert: PLATE_T + engagement; checked in stand.py
 BOARD_SCREW_L = 6  # inside -> F-F standoff: PLATE_T + engagement; checked in stand.py
 if SCREW != "M2.5":
@@ -167,7 +170,10 @@ STANDOFF_H = 10.0
 # ---------------------------------------------------------------------------
 # Display case: frame (holds the glass) + back plate (holds the boards)
 # ---------------------------------------------------------------------------
-GLASS_CLEARANCE = 0.25  # brief: per side, cover glass -> recess wall
+GLASS_CLEARANCE = 0.25  # brief: per side, cover glass -> recess wall (short edges: Y)
+# Long edges (X) get more: the PETG frame shrinks faster than the glass when
+# cold. Derived in stand.py: max(GLASS_CLEARANCE, thermal shrink per side +
+# COVER_TOL / 2) at T_MIN.
 FIT_CLEARANCE = None  # TODO: measure from drawing  (per side, sensor/LCM pocket; from a
                       # test print. None = pocket at the drawing's max-material size)
 # Gap behind the LCM: holds the frame's insert bosses and the FPC folds.
@@ -210,7 +216,10 @@ M4_HEAD_K = 3.1  # ISO 7045 M4 pan head k max
 M4_NUT_S = 7.0  # ISO 4032 M4 nut, across flats
 M4_NUT_M = 3.2  # ISO 4032 M4 nut height
 M4_LENGTHS = (5, 6, 8, 10, 12, 16, 20, 25, 30)  # ISO 7045 M4 preferred lengths
-VESA_SCREW_L = 12  # M4: PLATE_T + STAND_T + nut + protrusion; checked in stand.py
+M4_WASHER_T = 0.8  # ISO 7089 M4 washer thickness
+M4_WASHER_D = 9.0  # ISO 7089 M4 washer outer diameter
+M4_HEAD_KEEP_D = max(M4_WASHER_D, M4_HEAD_D)  # derived: keep-out = larger of washer OD and head dk
+VESA_SCREW_L = 16  # M4: washer + PLATE_T + STAND_T + washer + nut + protrusion; checked in stand.py
 
 # ---------------------------------------------------------------------------
 # Stand
@@ -229,6 +238,14 @@ MASS_SAFETY = 1.3  # brief: safety factor on the payload masses
 GLASS_DENSITY = 2.5  # ASSUMED g/cm3, soda-lime glass; applied to the WHOLE stack
                      # (cover + sensor + LCM incl. backlight) -> errs heavy
 MATERIAL = "PETG"  # brief: print material (Tg ~80 C; PLA softens at ~55-60 C)
+PRINT_CTE = 68e-6  # ASSUMED 1/K, PETG (datasheets ~60-70e-6)
+PRINT_E = 1700.0  # ASSUMED MPa, printed PETG (datasheets ~2000 for moulded; printed lower)
+PRINT_NU = 0.38  # ASSUMED Poisson ratio
+GLASS_CTE = 9e-6  # ASSUMED 1/K, soda-lime glass
+T_ASSEMBLY = 23.0  # ASSUMED deg C, assembly temperature
+T_MIN, T_MAX = -10.0, 50.0  # ASSUMED deg C, storage / use range
+# Load on the board (e.g. plugging in a cable), for the back plate deflection check.
+BOARD_PRESS_N = 20.0  # ASSUMED N, applied through the board's 4 standoffs
 PRINT_DENSITY = 1.27  # ASSUMED g/cm3, PETG, solid (real prints with infill are lighter)
 MASS_DISPLAY = ((COVER_W * COVER_H * COVER_T + SENSOR_W * SENSOR_H * SENSOR_T
                  + LCM_W * LCM_H * LCM_T) / 1000 * GLASS_DENSITY
@@ -278,6 +295,9 @@ KEYHOLE_SPACING = 150.0  # ASSUMED: centre distance, symmetric about the cover c
 DOWEL_D = 2.0  # ASSUMED: ISO 2338 2m6 x 4 parallel pin
 DOWEL_L = 4.0  # ASSUMED
 DOWEL_HOLE_D = 2.1  # ASSUMED: printed hole for the pin (tune on a test print)
+
+# FDM elephant foot: 45-degree chamfer on the bed-side edge of round holes
+EF_CHAMFER = 0.4  # ASSUMED
 
 # ---------------------------------------------------------------------------
 # Touch FPC: plugs into a 6P 0.5 mm adapter on the back plate (DWG: 6P,

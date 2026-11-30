@@ -155,6 +155,14 @@ def export_display_case():
           f"(ASSUMED) at " + ", ".join(f"({x:.1f}, {y:.1f})" for x, y in lap["pins"]))
     for k, v in L["screws"].items():
         print(f"  screws, {k}: {v}")
+    gx, gy = L["glass_gap"]
+    th = L["thermal"]
+    print(f"  glass gap per side: long edges {gx:.3f} (thermal shrink {th['shrink_x']:.3f} at {P.T_MIN:g} C + tol), "
+          f"short edges {gy:.3f} (shrink {th['shrink_y']:.3f}); at {P.T_MAX:g} C the adhesive shears "
+          f"{th['grow_x']:.2f} mm per side (use a compliant tape)")
+    lg = L["ledge"]
+    print("  glass ledge left (glass pushed away): " + ", ".join(f"{k} {lg[k]:.2f}" for k in ("bottom", "top", "left", "right"))
+          + " mm; removed for FPC bends: " + ", ".join(f"{k} {v:.1f} mm" for k, v in lg["lost"].items()))
     for k, s in L["slots"].items():
         print(f"  {k} FPC slot: {s[2] - s[0]:.2f} x {s[3] - s[1]:.2f} mm at ({s[0]:.2f}, {s[1]:.2f}), "
               f"mouth/corner radius {P.FPC_MIN_BEND_R} (ASSUMED), collar to {L['slot_t']:.1f} mm")
@@ -275,6 +283,19 @@ def main():
 
     R = export_stand(C)
 
+    print("\n[back plate deflection: board pressed with BOARD_PRESS_N]")
+    d = S.plate_deflection(L)
+    print(f"  load {P.BOARD_PRESS_N:g} N (ASSUMED) on the 4 standoffs, E {P.PRINT_E:g} MPa (ASSUMED), plate {d['t']:g} mm")
+    print(f"  model A (as built: bay half has a free edge at the split, one-way strip): {d['A']:.2f} mm; "
+          f"plate needed {d['t_needed_A']:.2f} mm")
+    print(f"  model B (if the back plate were one continuous plate): {d['B']:.2f} mm; "
+          f"plate needed {d['t_needed_B']:.2f} mm")
+    print(f"  allowed (inside screw heads keep {P.LCM_BOSS_CLEARANCE:g} mm to the LCM): {d['allowed']:.2f} mm")
+    if d["A"] > d["allowed"]:
+        msg = f"back plate deflects {d['A']:.2f} mm (model A) > {d['allowed']:.2f} mm allowed"
+        print("  FAILED ", msg)
+        problems = problems + [msg]
+
     print("\n[cable plugs (USB-C, mini HDMI): flat and standing]")
     plug_problems, plug_warnings, plug_ok = S.plug_report(L, [C["frame"], C["back_asm"]], R["stand"], R["to_world"])
     for line in plug_ok:
@@ -287,7 +308,7 @@ def main():
 
     print("\nDone." + (f" Blocked: {', '.join(blocked)}" if blocked else ""))
     if problems:
-        print(f"FAILED: {len(problems)} board connector problem(s), see above.")
+        print(f"FAILED: {len(problems)} problem(s), see the FAILED lines above.")
         sys.exit(1)
     if strict and blocked:  # warnings (e.g. Raspberry Pi connector TODO) never fail
         sys.exit(1)

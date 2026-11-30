@@ -115,7 +115,7 @@ def to_back(x):
     return P.COVER_W - x
 
 
-def case_layout(boards=None):
+def case_layout(boards=None, thermal_check=True):
     """Every derived number of the display case, in one dict (front coords)."""
     boards = boards if boards is not None else B.ENABLED_BOARDS
     problems = P.check_display_stack()
@@ -126,12 +126,25 @@ def case_layout(boards=None):
 
     fit = P.FIT_CLEARANCE or 0.0
     adhesive = P.ADHESIVE_T or 0.0
-    gc = P.GLASS_CLEARANCE
-    lip = gc + P.WALL  # outer edge: recess wall + one WALL
-    L = {}
-    L["outline"] = (-lip, -lip, P.COVER_W + lip, P.COVER_H + lip)
-    L["outline_r"] = P.COVER_R + lip
-    L["recess"] = (-gc, -gc, P.COVER_W + gc, P.COVER_H + gc)
+    # Glass clearance per side. The PETG frame shrinks more than the glass
+    # when cold; each side must keep room at T_MIN (glass centred), plus the
+    # glass tolerance. Short edges (Y) use GLASS_CLEARANCE and are checked;
+    # long edges (X) take whichever is larger.
+    dcte = P.PRINT_CTE - P.GLASS_CTE
+    shrink_x = dcte * (P.T_ASSEMBLY - P.T_MIN) * P.COVER_W / 2
+    shrink_y = dcte * (P.T_ASSEMBLY - P.T_MIN) * P.COVER_H / 2
+    gcy = P.GLASS_CLEARANCE
+    gcx = max(gcy, shrink_x + P.COVER_TOL / 2)
+    if thermal_check and gcy < shrink_y + P.COVER_TOL / 2 - 1e-9:
+        raise AssertionError(f"GLASS_CLEARANCE {gcy} < thermal shrink {shrink_y:.3f} + tolerance at T_MIN")
+    gc = gcy
+    lipx, lipy = gcx + P.WALL, gcy + P.WALL  # outer edge: recess wall + one WALL
+    L = {"glass_gap": (gcx, gcy), "thermal": {
+        "shrink_x": shrink_x, "shrink_y": shrink_y,
+        "grow_x": dcte * (P.T_MAX - P.T_ASSEMBLY) * P.COVER_W / 2}}
+    L["outline"] = (-lipx, -lipy, P.COVER_W + lipx, P.COVER_H + lipy)
+    L["outline_r"] = P.COVER_R + min(lipx, lipy)
+    L["recess"] = (-gcx, -gcy, P.COVER_W + gcx, P.COVER_H + gcy)
     L["recess_r"] = P.COVER_R + gc
     # Stack under the cover glass at max material: SCA + sensor + OCA + LCM.
     L["below_cover_max"] = P.STACK_T + P.STACK_TOL - P.COVER_T
@@ -163,6 +176,20 @@ def case_layout(boards=None):
     L["slot_t"] = max(P.PLATE_T, 2 * R)
     L["collar_w"] = R + P.WALL
     L["collars"] = {k: _grow(v, L["collar_w"]) for k, v in L["slots"].items()}
+
+    # FPC bend reliefs in the frame (cut through the glass ledge, z 0..ledge):
+    #  - touch FPC: leaves the sensor edge in the glass plane at the bottom;
+    #    room to bend down: FPC_MIN_BEND_R below the sensor edge
+    #  - LCM FPC: folds round the LCM's right edge towards the back;
+    #    FPC_MIN_BEND_R past the LCM edge, over the "LCM 座子" zone height
+    ts = L["slots"]["touch"]
+    # bend room measured from the part's own edge (sensor / LCM), not the pocket
+    lcm_x1 = P.LCM_X + P.LCM_W
+    L["reliefs"] = {
+        "touch FPC": (ts[0], min(P.SENSOR_Y - R, py0), ts[2], py0 + 0.01),
+        "LCM FPC": (L["pocket_lcm"][2] - 0.01, P.LCM_FPC_ZONE[1], max(lcm_x1 + R, L["pocket_lcm"][2]),
+                    P.LCM_FPC_ZONE[3]),
+    }
 
     # Board bay (fixed, params.BAY_*): the case body does not depend on the
     # enabled boards. Boards that don't fit the bay need an adapter plate.
@@ -211,7 +238,7 @@ def case_layout(boards=None):
     # Long edges: add bosses until neighbouring screws are <= LONG_EDGE_MAX_SPAN
     # apart. A spot is blocked if the frame boss would sit over an FPC slot or
     # the screw head (back plate outer face) would sit on a slot collar.
-    head_r = P.SCREW_HEAD_D / 2
+    head_r = P.SCREW_HEAD_KEEP_D / 2
 
     def blocked(x, y):
         return any(_rect_dist(x, y, L["slots"][k]) < sb / 2 or _rect_dist(x, y, L["collars"][k]) < head_r
@@ -263,7 +290,7 @@ def case_layout(boards=None):
     # that free range in X, on the cover centre in Y.
     L["stand_margin"] = max(P.M4_CLEAR_D / 2 + P.WALL, P.M4_NUT_S / math.cos(math.radians(30)) / 2)
     if P.VESA_ENABLED:
-        head_r = P.M4_HEAD_D / 2
+        head_r = P.M4_HEAD_KEEP_D / 2
         x_lo = L["pocket_lcm"][0] + head_r
         x_hi = L["split_back"] - L["stand_margin"]
         if x_hi - x_lo < P.VESA_PITCH:
@@ -325,7 +352,7 @@ def case_layout(boards=None):
     # Features that each part's split line must not cross: (part, name, x, half-width).
     # "frame" = frame split, "back" = back plate split.
     feats = [("frame", "frame screw boss", x, sb / 2) for x, y in L["frame_screws"]]
-    feats += [("back", "frame screw hole + head", x, P.SCREW_HEAD_D / 2) for x, y in L["frame_screws"]]
+    feats += [("back", "frame screw hole + head", x, P.SCREW_HEAD_KEEP_D / 2) for x, y in L["frame_screws"]]
     feats += [("back", "board standoff", x, board_mount_r()) for b, x, y in L["board_holes"]]
     feats += [("back", "rib", (a + c) / 2, (c - a) / 2) for a, b, c, d in L["ribs"]]
     feats += [("back", f"{k} FPC slot + collar", (a + c) / 2, (c - a) / 2)
@@ -343,6 +370,7 @@ def case_layout(boards=None):
     touch_run(L)
     check_vents_keyholes(L)
     check_screws(L)
+    check_reliefs(L)
     L["edge_spans"] = edge_spans(L)
     return L
 
@@ -394,7 +422,7 @@ def touch_run(L):
         if d < c - 1e-9:
             bad.append(f"standoff ({x:.2f}, {y:.2f}) {d:.2f} mm from the touch FPC run (< {c})")
     for x, y in L["frame_screws"]:
-        if _rect_dist(x, y, band) < P.SCREW_HEAD_D / 2:
+        if _rect_dist(x, y, band) < P.SCREW_HEAD_KEEP_D / 2:
             bad.append(f"frame screw head ({x:.2f}, {y:.2f}) under the touch FPC run")
     for r in L["ribs"] + [L["collars"]["lcm"]] + ([L["stand_rect"]] if L["stand_rect"] else []):
         if _overlap(r, band):
@@ -402,6 +430,10 @@ def touch_run(L):
     ox0, oy0, ox1, oy1 = L["outline"]
     if band[3] > oy1:
         bad.append("touch FPC run leaves the back plate")
+    # [DWG] the touch FPC carries a component area up to COMPONENT_T_MAX thick;
+    # it lies on the plate's outer face, so nothing may sit lower above it
+    if _overlap(band, L["bay"]) and P.STANDOFF_H - P.COMPONENT_T_MAX < P.LCM_BOSS_CLEARANCE:
+        bad.append("touch FPC component area under the board without clearance")
     if bad:
         raise AssertionError("Touch FPC run:\n  " + "\n  ".join(bad))
 
@@ -432,10 +464,73 @@ def check_vents_keyholes(L):
             if r and _overlap(_grow(travel, P.WALL), r):
                 bad.append(f"keyhole ({x:.2f}, {y:.2f}) within WALL of the {name}")
         for fx, fy in L["frame_screws"]:
-            if _rect_dist(fx, fy, travel) < max(P.SCREW_HEAD_D / 2, L["frame_boss_d"] / 2) + P.WALL:
+            if _rect_dist(fx, fy, travel) < max(P.SCREW_HEAD_KEEP_D / 2, L["frame_boss_d"] / 2) + P.WALL:
                 bad.append(f"keyhole ({x:.2f}, {y:.2f}) too close to frame screw ({fx:.2f}, {fy:.2f})")
     if bad:
         raise AssertionError("Vents / keyholes:\n  " + "\n  ".join(bad))
+
+
+def check_reliefs(L):
+    """FPC bend reliefs keep WALL to the outer edge and miss the frame bosses;
+    reports the glass ledge left on each edge (glass shifted fully away)."""
+    bad = []
+    ox0, oy0, ox1, oy1 = L["outline"]
+    r = L["frame_boss_d"] / 2
+    for name, (a, b, c, d) in L["reliefs"].items():
+        wall = min(a - ox0, b - oy0, ox1 - c, oy1 - d)
+        if wall < P.WALL - 1e-9:
+            bad.append(f"{name} relief leaves {wall:.2f} mm wall (< WALL)")
+        for x, y in L["frame_screws"]:
+            if _rect_dist(x, y, (a, b, c, d)) < r:
+                bad.append(f"{name} relief cuts the frame boss at ({x:.2f}, {y:.2f})")
+    gx, gy = L["glass_gap"]
+    rx0, ry0, rx1, ry1 = L["recess"]
+    sx0, sy0, sx1, sy1 = L["pocket_sensor"]
+    lx1 = L["pocket_lcm"][2]
+    L["ledge"] = {  # glass overlap on the ledge with the glass pushed to the far side
+        "bottom": sy0 - (ry0 + 2 * gy), "top": (ry1 - 2 * gy) - sy1,
+        "left": sx0 - (rx0 + 2 * gx), "right": (rx1 - 2 * gx) - max(sx1, lx1),
+        "lost": {n: (c - a if n.startswith("touch") else d - b) for n, (a, b, c, d) in L["reliefs"].items()},
+    }
+    if bad:
+        raise AssertionError("FPC reliefs:\n  " + "\n  ".join(bad))
+
+
+def plate_deflection(L, t=None):
+    """Back plate deflection under BOARD_PRESS_N on the board (4 standoffs),
+    two models (E = PRINT_E, ASSUMED):
+      A, used for the check: the back plate halves are only held by the
+        frame, so the bay half has a free edge at the split. Bound: a one-way
+        strip spanning the frame walls (pocket height), BAY_W wide, load at
+        mid-span.
+      B, for comparison: one continuous plate, simply supported on the
+        pocket outline (Navier series, loads at the standoffs).
+    Allowed: the inside board screw heads must keep LCM_BOSS_CLEARANCE to the
+    LCM worst case."""
+    t = t or P.PLATE_T
+    E, nu = P.PRINT_E, P.PRINT_NU
+    x0, y0, x1, y1 = L["pocket_sensor"]
+    a, b = x1 - x0, y1 - y0
+    I = P.BAY_W * t ** 3 / 12
+    w_a = P.BOARD_PRESS_N * b ** 3 / (48 * E * I)
+    D = E * t ** 3 / (12 * (1 - nu * nu))
+    pts = [(x - x0, y - y0) for _, x, y in L["board_holes"]]
+    Pi = P.BOARD_PRESS_N / len(pts)
+    w_b = 0.0
+    for xe, ye in pts:  # deflection at each standoff, take the largest
+        w = 0.0
+        for m in range(1, 60):
+            for n in range(1, 60):
+                k = ((m / a) ** 2 + (n / b) ** 2) ** 2
+                sx, sy = math.sin(m * math.pi * xe / a), math.sin(n * math.pi * ye / b)
+                for xl, yl in pts:
+                    w += (4 * Pi / (a * b * D * math.pi ** 4) * math.sin(m * math.pi * xl / a)
+                          * math.sin(n * math.pi * yl / b) * sx * sy / k)
+        w_b = max(w_b, w)
+    allowed = L["head_lcm_gap"] - P.LCM_BOSS_CLEARANCE
+    # plate thickness that would pass each model (deflection ~ 1 / t^3)
+    return {"A": w_a, "B": w_b, "allowed": allowed, "t": t,
+            "t_needed_A": t * (w_a / allowed) ** (1 / 3), "t_needed_B": t * (w_b / allowed) ** (1 / 3)}
 
 
 def check_screws(L):
@@ -444,22 +539,25 @@ def check_screws(L):
     screws go in from the cavity side (only their heads are in the cavity,
     checked elsewhere)."""
     bad, rep = [], {}
-    eng = P.FRAME_SCREW_L - P.PLATE_T
-    rep["frame"] = f"M2.5x{P.FRAME_SCREW_L}: {eng:.1f} mm into the {P.INSERT_LENGTH:g} mm insert, tip at z = {eng:.1f}"
+    eng = P.FRAME_SCREW_L - P.WASHER_T - P.PLATE_T
+    rep["frame"] = (f"M2.5x{P.FRAME_SCREW_L} + washer: {eng:.1f} mm into the {P.INSERT_LENGTH:g} mm insert, "
+                    f"tip at z = {eng:.1f}")
     if P.FRAME_SCREW_L not in P.SCREW_LENGTHS:
         bad.append(f"FRAME_SCREW_L {P.FRAME_SCREW_L} not a standard length")
     if not (P.INSERT_LENGTH / 2 <= eng <= P.INSERT_LENGTH):
         bad.append(f"frame screw engagement {eng:.1f} outside {P.INSERT_LENGTH / 2}..{P.INSERT_LENGTH} "
                    "(longer would leave the insert and enter the cavity)")
-    eng_b = P.BOARD_SCREW_L - P.PLATE_T
-    rep["board"] = f"M2.5x{P.BOARD_SCREW_L}: {eng_b:.1f} mm into the {P.STANDOFF_H:g} mm standoff (from inside)"
+    eng_b = P.BOARD_SCREW_L - P.WASHER_T - P.PLATE_T
+    rep["board"] = (f"M2.5x{P.BOARD_SCREW_L} + washer: {eng_b:.1f} mm into the {P.STANDOFF_H:g} mm standoff "
+                    "(from inside)")
     if P.BOARD_SCREW_L not in P.SCREW_LENGTHS:
         bad.append(f"BOARD_SCREW_L {P.BOARD_SCREW_L} not a standard length")
     if not (P.INSERT_LENGTH / 2 <= eng_b <= P.STANDOFF_H / 2):
         bad.append(f"board screw engagement {eng_b:.1f} outside {P.INSERT_LENGTH / 2}..{P.STANDOFF_H / 2} "
                    "(leave half the standoff thread for the board-side screw)")
-    grip = P.PLATE_T + P.STAND_T + P.M4_NUT_M
-    rep["vesa"] = (f"M4x{P.VESA_SCREW_L}: plate {P.PLATE_T} + stand {P.STAND_T:g} + nut {P.M4_NUT_M} = {grip:.1f}, "
+    grip = P.M4_WASHER_T + P.PLATE_T + P.STAND_T + P.M4_WASHER_T + P.M4_NUT_M
+    rep["vesa"] = (f"M4x{P.VESA_SCREW_L}: 2 washers + plate {P.PLATE_T} + stand {P.STAND_T:g} + nut {P.M4_NUT_M} "
+                   f"= {grip:.1f}, "
                    f"{P.VESA_SCREW_L - grip:.1f} mm past the nut (inside the stand frame)")
     if P.VESA_SCREW_L not in P.M4_LENGTHS:
         bad.append(f"VESA_SCREW_L {P.VESA_SCREW_L} not a standard M4 length")
@@ -481,10 +579,10 @@ def check_vesa(L):
     if not L["vesa_holes"]:
         return
     bad = []
-    hr = P.M4_HEAD_D / 2
+    hr = P.M4_HEAD_KEEP_D / 2
     lcm_low = L["z_ledge"] + P.COVER_T - (P.STACK_T + P.STACK_TOL)
-    if lcm_low - P.M4_HEAD_K < P.LCM_BOSS_CLEARANCE - 1e-9:
-        bad.append(f"VESA M4 screw heads: {lcm_low - P.M4_HEAD_K:.2f} mm to the LCM")
+    if lcm_low - (P.M4_HEAD_K + P.M4_WASHER_T) < P.LCM_BOSS_CLEARANCE - 1e-9:
+        bad.append(f"VESA M4 screw heads: {lcm_low - (P.M4_HEAD_K + P.M4_WASHER_T):.2f} mm to the LCM")
     for x, y in L["vesa_holes"]:
         if _rect_dist(x, y, _grow(L["pocket_lcm"], -hr)) > 0:
             bad.append(f"VESA hole ({x:.2f}, {y:.2f}): head not inside the LCM pocket")
@@ -496,7 +594,7 @@ def check_vesa(L):
     if _overlap(sr, (bx0 - board_mount_r(), -1e3, bx1, 1e3)):
         bad.append(f"stand footprint {sr} overlaps the board area x {bx0:.2f}..{bx1:.2f}")
     for fx, fy in L["frame_screws"]:
-        if _rect_dist(fx, fy, sr) < P.SCREW_HEAD_D / 2:
+        if _rect_dist(fx, fy, sr) < P.SCREW_HEAD_KEEP_D / 2:
             bad.append(f"stand footprint on frame screw head ({fx:.2f}, {fy:.2f})")
     for k, c in L["collars"].items():
         if _overlap(sr, c):
@@ -521,7 +619,7 @@ def check_fpc_slots(L):
       clear of every frame screw head;
     - no frame boss sits over a slot (it would block the FPC in the frame)."""
     R = P.FPC_MIN_BEND_R
-    head_r = P.SCREW_HEAD_D / 2
+    head_r = P.SCREW_HEAD_KEEP_D / 2
     bad = []
     for rib in L["ribs"]:
         if _overlap(rib, P.LCM_FPC_ZONE):
@@ -601,11 +699,11 @@ def check_standoffs(L, boards=None):
             bad.append(f"STANDOFF_H {P.STANDOFF_H} is not a common length {P.STANDOFF_COMMON_H}")
     if P.HOLE_MODE == "through":
         lcm_low = L["z_ledge"] + P.COVER_T - (P.STACK_T + P.STACK_TOL)  # above the plate's inner face
-        gap = lcm_low - P.SCREW_HEAD_K
+        gap = lcm_low - (P.SCREW_HEAD_K + P.WASHER_T)
         L["head_lcm_gap"] = gap
         if gap < P.LCM_BOSS_CLEARANCE - 1e-9:
             bad.append(f"board screw heads inside: {gap:.2f} mm to the LCM < {P.LCM_BOSS_CLEARANCE}")
-        hr = P.SCREW_HEAD_D / 2
+        hr = P.SCREW_HEAD_KEEP_D / 2
         for bb, x, y in L["board_holes"]:
             if _rect_dist(x, y, L["pocket_lcm"]) > 0 or any(
                     _rect_dist(x, y, (fx, fy, fx, fy)) < hr + L["frame_boss_d"] / 2 for fx, fy in L["frame_screws"]):
@@ -659,7 +757,7 @@ def board_connector_report(L, boards=None):
     Returns (problems, warnings, ok). Boards without connector data are
     warnings: the panel is 31-pin and e.g. a Raspberry Pi needs an adapter."""
     boards = boards if boards is not None else B.ENABLED_BOARDS
-    head_r = P.SCREW_HEAD_D / 2
+    head_r = P.SCREW_HEAD_KEEP_D / 2
     mr = board_mount_r()
     problems, warnings, ok = [], [], []
     mounts = [(x, y) for bb, x, y in L["board_holes"]]
@@ -886,6 +984,13 @@ def check_splits(L):
         raise AssertionError("Split line crosses a feature:\n  " + "\n  ".join(bad))
 
 
+def _ef_chamfer(x, y, r, z0):
+    """45-degree chamfer EF_CHAMFER deep on the bed-side edge of a round hole
+    whose bed face is at z0 (cutting tool)."""
+    c = P.EF_CHAMFER
+    return Pos(x, y, z0 - 0.01) * Cone(r + c + 0.01, r, c + 0.01, align=(Align.CENTER, Align.CENTER, Align.MIN))
+
+
 def build_frame(L):
     """Frame in print orientation (= assembly position): back face on z = 0."""
     x0, y0, x1, y1 = L["outline"]
@@ -907,6 +1012,10 @@ def build_frame(L):
         frame -= tool
     for a_, b_, c_, d_ in L["lap"]["pads"]:
         frame += _box(a_, b_, c_, d_, 0, P.GAP_BEHIND_LCM)
+    for a_, b_, c_, d_ in L["reliefs"].values():
+        frame -= _box(a_, b_, c_, d_, -1, L["z_ledge"] + 0.5)
+    for x, y in L["frame_screws"]:  # elephant-foot chamfer, bed side (back face)
+        frame -= _ef_chamfer(x, y, P.INSERT_HOLE_D / 2, 0)
     lap = L["lap"]
     r = P.DOWEL_HOLE_D / 2
     for x, y in lap["pins"]:
@@ -936,13 +1045,18 @@ def build_back_plate(L):
     for k, (a, b, c, d) in L["collars"].items():
         collar = _rbox(to_back(c), b, to_back(a), d, L["collar_w"] + R, t, T) & outline
         for x, y in L["frame_screws"]:
-            collar -= Pos(to_back(x), y, t) * Cylinder(P.SCREW_HEAD_D / 2, T,
+            collar -= Pos(to_back(x), y, t) * Cylinder(P.SCREW_HEAD_KEEP_D / 2, T,
                                                        align=(Align.CENTER, Align.CENTER, Align.MIN))
         plate += collar
     for k, (a, b, c, d) in L["slots"].items():
         plate -= _slot_cutter((to_back(c), b, to_back(a), d), R, T)
     for x, y in L["vesa_holes"]:
         plate -= Pos(to_back(x), y, t / 2) * Cylinder(P.M4_CLEAR_D / 2, t * 3)
+        plate -= _ef_chamfer(to_back(x), y, P.M4_CLEAR_D / 2, 0)
+    for x, y in L["frame_screws"]:
+        plate -= _ef_chamfer(to_back(x), y, P.SCREW_CLEAR_D / 2, 0)
+    for b, x, y in L["board_holes"]:
+        plate -= _ef_chamfer(to_back(x), y, board_hole_d(b) / 2, 0)
     for a_, b_, c_, d_ in L["vents"]:
         plate -= _rbox(to_back(c_), b_, to_back(a_), d_, P.VENT_SLOT_W / 2 - 0.01, -1, t + 1)
     kr, sw = P.KEYHOLE_HEAD_D / 2, P.KEYHOLE_SLOT_W / 2
@@ -1069,7 +1183,7 @@ def build_corner_tests(clearances=None):
     try:
         for c in clearances:
             P.FIT_CLEARANCE = P.GLASS_CLEARANCE = c
-            L = case_layout()
+            L = case_layout(thermal_check=False)  # fit test pieces, room temperature
             frame = build_frame(L)
             x0, y0 = L["outline"][0], L["outline"][1]
             s = P.CORNER_TEST_SIZE
@@ -1310,17 +1424,29 @@ def overhang_faces(part, max_deg=P.MAX_OVERHANG_DEG, bed_tol=1e-3):
     """Faces (not on the bed) whose normal points down more than allowed.
 
     A face is an overhang steeper than `max_deg` (measured from vertical)
-    when its normal's Z component < -cos(max_deg). Normals are sampled at the
-    face centre, so curved faces are approximated.
+    when its normal's Z component < -cos(max_deg). Plane faces: one normal.
+    Curved faces: the centre plus a 5 x 5 (u, v) grid, skipping points on
+    the bed.
     """
     zmin = part.bounding_box().min.Z
     limit = -cos(radians(max_deg))
     bad = []
+    grid = [0.05, 0.27, 0.5, 0.73, 0.95]
     for f in part.faces():
         if f.bounding_box().max.Z <= zmin + bed_tol:
             continue  # sits on the bed
-        n = f.normal_at(f.center())
-        if n.Z < limit - 1e-9:
+        samples = [f.normal_at(f.center())]
+        if f.geom_type.name != "PLANE":  # curved: sample a 5 x 5 grid in (u, v)
+            for u in grid:
+                for v in grid:
+                    try:
+                        p = f.position_at(u, v)
+                    except Exception:
+                        continue
+                    if p.Z <= zmin + bed_tol:
+                        continue
+                    samples.append(f.normal_at(u, v))
+        if any(n.Z < limit - 1e-6 for n in samples):
             bad.append(f)
     return bad
 
