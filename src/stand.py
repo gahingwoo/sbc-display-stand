@@ -898,6 +898,35 @@ def board_connector_report(L, boards=None):
     return problems, warnings, ok
 
 
+def dsi_ffc_length(L, boards=None):
+    """Full length of the 31P DSI FFC per board, as a (min, max) range in mm,
+    bends counted as square corners (long side):
+      inside run: from the LCM-side joint to the slot centre along X. The
+        joint is somewhere in LCM_FPC_ZONE (its part is not chosen yet), so
+        0 .. zone far edge - slot centre;
+      vertical: half the gap behind the LCM + plate + collar + FPC_MIN_BEND_R
+        up to the flat run, then up to the connector (board bottom - 0.5);
+      plan run: the checked FFC path (slot -> approach -> connector);
+      FFC_INSERT_L in each connector.
+    Needs L["ffc_paths"] (board_connector_report). Returns {board: (lo, hi, plan)}."""
+    s = L["slots"]["lcm"]
+    scx = (s[0] + s[2]) / 2
+    inside_max = max(0.0, P.LCM_FPC_ZONE[2] - scx)
+    collar = L["slot_t"] - P.PLATE_T
+    flat_h = collar + P.FPC_MIN_BEND_R
+    conn_h = P.STANDOFF_H - 0.5
+    vert = P.GAP_BEHIND_LCM / 2 + P.PLATE_T + collar + P.FPC_MIN_BEND_R + max(0.0, conn_h - flat_h)
+    out = {}
+    for bn, cn, pts, hw, _ in L.get("ffc_paths", []):
+        if not any(c.name == cn and c.kind == "dsi" for b in (boards or B.ENABLED_BOARDS) if b.name == bn
+                   for c in (b.connectors or ())):
+            continue
+        plan = sum(math.hypot(b_[0] - a[0], b_[1] - a[1]) for a, b_ in zip(pts, pts[1:]))
+        base = vert + plan + 2 * P.FFC_INSERT_L
+        out[bn] = (base, base + inside_max, plan)
+    return out
+
+
 def plug_envelope(L, board, con, boards=None):
     """Box (display coords) a cable plug occupies: the overmold (PLUGS) from
     the receptacle at the board edge outwards in the entry direction, plus

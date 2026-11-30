@@ -21,6 +21,8 @@ def engagement(screw_l, grip):
 
 def main():
     L = S.case_layout()
+    S.board_connector_report(L)  # FFC paths, for the DSI FFC length
+    ffc = S.dsi_ffc_length(L)
     n_frame = len(L["frame_screws"])
     # every board has 4 holes; the plate has holes for every board's set, but
     # only the fitted board's standoffs and screws are needed
@@ -100,8 +102,10 @@ def main():
          "only for wall mounting"),
     ]
     cables = [
-        ("31P 0.3 mm FFC, %g mm wide (contact sides: check at assembly)" % P.LCM_FFC_W, 1,
-         "LCM joint → board DSI (FPC2 / J_DSI); path ~66 mm, so a 100 mm stock length (ASSUMED)"),
+        ("31P 0.3 mm FFC, %g × %g, %g mm (supplied with the panel), %s-side contacts (ASSUMED, confirm)"
+         % (P.LCM_FFC_W, P.LCM_FFC_T, P.LCM_FFC_LEN, "same" if P.LCM_FFC_SAME_SIDE else "opposite"), 1,
+         "LCM joint → board DSI; path " + ", ".join(f"{n} {lo:.0f}–{hi:.0f}" for n, (lo, hi, _) in ffc.items())
+         + " mm (export.py), so the supplied length fits with spare"),
         ("31P 0.3 mm connector / adapter for the LCM FPC tail", 1,
          "on the LCM back, \"LCM 座子\" zone, must fit the 5 mm gap (TODO: pick part)"),
         ("6P 0.5 mm adapter board (H2.0 back-lock)", 1, "touch FPC tail → extension; TOUCH_ADAPTER_SIZE TODO"),

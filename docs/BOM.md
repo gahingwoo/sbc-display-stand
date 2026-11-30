@@ -43,7 +43,7 @@ supports (`export.py` checks overhangs ≤ 45° and the 220 × 220 bed).
 
 | Item | Qty | Use |
 |---|---|---|
-| 31P 0.3 mm FFC, 9.6 mm wide (contact sides: check at assembly) | 1 | LCM joint → board DSI (FPC2 / J_DSI); path ~66 mm, so a 100 mm stock length (ASSUMED) |
+| 31P 0.3 mm FFC, 9.6 × 0.15, 150 mm (supplied with the panel), same-side contacts (ASSUMED, confirm) | 1 | LCM joint → board DSI; path taishanpi_3m 87–110, taishanpi_1m 77–100, driver_board 85–108 mm (export.py), so the supplied length fits with spare |
 | 31P 0.3 mm connector / adapter for the LCM FPC tail | 1 | on the LCM back, "LCM 座子" zone, must fit the 5 mm gap (TODO: pick part) |
 | 6P 0.5 mm adapter board (H2.0 back-lock) | 1 | touch FPC tail → extension; TOUCH_ADAPTER_SIZE TODO |
 | 6P 0.5 mm FFC extension, 100 mm (ASSUMED) | 1 | adapter → board touch (FPC3 / J_TOUCH), path ≤ 85.5 mm (export) |

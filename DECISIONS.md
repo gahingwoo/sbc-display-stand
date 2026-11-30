@@ -529,3 +529,18 @@ of each section. Numbers come from `export.py` output unless noted.
       feet off to stand.
     - Reason: four supports, one lid for every board, and the load path
       lid → standoffs → tray → frame.
+79. **DSI FFC: keep the supplied 150 mm** — original: BOM said "path ~66
+    mm, buy 100 mm" (plan run only) → problem: the real path also has the
+    run inside the case from the LCM-side joint to the slot (0–23 mm,
+    joint part TODO), the climb through the gap, plate and collar to the
+    flat run, the rise to the connector, and the length inside each
+    connector → owner's proposal was to buy 60 mm, or path + 15 rounded up.
+    Finding: the full path is 3M 87–110, 1M 77–100, driver board 85–108 mm
+    (`stand.dsi_ffc_length`, square corners). That makes 60 mm too short,
+    and path + 15 = 92–125 mm, i.e. 150 (or 120 where sold) → decision: keep
+    the supplied 150 mm (40–73 mm spare); export reports the length and
+    fails if a path is longer than `LCM_FFC_LEN`. Spec: 9.6 × 0.15,
+    same-side contacts (ASSUMED, confirm). The spare can't be folded inside
+    with `FPC_MIN_BEND_R` 3 (an S-fold needs about 6.3 mm, and there are
+    5 mm under the board and 5 mm behind the LCM). If the real FFC allows
+    R ≤ 1.5 mm, an S-fold under the board fits (about 3.3 mm).

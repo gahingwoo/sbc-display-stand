@@ -94,6 +94,10 @@ FPC_SLOT_MARGIN = 1.0  # brief: slot = FPC width + this on each side
 # zone the DWG reserves for it, within the GAP_BEHIND_LCM gap. Only the FFC
 # from that joint to the board passes through the back plate.
 LCM_FFC_W = 31 * 0.3 + 0.3  # [datasheet C262545] FFC width (N*0.3)+0.3 for N = 31 -> 9.6
+LCM_FFC_T = 0.15  # owner: FFC thickness (0.3 mm pitch, 31P)
+LCM_FFC_LEN = 150.0  # owner: the FFC supplied with the panel is 150 mm long
+LCM_FFC_SAME_SIDE = True  # ASSUMED (owner): contacts on the same side at both ends; TODO: confirm
+FFC_INSERT_L = 3.0  # ASSUMED: FFC length inside each connector (insertion + stiffener)
 FFC_STANDOFF_CLEARANCE = 1.0  # brief: FFC path to any standoff, minimum. 1.0 is tight:
                               # confirm at assembly (README "待验证").
 

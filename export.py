@@ -318,6 +318,18 @@ def main():
     for line in warnings:
         print("  WARNING", line)
 
+    print(f"\n[DSI FFC: 31P 0.3 mm, {P.LCM_FFC_W:g} x {P.LCM_FFC_T:g}, {P.LCM_FFC_LEN:g} mm supplied, "
+          f"{'same' if P.LCM_FFC_SAME_SIDE else 'opposite'}-side contacts (ASSUMED, confirm)]")
+    for bn, (lo, hi, plan) in S.dsi_ffc_length(L).items():
+        line = (f"{bn}: path {lo:.0f}..{hi:.0f} mm (plan {plan:.1f} + vertical + 2 x {P.FFC_INSERT_L:g} insertion; "
+                f"range = LCM-side joint position, part TODO), {P.LCM_FFC_LEN:g} mm leaves {P.LCM_FFC_LEN - hi:.0f}.."
+                f"{P.LCM_FFC_LEN - lo:.0f} mm spare")
+        if hi > P.LCM_FFC_LEN:
+            print("  FAILED ", line + ": too short")
+            problems.append(f"DSI FFC too short for {bn}")
+        else:
+            print("  OK     ", line)
+
     R = export_stand(C)
 
     print("\n[deflection: board pressed with BOARD_PRESS_N]")
