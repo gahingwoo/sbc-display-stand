@@ -354,14 +354,21 @@ the design rules to
 ### TaishanPi 1M and Raspberry Pi 5 (this round)
 
 - **TaishanPi 1M** (docs/taishanpi-1m.md): the DSI pinout matches the
-  panel pin for pin. It needs the panel's **3.3 V VDDIO / RESET version**
-  (spec NOTE 2). The backlight current (SY7201ABC, R95 ‖ R96) is still to
-  be checked against 140 mA. The camera FFC must be ≥ 92.7 mm (100 mm
-  ASSUMED). The wake lead needs a 39P FPC5 breakout (TODO).
+  panel pin for pin.
+- **Panel VDDIO**: the spec allows 1.7–3.6 V (one part number). Both the
+  3M and the 1M supply VDDIO at 3.3 V and drive RESET at 3.3 V, so one
+  panel works for both. TODO: confirm the I/O-domain mapping in the SoC
+  datasheets.
+- **1M backlight**: the current (SY7201ABC, R95 ‖ R96) is still to be
+  checked against 140 mA.
+- **1M camera FFC**: it must be ≥ 92.7 mm. 100 mm is **ASSUMED**; no camera
+  or FFC spec has been chosen.
+- **1M wake lead**: needs a 39P FPC5 breakout (TODO), and the owner picks
+  GPIO0_A5 or GPIO0_C5.
 - **Raspberry Pi**: outline, holes (Ø2.7) and the header X (32.5) come from
   the Pi 5 drawing RP-008347-DS-1. The header Y, the MIPI connectors and the
   hole keep-out are not dimensioned there, so they stay TODO.
-- **`WAKE_GPIO`**: candidates in docs/wake-gpio.md. The owner picks one.
+- **`WAKE_GPIO`**: physical pin 15 (3M GPIO0_C7, PMUIO1, 3.3 V; Pi GPIO22). TODO: check that the 3M device tree doesn't mux it to I2C3 / SPI0 / SAI0.
 
 ### From the design review
 

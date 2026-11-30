@@ -45,7 +45,8 @@ supports (`export.py` checks overhangs ≤ 45° and the 220 × 220 bed).
 | 31P 0.3 mm connector / adapter for the LCM FPC tail | 1 | on the LCM back, "LCM 座子" zone, must fit the 5 mm gap (TODO: pick part) |
 | 6P 0.5 mm adapter board (H2.0 back-lock) | 1 | touch FPC tail → extension; TOUCH_ADAPTER_SIZE TODO |
 | 6P 0.5 mm FFC extension, 100 mm (ASSUMED) | 1 | adapter → board touch (FPC3 / J_TOUCH), path 84 mm |
-| Camera module + CSI FPC: 80 mm (ASSUMED); TaishanPi 1M: 100 mm | optional | only with top_clip_camera_only / both |
+| Camera module + CSI FFC: 80 mm (brief, ASSUMED) | optional | TaishanPi 3M (15P/30P per camera); only with top_clip_camera_only / both |
+| Camera FFC for TaishanPi 1M: 30P 0.5 mm, 100 mm (ASSUMED: next stock length; route needs 92.7 mm; no camera / FFC spec chosen yet) | optional | 1M FPC1 → camera in the top clip |
 | 39P 0.3 mm FFC breakout (TaishanPi 1M FPC5) | optional | 1M only: wake lead / 5 V for the pod (TODO: pick part) |
 | 3-wire lead 5V / GND / WAKE, 250 mm (ASSUMED) | optional | pod → 40-pin header (dev board) or TP_BL_EN (driver board) |
 

@@ -411,5 +411,15 @@ POD_OUTLINE = (  # derived: W (x) x H (y) x D (z, incl. the lid)
 )
 # Hardware wake: a 3-wire lead (5V, GND, WAKE) from the pod
 WAKE_LEAD_LEN = 250.0  # ASSUMED: lead length
-WAKE_GPIO = None  # TODO: measure from drawing  (owner decides: 40-pin header GPIO for WAKE;
-                  # device tree: gpio-keys + wakeup-source)
+# WAKE line of the sensor pod: owner's decision = 40-pin header PHYSICAL pin 15
+# (docs/wake-gpio.md). Per board, from the vendor PCBs:
+#   taishanpi_3m: U13 pin 15 -> R486 -> GPIO0_C7 (ball 1Y23); in the PMUIO1 part
+#     of the RK3576 symbol, PMUIO1_VCC = VCC_3V3_S3 (3.3 V, on in suspend);
+#     net GPIO0_C7 reaches only R486 and the SoC.
+#   raspberry_pi: pin 15 = GPIO22 (standard 40-pin pinout).
+#   taishanpi_1m: no 40-pin header -> TODO: FPC5 pin 38 GPIO0_A5 or pin 39
+#     GPIO0_C5 (both RK3566 PMU domain, VCC3V3_PMU), owner decides.
+#   driver_board: TP_BL_EN, no GPIO.
+WAKE_HEADER_PIN = 15
+WAKE_GPIO = {"taishanpi_3m": "GPIO0_C7", "raspberry_pi": "GPIO22",
+             "taishanpi_1m": None}  # None = TODO (see above)

@@ -236,6 +236,7 @@ def wake_routes(L_case, clip, boards=None):
                 problems.append(f"{tag}: " + "; ".join(issues))
             else:
                 ok.append(f"{tag}: {length:.0f} mm (along the top edge, then down at X {tx:.1f})")
-    if P.WAKE_GPIO is None:
-        warnings.append("WAKE_GPIO is TODO (owner decides): dev-board wake pin not set")
+    for b in boards:
+        if any(c.kind in ("header40", "exp39") for c in (b.connectors or ())) and P.WAKE_GPIO.get(b.name) is None:
+            warnings.append(f"WAKE_GPIO for {b.name} is TODO (owner decides)")
     return problems, warnings, ok

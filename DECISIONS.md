@@ -273,3 +273,14 @@ of each section. Numbers come from `export.py` output unless noted.
 53. **1M wake lead via FPC5** — the 1M has no 40-pin header; GPIO0_A5 /
     GPIO0_C5 and 5 V are on the 39P expansion FPC5 → the lead goes to a
     39P breakout (TODO part); routes 122 / 172 mm ≤ 250, checked.
+54. **WAKE on header pin 15** — original: `WAKE_GPIO` TODO → decision
+    (owner): physical pin 15. Checked on the 3M PCB: GPIO0_C7, PMUIO1 block
+    supplied by VCC_3V3_S3 (3.3 V, on in suspend), net used only by R486 and
+    the SoC; Pi: GPIO22. The 1M has no header → FPC5 GPIO0_A5 / GPIO0_C5,
+    owner picks → reason: plain GPIO on both 40-pin boards, wake capable.
+55. **One panel for both TaishanPi boards** — question: does VDDIO differ?
+    → finding: the panel spec allows VDDIO 1.7–3.6 V (one part number);
+    3M and 1M both supply 3.3 V and drive RESET from 3.3 V I/O domains →
+    decision: no second panel version, no level shifter → reason: read from
+    the spec and both PCBs (I/O-domain mapping still to confirm in the SoC
+    datasheets).

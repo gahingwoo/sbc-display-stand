@@ -81,8 +81,11 @@ def main():
          "on the LCM back, \"LCM 座子\" zone, must fit the 5 mm gap (TODO: pick part)"),
         ("6P 0.5 mm adapter board (H2.0 back-lock)", 1, "touch FPC tail → extension; TOUCH_ADAPTER_SIZE TODO"),
         ("6P 0.5 mm FFC extension, %g mm (ASSUMED)" % P.TOUCH_EXT_LEN, 1, "adapter → board touch (FPC3 / J_TOUCH), path 84 mm"),
-        ("Camera module + CSI FPC: %g mm (ASSUMED); TaishanPi 1M: %g mm" % (P.CAM_FPC_LEN, P.CAM_FPC_LEN_BOARD["taishanpi_1m"]),
-         "optional", "only with top_clip_camera_only / both"),
+        ("Camera module + CSI FFC: %g mm (brief, ASSUMED)" % P.CAM_FPC_LEN, "optional",
+         "TaishanPi 3M (15P/30P per camera); only with top_clip_camera_only / both"),
+        ("Camera FFC for TaishanPi 1M: 30P 0.5 mm, %g mm (ASSUMED: next stock length; route needs %s mm; "
+         "no camera / FFC spec chosen yet)" % (P.CAM_FPC_LEN_BOARD["taishanpi_1m"], "92.7"), "optional",
+         "1M FPC1 → camera in the top clip"),
         ("39P 0.3 mm FFC breakout (TaishanPi 1M FPC5)", "optional", "1M only: wake lead / 5 V for the pod (TODO: pick part)"),
         ("3-wire lead 5V / GND / WAKE, %g mm (ASSUMED)" % P.WAKE_LEAD_LEN, "optional",
          "pod → 40-pin header (dev board) or TP_BL_EN (driver board)"),

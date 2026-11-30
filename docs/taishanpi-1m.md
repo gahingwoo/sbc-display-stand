@@ -70,24 +70,51 @@ compatible. Board: 1M FPC2 net names.
 | 26 | NC | (no net) | yes |
 | 27 | RESET | MIPI_DSI_RESET (RK3566 ball AP4) | yes, see the level below |
 | 28 | NC | (no net) | yes |
-| 29 | VDDIO (1.8 V or 3.3 V version) | VCC_3V3 | **only the 3.3 V version** |
+| 29 | VDDIO (1.7–3.6 V) | VCC_3V3 | yes, supplied at 3.3 V (see below) |
 | 30, 31 | VDD 3.3 V | VCC_3V3 | yes |
 
 The pin order is the same as the TaishanPi 3M FPC2. The touch FPC3 order is
 also the same as the 3M: TP_RST, VCC_3V3, GND, TP_INT, SDA, SCL.
 
-**Result: pin-for-pin compatible**, with these conditions. They are not
-checked against parts in hand:
+**Result: pin-for-pin compatible.**
 
-1. **VDDIO / RESET level.** The spec has two versions:
-   - NOTE 1: VDDIO and RESET at 1.8 V.
-   - NOTE 2: both at 3.3 V.
+## VDDIO and RESET level (3M vs 1M vs panel)
 
-   The 1M supplies 3.3 V on pin 29. Use the NOTE 2 (3.3 V) panel, or
-   confirm with the panel vendor. **TODO:** check the voltage of the
-   RK3566 I/O domain that drives MIPI_DSI_RESET (ball AP4).
-2. **Backlight.** The panel needs 140 mA at 12 V, constant current. The 1M
-   drives LED+ / LED− from an SY7201ABC boost converter, with the current
-   set by R95 ‖ R96. **TODO:** work out that current from the SY7201
-   datasheet (feedback voltage) and the R95 / R96 values. It's the same
-   circuit question for the 3M.
+**Panel** (CC10128007-31C spec V0.0, the only revision; one part number in
+the spec, no order variants listed):
+
+- p.5, 3.1: `VDDIO` operating range **1.7 – 3.6 V**, typ. "1.8/3.3". Absolute
+  maximum 3.6 V.
+- p.7, NOTE 1 / NOTE 2: RESET high level is 1.8 V with VDDIO = 1.8 V, or
+  3.3 V with VDDIO = 3.3 V. These are two ways to supply the same panel, not
+  two part numbers.
+- p.5: VIH = 0.7 × VDD, so RESET must reach the VDDIO level.
+
+**Boards** (vendor PCBs, net names and the supply of the RESET ball's I/O
+domain):
+
+| | TaishanPi 3M | TaishanPi 1M |
+|---|---|---|
+| FPC2 pin 29 (VDDIO) and 30–31 (VDD) | `VCC_3V3_S3` | `VCC_3V3` |
+| RESET (pin 27) from | RK3576 ball A19 = GPIO2_B4 | RK3566 ball AP4 = GPIO3_C1 |
+| RESET I/O domain supply | `VCCIO4_VCC` (ball 2A7) = `VCC_3V3_S0` | `VCCIO5` (balls 1N5 / 1N6) = `VCC_3V3` via 0 Ω R30 |
+| RESET level | 3.3 V | 3.3 V |
+
+The I/O domain is read from the vendor schematic symbol: the RESET ball is
+in the same symbol part as that VCCIO supply pin. Voltages are as the net
+names say; no regulator feedback was traced. **TODO:** confirm the GPIO2_B4
+→ VCCIO4 and GPIO3_C1 → VCCIO5 mapping in the RK3576 / RK3566 datasheets'
+I/O power-domain tables.
+
+**Conclusion.** Both boards drive the panel the same way: VDDIO 3.3 V and
+RESET 3.3 V. That is inside the panel's range, and it's the NOTE 2 case. So
+one panel, no level shifter, and both boards are supported. (On the 3M,
+VDDIO is on the standby rail S3 and RESET on S0. In suspend RESET goes low
+while VDDIO stays up, which holds the panel in reset; that's harmless.)
+
+## Backlight (open)
+
+The panel needs 140 mA at 12 V, constant current. The 1M drives LED+ / LED−
+from an SY7201ABC boost converter, with the current set by R95 ‖ R96.
+**TODO:** work out that current from the SY7201 datasheet (feedback
+voltage) and the R95 / R96 values. It's the same question for the 3M.
