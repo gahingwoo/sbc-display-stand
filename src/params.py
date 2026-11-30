@@ -401,3 +401,18 @@ POD_OUTLINE = (  # derived: W (x) x H (y) x D (z, incl. the lid)
 WAKE_LEAD_LEN = 250.0  # ASSUMED: lead length
 WAKE_GPIO = None  # TODO: measure from drawing  (owner decides: 40-pin header GPIO for WAKE;
                   # device tree: gpio-keys + wakeup-source)
+
+# ---------------------------------------------------------------------------
+# Board tray (owner decision): the board's standoffs sit on a separate printed
+# tray, screwed to the FRAME bosses through the back plate (board load ->
+# frame, not -> back plate). board_tray.py; DECISIONS.md 49-52.
+# ---------------------------------------------------------------------------
+TRAY_ENABLED = True  # owner decision
+TRAY_T = BOSS_H  # derived: the tray holds the standoff heat-set inserts (brief: boss = insert + 1)
+TRAY_STANDOFF_H = STANDOFF_H - TRAY_T  # derived: M2.5 male-female standoff body, so the board stays at
+                                       # STANDOFF_H above the back plate (asserted to be a common length)
+TRAY_STUD_L = 6.0  # ASSUMED: male thread of a common M2.5 M-F standoff ("5 + 6"); CHECK the part you buy
+TRAY_GAP = 0.5  # ASSUMED: printed fit gap per side, tray <-> back plate features (collars, rib, rail)
+TRAY_SCREW_L = 10  # frame screws through washer + tray + plate into the insert; checked in board_tray.py
+TRAY_BOARD_SCREW_L = 6  # board -> M-F standoff (washer + PCB_T + engagement); checked in board_tray.py
+TRAY_GRID = 2.5  # deflection model grid (mm); 1.25 gives 4 % less (the coarser grid is kept: it errs high)

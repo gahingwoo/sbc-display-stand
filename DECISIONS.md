@@ -243,3 +243,46 @@ of each section. Numbers come from `export.py` output unless noted.
     (`preview_mode_devboard` / `preview_mode_driver`), with only that
     board's FFCs, plugs, camera FFC and wake lead, plus the combined plan →
     reason: each mode can be checked on its own.
+
+## Phase 7: board tray and feet
+
+49. **Board tray** (owner decision, replaces the open item of 23) —
+    original: standoffs on the back plate, deflection only warned (8.34 mm
+    vs 1.75) → problem: the board load goes into the split back plate half
+    with a free edge → decision: a separate 5 mm tray on the back plate's
+    outer face, held by the 4 frame screws around the bay (M2.5 × 10
+    through tray + plate into the frame inserts); deflection asserted with a
+    grillage model (tray openings included, pinned at the 4 screws, back
+    plate ignored, every board set in `L["board_holes"]` tried) → reason: the
+    load goes into the frame; 1.39 mm ≤ 1.75 (0.44 clamped), so no ribs
+    were added. The grillage gives 1.23× the Timoshenko plate value on a
+    test plate, i.e. it errs high.
+50. **Standoffs on the tray** — original: F-F 10 mm standoffs, screw from
+    inside, head in the 2.75 mm gap in front of the LCM → problem: the tray
+    adds 5 mm of grip; with F-F standoffs no standard screw pair meets the
+    engagement rules (tray screw 1.5 or 3.5 in a 6 mm standoff, or the
+    board screws meet in a 5 mm one) → decision: M2.5 heat-set inserts in
+    the tray (`TRAY_T` = `BOSS_H`, the insert boss rule) and M-F standoffs
+    `TRAY_STANDOFF_H` = 10 − 5 = 5 (stud 6, ASSUMED) → reason: the board
+    stays at 10 mm, so FFC lengths, plug envelopes and stand checks hold;
+    no screw head or tip in the cavity (stud tip 1.4 mm inside the plate),
+    so "pressing pushes the heads into the LCM" is gone: a bent tray pushes
+    the back plate, whose inner face is 5.0 mm from the LCM worst case. The
+    assert keeps the stricter old limit 1.75.
+51. **Tray openings, FFCs on top** — original: FFCs and touch FPC lie on
+    the back plate → problem: a solid tray covers the collars, vents,
+    keyhole and the touch FPC run → decision: through-openings for both
+    collars and the keyhole head travel (+ `TRAY_GAP` 0.5, ASSUMED), the
+    plate's vent slots repeated, and the touch FPC + adapter lie on the
+    tray top; an opening less than WALL from the edge runs out through it
+    → reason: printable with no overhang; the FFCs' flat run (collar top +
+    R = 6.6) stays 1.6 mm above the tray (asserted ≥ 1.0); the touch FPC
+    climbs 1.4 mm, run 47.0 ≥ 40.9, adapter at y 54.0. A window for the
+    touch run instead would have cut 26 of 76 mm near the largest moment.
+52. **Tray outline** — original: — → problem: stand, edge rib, clip rail
+    and snap arm sit round the bay → decision: from the bay's left edge (a
+    WALL right of the stand) to `TRAY_GAP` before the edge rib, up to
+    `CLIP_GAP` below the snap arm (y 155.5); the screw pads stay in the arm
+    gaps and `TRAY_GAP` below the rail → reason: no interference (checked
+    against the case, stand, all clip variants and the pod); the tray adds
+    61 g, side-to-side margin 35 → 30 mm (≥ 15).

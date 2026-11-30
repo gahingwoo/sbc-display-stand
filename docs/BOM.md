@@ -13,6 +13,7 @@ supports (`export.py` checks overhangs ≤ 45° and the 220 × 220 bed).
 | frame_left / frame_right | out/frame_left.stl, out/frame_right.stl | 1 | back face down, glass recess up; insert holes end in a 45° point |
 | back_plate_left / back_plate_right | out/back_plate_left.stl, out/back_plate_right.stl | 1 | inner face down, collars and rib up |
 | stand | out/stand.stl | 1 | on its side, profile flat; M4 holes as teardrops |
+| board_tray | out/board_tray.stl | 1 | plate-side face down (as exported); all openings through |
 | sensor_pod (tray) | out/sensor_pod.stl | 1 | front face down |
 | sensor_pod_lid | out/sensor_pod_lid.stl | 1 | flat |
 | top_clip_* (optional, pick one: camera_only / sensors_only / both / blank) | out/top_clip_<variant>.stl | 1 | on its side, X up (as exported) |
@@ -23,17 +24,17 @@ supports (`export.py` checks overhangs ≤ 45° and the 220 × 220 bed).
 
 | Item | Qty | Where |
 |---|---|---|
-| M2.5 × 6 pan / cheese head (ISO 7045 / 1207) | 13 | back plate → frame inserts (3.1 mm in the insert) |
-| M2.5 × 6 | 4 | from inside the case → standoffs (3.1 mm in) |
-| M2.5 × 6 (board side, ASSUMED: board 1.6 + washer) | 4 | board → standoffs |
+| M2.5 × 6 pan / cheese head (ISO 7045 / 1207) | 9 | back plate → frame inserts (3.1 mm in the insert) |
+| M2.5 × 10 pan / cheese head | 4 | board tray + back plate → frame inserts (2.1 mm in the insert) |
+| M2.5 × 6 | 4 | board → M-F standoffs (3.9 mm in) |
 | M2.5 × 6 | 8 | Qwiic modules → pod bosses (3.9 mm in the insert) |
 | M2.5 × 6 | 4 | pod lid → pod (3.1 mm in the insert) |
-| M2.5 washer ISO 7089 (Ø6 × 0.5) | 33 | under every M2.5 head |
+| M2.5 washer ISO 7089 (Ø6 × 0.5) | 29 | under every M2.5 head |
 | M4 × 16 (ISO 7045) | 4 | VESA 75: stand → back plate |
 | M4 washer ISO 7089 (Ø9 × 0.8) | 8 | head side + nut side |
 | M4 hex nut ISO 4032 (7 AF × 3.2) | 4 | inside the stand frame |
-| M2.5 heat-set insert, 4 long, hole Ø3.6 | 25 | frame 13 + pod Qwiic bosses 8 + pod lid 4 |
-| M2.5 F-F hex standoff, 5 AF × 10 mm | 4 | across corners ≤ 6.096 (TaishanPi keep-out) |
+| M2.5 heat-set insert, 4 long, hole Ø3.6 | 29 | frame 13 + board tray seats 4 + pod Qwiic bosses 8 + pod lid 4 |
+| M2.5 M-F hex standoff, 5 AF × 5 mm + 6 mm stud (stud ASSUMED) | 4 | into the tray inserts; fit the 4 for the board in use; across corners ≤ 6.096 |
 | Dowel pin ISO 2338, Ø2 × 4 (ASSUMED) | 2 | frame lap joint |
 | Wall screw for keyholes (head ≤ Ø8, shank ≤ Ø4.5) | 2 | only for wall mounting; +1 for the standalone pod |
 

@@ -37,7 +37,8 @@ on the cover glass's rear border holds it on the frame ledge.
 |---|---|---|
 | frame | Holds the glass in a recess (WALL lip around it). Open back, M2.5 insert bosses in the 5 mm gap behind the LCM | `frame.step` (unsplit); `frame_left.stl`, `frame_right.stl` |
 | back plate | Screws to the frame from behind; SBCs mount on M2.5 brass standoffs on the outside | `back_plate.step` (unsplit); `back_plate_left.stl`, `back_plate_right.stl` |
-| assembly | Frame + back plate + nominal glass stack, for checking | `display_case_assembly.step` |
+| board tray | Carries the board standoffs (M2.5 inserts); lies on the back plate's outer face and is screwed through it to 4 frame bosses, so a press on the board goes into the frame | `board_tray.step`, `board_tray.stl` (plate side down) |
+| assembly | Frame + back plate + board tray + nominal glass stack, for checking | `display_case_assembly.step` |
 | stand | Separate part on the back plate's VESA 75 pattern: bracket, leg, base, brace (side profile extruded) | `stand.step` (world position), `stand.stl` (on its side) |
 | full assembly | Case + glass + stand, standing on the table at `TILT_DEG` | `full_assembly.step` |
 | back_plate_test | Small plate to test the board hole pattern | `.step` + `.stl` |
@@ -224,12 +225,38 @@ with an error that names the missing parameters.
 
 ## Board mounting
 
-The boards sit on purchased **M2.5 brass hex standoffs**, female-female,
-`STANDOFF_HEX_AF` 5.0 mm, `STANDOFF_H` 10 mm. There are no printed board
-bosses. The back plate has 2.9 mm clearance holes, and a screw goes in from
-the inside, so its head sits in the gap behind the LCM, 3.25 mm clear of it
-in the worst case. A heat-set insert would need a printed boss: the 4 mm
-insert is longer than the 2.4 mm plate. `check_standoffs()` asserts:
+The boards sit on purchased **M2.5 brass hex standoffs**, `STANDOFF_HEX_AF`
+5.0 mm, on the **board tray** (`src/board_tray.py`, `TRAY_ENABLED`):
+
+- The tray is a flat PETG plate, `TRAY_T` = `BOSS_H` = 5 mm, lying on the
+  back plate's outer face over the bay. Its four corners are the frame
+  screws next to the bay, (180.2, 2.8), (235.7, 2.8), (182.3, 156.4),
+  (235.7, 156.4); M2.5 × `TRAY_SCREW_L` 10 go through tray + back plate into
+  the frame inserts (2.1 mm in the 4 mm insert, asserted 2–4). The board
+  load goes into the frame bosses, not into the split back plate.
+- Every standoff position in `L["board_holes"]` (any board, any hole
+  pattern) gets a heat-set insert in the tray. **Male-female** standoffs,
+  `TRAY_STANDOFF_H` = 10 − 5 = 5 mm, screw into them, so the board bottom
+  stays at `STANDOFF_H` 10 mm above the back plate: FFC lengths, plug
+  envelopes and the stand checks are unchanged. The stud (`TRAY_STUD_L` 6,
+  ASSUMED) ends in the back plate's 2.9 mm board hole, 1.4 mm short of the
+  plate's inner face. **No board screw head or tip is in the cavity behind
+  the LCM any more.**
+- Openings (through, `TRAY_GAP` 0.5 ASSUMED around): both FPC slot collars,
+  the vents (same slots as the plate), the right keyhole's head travel.
+  The FFCs run over the tray (their flat run is ≥ collar top + R = 6.6 mm
+  above the plate, 1.6 mm above the tray, asserted ≥ 1.0). The touch FPC
+  and its 6P adapter lie on the tray top.
+- The outline stops at the bay's left edge (the stand is one WALL further
+  left), `TRAY_GAP` before the right edge rib, and `CLIP_GAP` below the top
+  clip's snap arm; the top screw pads sit in the arm gaps, below the rail.
+- Deflection (asserted): `BOARD_PRESS_N` 20 N on the 4 standoffs of one
+  board (every board set is tried, the worst governs), grillage model of
+  the tray with its openings, pinned at the 4 screws, back plate ignored:
+  **1.39 mm ≤ 1.75 mm** allowed (0.44 mm if clamped under the washers). No
+  ribs needed. For comparison the back plate alone gave 8.34 mm.
+
+`check_standoffs()` asserts:
 
 - the standoff's across-corners width (5.774) fits the PCB keep-out around
   the mounting hole. TaishanPi 3M: Ø6.096, from the footprint's REGION.
@@ -343,6 +370,31 @@ the design rules to
 - **BOM** (docs/BOM.md): the 31P / 6P adapters are not chosen yet, and the
   board-side M2.5 screw length assumes a 1.6 mm board.
 
+### Board tray (ASSUMED / open, check on real parts)
+
+- `TRAY_STUD_L` 6 mm (M-F standoff stud, "5 + 6") is ASSUMED. Asserted:
+  ≥ the 4 mm insert and ≤ tray + plate (7.4), so a longer stud would poke
+  into the cavity. Check the standoffs you buy.
+- The board-side screw (M2.5 × 6, 3.9 mm into the 5 mm M-F standoff)
+  assumes the standoff's female thread is the full body length.
+- `TRAY_GAP` 0.5 mm per side (tray to collars, rib, rail, keyhole) is
+  ASSUMED; check on the print.
+- The 4 tray screws (M2.5 × 10) engage only **2.1 mm** of the 4 mm frame
+  insert (asserted ≥ 2). M2.5 × 12 would give 4.1, 0.1 mm past the insert.
+- The deflection model (grillage, pinned supports, back plate ignored,
+  E = `PRINT_E` ASSUMED) checked against the plate formula errs about 20 %
+  high. Press-test a mounted board.
+- Under the board there is now 5 mm (tray top to board bottom), not 10:
+  known bottom-side connectors are ≤ 2 mm (3 mm left, asserted ≥ 1), other
+  bottom-side parts of a board are not modelled. The touch adapter
+  (`TOUCH_ADAPTER_SIZE` TODO) lies on the tray under the board and must be
+  ≤ 4 mm tall incl. its connector.
+- The touch FPC now lies on the tray top: it climbs 1.4 mm from the collar
+  top (3.6) to the tray (5.0). Run 47.0 mm (≥ 40.9 asserted); the adapter
+  moves to y 54.0. Check that the FPC lies flat at assembly.
+- Wall mounting: the wall screw shank now passes the tray (5) + plate (2.4)
+  at the right keyhole (the tray has an opening for the head travel).
+
 ### From the design review
 
 Fixed and checked by `export.py`:
@@ -368,12 +420,16 @@ Fixed and checked by `export.py`:
 
 **Open, on the to-verify list (not changed in this round, export only warns):**
 
-- **Pressing on the board bends the back plate into the LCM.** With 20 N
-  (`BOARD_PRESS_N`, ASSUMED) on the standoffs, the board's back plate half
-  deflects about 8.3 mm, and 1.75 mm is allowed. That half has a free edge
-  at the back plate split; with one continuous plate it would be 1.77 mm.
-  Possible fixes: a separate board tray between frame screws, a thicker
-  plate (about 4 mm), or joining the back plate halves stiffly.
+- **Pressing on the board** (was: bends the back plate 8.3 mm into the
+  LCM, 1.75 allowed): **fixed by the board tray**, now asserted. The tray
+  deflects 1.39 mm under 20 N (grillage model, pinned at the 4 frame
+  screws; 0.44 mm clamped). The open item "pressing pushes the inside
+  board-screw heads towards the LCM" no longer applies: the standoffs screw
+  into inserts in the tray, there are no board screw heads inside the case,
+  and the stud tip stays 1.4 mm inside the back plate. When the tray bends
+  it pushes the back plate, whose inner face is 5.0 mm from the LCM worst
+  case (4.0 mm usable); the assert still uses the old 1.75 mm.
+  **Check:** press 20 N on a mounted board and measure.
 - **Thermal**: the long-edge glass gap was already derived from the
   expansion in an earlier round (0.285 mm per side). Verify on a real part,
   especially at low temperature.
@@ -419,17 +475,22 @@ Every STL is written in its print orientation. None needs supports, and
   rib up.
 - **stand:** on its side, profile flat, M4 holes as teardrops pointing up;
   the foot bar grows up to 220 mm tall.
+- **board_tray:** plate-side face down; every opening goes through.
 
 Assembly:
 
 1. Press the M2.5 heat-set inserts (`INSERT_LENGTH` 4 mm) into the frame
-   bosses (from the back) and into the stand.
-2. Screw the standoffs and the stand to the back plate from the inside.
+   bosses (from the back), into the stand and into the board tray seats
+   (from the tray's board side).
+2. Screw the stand to the back plate from the inside; screw the M-F
+   standoffs for your board into the tray.
 3. Stick the glass into the frame recess, from the front.
 4. From behind (the frame has an open back), plug the FFCs into the
    connector / adapter on the LCM back and the touch FPC, and route them
    through the slots.
-5. Screw the back plate halves to the frame halves.
+5. Screw the back plate halves to the frame halves; put the board tray on
+   the back plate and fix it with its 4 M2.5 × 10 screws (they replace 4 of
+   the M2.5 × 6 frame screws). Lay the touch FPC on the tray.
 
 Parts are joined with screws, not glue.
 

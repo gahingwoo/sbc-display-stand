@@ -73,9 +73,18 @@ def plan(L, T, boards, name, title, camera=True, plugs=True):
          f'<text x="{m}" y="28" font-size="18" font-weight="bold">{title}</text>',
          f'<text x="{m}" y="50" fill="#555" font-size="11">FRONT view x-ray. Grey = frame bosses, gold hex = M2.5 '
          'standoffs, blue = FFC slots + collars, purple = stand / VESA 75 (M4), green = FFC paths, '
-         'orange = wake lead, dashed boxes above = top clip spans.</text>',
+         'orange = wake lead, tan = board tray (dashed: its openings), dashed boxes above = top clip spans.</text>',
          R((x0, y0, x1, y1), fill="#eef1f5", stroke="#222", stroke_width=1.5, rx=L["outline_r"] * k),
          R(L["pocket_lcm"], fill="none", stroke="#999", stroke_dasharray="6,3")]
+    if L.get("tray"):  # board tray (on the back plate's outer face), openings drawn on top
+        tr = L["tray"]
+        o.append(R(tr["box"], fill="#f3e2c7", stroke="#b07020", stroke_width=1.5, rx=tr["corner_r"] * k))
+        for sx, sy in tr["supports"]:
+            o.append(Cc(sx, sy, tr["pad_r"], fill="#f3e2c7", stroke="#b07020"))
+        for _, op in tr["openings"]:
+            o.append(R(op, fill="#eef1f5", stroke="#b07020", stroke_dasharray="2,2"))
+        o.append(f'<text x="{X(tr["box"][2]) - 70:.0f}" y="{Y(tr["box"][3]) + 14:.0f}" font-size="11" '
+                 f'fill="#b07020">board tray</text>')
     for c in L["collars"].values():
         o.append(R(c, fill="#bcd3ee", stroke="#4a7fb5"))
     for s in L["slots"].values():

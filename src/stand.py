@@ -376,6 +376,10 @@ def case_layout(boards=None, thermal_check=True):
     touch_run(L)
     check_vents_keyholes(L)
     check_screws(L)
+    if P.TRAY_ENABLED:  # board tray on the frame screws (board_tray.py)
+        import board_tray
+        L["tray"] = board_tray.tray_layout(L)
+        board_tray.check_tray(L, boards)
     check_reliefs(L)
     L["edge_spans"] = edge_spans(L)
     return L
@@ -411,7 +415,8 @@ def touch_run(L):
     s = L["slots"]["touch"]
     sx, sy = (s[0] + s[2]) / 2, (s[1] + s[3]) / 2
     z_sensor = L["z_ledge"] - P.SCA_T - P.SENSOR_T
-    drop = z_sensor + L["slot_t"]  # sensor back plane down to the collar top (outer side)
+    tray_t = P.TRAY_T if P.TRAY_ENABLED else 0.0  # the FPC lies on the board tray's top
+    drop = z_sensor + max(L["slot_t"], P.PLATE_T + tray_t)  # sensor back plane down to the collar / tray top
     offset = abs(sy - P.SENSOR_Y)
     run = P.TOUCH_FPC_TAIL - offset - drop
     x0 = P.COVER_W - P.TOUCH_FPC_RIGHT - P.TOUCH_FPC_W
@@ -438,7 +443,7 @@ def touch_run(L):
         bad.append("touch FPC run leaves the back plate")
     # [DWG] the touch FPC carries a component area up to COMPONENT_T_MAX thick;
     # it lies on the plate's outer face, so nothing may sit lower above it
-    if _overlap(band, L["bay"]) and P.STANDOFF_H - P.COMPONENT_T_MAX < P.LCM_BOSS_CLEARANCE:
+    if _overlap(band, L["bay"]) and P.STANDOFF_H - tray_t - P.COMPONENT_T_MAX < P.LCM_BOSS_CLEARANCE:
         bad.append("touch FPC component area under the board without clearance")
     if bad:
         raise AssertionError("Touch FPC run:\n  " + "\n  ".join(bad))
@@ -559,9 +564,11 @@ def check_screws(L):
     eng_b = P.BOARD_SCREW_L - P.WASHER_T - P.PLATE_T
     rep["board"] = (f"M2.5x{P.BOARD_SCREW_L} + washer: {eng_b:.1f} mm into the {P.STANDOFF_H:g} mm standoff "
                     "(from inside)")
-    if P.BOARD_SCREW_L not in P.SCREW_LENGTHS:
+    if P.TRAY_ENABLED:
+        pass  # board tray: board screws checked in board_tray.check_tray
+    elif P.BOARD_SCREW_L not in P.SCREW_LENGTHS:
         bad.append(f"BOARD_SCREW_L {P.BOARD_SCREW_L} not a standard length")
-    if not (P.INSERT_LENGTH / 2 <= eng_b <= P.STANDOFF_H / 2):
+    elif not (P.INSERT_LENGTH / 2 <= eng_b <= P.STANDOFF_H / 2):
         bad.append(f"board screw engagement {eng_b:.1f} outside {P.INSERT_LENGTH / 2}..{P.STANDOFF_H / 2} "
                    "(leave half the standoff thread for the board-side screw)")
     grip = P.M4_WASHER_T + P.PLATE_T + P.STAND_T + P.M4_WASHER_T + P.M4_NUT_M
@@ -719,7 +726,7 @@ def check_standoffs(L, boards=None):
     else:
         if hmin is not None and P.STANDOFF_H < hmin - 1e-9:
             bad.append(f"STANDOFF_H {P.STANDOFF_H} < FFC-bend minimum {hmin:.2f}")
-        if P.STANDOFF_H not in P.STANDOFF_COMMON_H:
+        if P.STANDOFF_H not in P.STANDOFF_COMMON_H and not P.TRAY_ENABLED:  # tray: board_tray checks
             bad.append(f"STANDOFF_H {P.STANDOFF_H} is not a common length {P.STANDOFF_COMMON_H}")
     if P.HOLE_MODE == "through":
         lcm_low = L["z_ledge"] + P.COVER_T - (P.STACK_T + P.STACK_TOL)  # above the plate's inner face
@@ -1187,7 +1194,11 @@ def build_display_case(boards=None):
     dummy = build_display_dummy(L)
     back_asm = back_plate_to_assembly(back)
     back_asm.label = "back_plate"
-    assembly = Compound(label="display_case_assembly", children=[frame, back_asm, *dummy])
+    tray = None
+    if P.TRAY_ENABLED:
+        import board_tray
+        tray = board_tray.build_tray(L)
+    assembly = Compound(label="display_case_assembly", children=[frame, back_asm, *dummy] + ([tray] if tray else []))
 
     notes = []
     if P.FIT_CLEARANCE is None:
@@ -1198,7 +1209,7 @@ def build_display_case(boards=None):
     return {
         "layout": L, "frame": frame, "back_plate": back,
         "split": [frame_l, frame_r, back_l, back_r],
-        "assembly": assembly, "dummy": dummy, "back_asm": back_asm, "notes": notes,
+        "assembly": assembly, "dummy": dummy, "back_asm": back_asm, "notes": notes, "tray": tray,
     }
 
 
@@ -1346,7 +1357,7 @@ def build_stand(C=None):
     if not L["vesa_holes"]:
         raise ValueError("VESA_ENABLED is False: the stand attaches to the VESA holes")
     tilt = _tilt()
-    case_parts = [tilt * C["frame"], tilt * C["back_asm"]]
+    case_parts = [tilt * C["frame"], tilt * C["back_asm"]] + ([tilt * C["tray"]] if C.get("tray") else [])
     glass = [tilt * d for d in C["dummy"]]
     z_min = min(p.bounding_box(optimal=True).min.Z for p in case_parts)
     dz = -z_min + P.TABLE_CLEARANCE  # only the stand touches the table

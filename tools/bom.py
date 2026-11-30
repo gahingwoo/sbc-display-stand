@@ -36,6 +36,10 @@ def main():
         if not P.INSERT_LENGTH / 2 <= e <= P.INSERT_LENGTH:
             raise AssertionError(f"{what} screw M2.5x{pod_l}: {e:.1f} mm in the insert")
     mat = P.MATERIAL
+    tray = L.get("tray") if P.TRAY_ENABLED else None
+    n_tray_scr = len(tray["supports"]) if tray else 0
+    n_seats = len(tray["mounts"]) if tray else 0
+    n_fit = max(len(v) for v in tray["sets"].values()) if tray else n_board  # standoffs fitted for one board
 
     printed = [
         ("frame_left / frame_right", "out/frame_left.stl, out/frame_right.stl", 1,
@@ -43,6 +47,8 @@ def main():
         ("back_plate_left / back_plate_right", "out/back_plate_left.stl, out/back_plate_right.stl", 1,
          "inner face down, collars and rib up"),
         ("stand", "out/stand.stl", 1, "on its side, profile flat; M4 holes as teardrops"),
+    ] + ([("board_tray", "out/board_tray.stl", 1, "plate-side face down (as exported); all openings through")]
+         if tray else []) + [
         ("sensor_pod (tray)", "out/sensor_pod.stl", 1, "front face down"),
         ("sensor_pod_lid", "out/sensor_pod_lid.stl", 1, "flat"),
         ("top_clip_* (optional, pick one: camera_only / sensors_only / both / blank)",
@@ -51,23 +57,41 @@ def main():
         ("Test pieces (print first)", "out/strip_test_c015/c025/c035.stl, out/corner_test_c015/c025/c035.stl",
          "1 each", "flat, as exported"),
     ]
+    if tray:
+        board_rows = [
+            ("M2.5 × %d pan / cheese head" % P.TRAY_SCREW_L, n_tray_scr,
+             f"board tray + back plate → frame inserts ({engagement(P.TRAY_SCREW_L, P.TRAY_T + P.PLATE_T):.1f} mm "
+             "in the insert)"),
+            ("M2.5 × %d" % P.TRAY_BOARD_SCREW_L, n_fit,
+             f"board → M-F standoffs ({engagement(P.TRAY_BOARD_SCREW_L, P.PCB_T):.1f} mm in)"),
+        ]
+        standoff_row = [("M2.5 M-F hex standoff, %g AF × %g mm + %g mm stud (stud ASSUMED)"
+                         % (P.STANDOFF_HEX_AF, P.TRAY_STANDOFF_H, P.TRAY_STUD_L), n_fit,
+                         f"into the tray inserts; fit the {n_fit} for the board in use; across corners ≤ 6.096")]
+    else:
+        board_rows = [
+            ("M2.5 × %d" % P.BOARD_SCREW_L, n_board,
+             f"from inside the case → standoffs ({engagement(P.BOARD_SCREW_L, P.PLATE_T):.1f} mm in)"),
+            ("M2.5 × 6 (board side, ASSUMED: board 1.6 + washer)", n_board, "board → standoffs"),
+        ]
+        standoff_row = [("M2.5 F-F hex standoff, %g AF × %g mm" % (P.STANDOFF_HEX_AF, P.STANDOFF_H), n_board,
+                         "across corners ≤ 6.096 (TaishanPi keep-out)")]
+    n_board_washers = n_fit if tray else 2 * n_board
     hw = [
-        ("M2.5 × %d pan / cheese head (ISO 7045 / 1207)" % P.FRAME_SCREW_L, n_frame,
+        ("M2.5 × %d pan / cheese head (ISO 7045 / 1207)" % P.FRAME_SCREW_L, n_frame - n_tray_scr,
          f"back plate → frame inserts ({engagement(P.FRAME_SCREW_L, P.PLATE_T):.1f} mm in the insert)"),
-        ("M2.5 × %d" % P.BOARD_SCREW_L, n_board,
-         f"from inside the case → standoffs ({engagement(P.BOARD_SCREW_L, P.PLATE_T):.1f} mm in)"),
-        ("M2.5 × 6 (board side, ASSUMED: board 1.6 + washer)", n_board, "board → standoffs"),
+    ] + board_rows + [
         ("M2.5 × %d" % pod_l, n_qwiic, f"Qwiic modules → pod bosses ({e_qwiic:.1f} mm in the insert)"),
         ("M2.5 × %d" % pod_l, n_lid, f"pod lid → pod ({e_lid:.1f} mm in the insert)"),
-        ("M2.5 washer ISO 7089 (Ø%g × %g)" % (P.WASHER_D, P.WASHER_T), n_frame + 2 * n_board + n_qwiic + n_lid,
+        ("M2.5 washer ISO 7089 (Ø%g × %g)" % (P.WASHER_D, P.WASHER_T), n_frame + n_board_washers + n_qwiic + n_lid,
          "under every M2.5 head"),
         ("M4 × %d (ISO 7045)" % P.VESA_SCREW_L, n_vesa, "VESA 75: stand → back plate"),
         ("M4 washer ISO 7089 (Ø%g × %g)" % (P.M4_WASHER_D, P.M4_WASHER_T), 2 * n_vesa, "head side + nut side"),
         ("M4 hex nut ISO 4032 (%g AF × %g)" % (P.M4_NUT_S, P.M4_NUT_M), n_vesa, "inside the stand frame"),
-        ("M2.5 heat-set insert, %g long, hole Ø%g" % (P.INSERT_LENGTH, P.INSERT_HOLE_D), n_frame + n_qwiic + n_lid,
-         f"frame {n_frame} + pod Qwiic bosses {n_qwiic} + pod lid {n_lid}"),
-        ("M2.5 F-F hex standoff, %g AF × %g mm" % (P.STANDOFF_HEX_AF, P.STANDOFF_H), n_board,
-         "across corners ≤ 6.096 (TaishanPi keep-out)"),
+        ("M2.5 heat-set insert, %g long, hole Ø%g" % (P.INSERT_LENGTH, P.INSERT_HOLE_D),
+         n_frame + n_seats + n_qwiic + n_lid,
+         f"frame {n_frame} + board tray seats {n_seats} + pod Qwiic bosses {n_qwiic} + pod lid {n_lid}"),
+    ] + standoff_row + [
         ("Dowel pin ISO 2338, Ø%g × %g (ASSUMED)" % (P.DOWEL_D, P.DOWEL_L), n_dowel, "frame lap joint"),
         ("Wall screw for keyholes (head ≤ Ø%g, shank ≤ Ø%g)" % (P.KEYHOLE_HEAD_D, P.KEYHOLE_SLOT_W), n_key,
          "only for wall mounting; +1 for the standalone pod"),
