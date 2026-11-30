@@ -30,12 +30,18 @@ on the cover glass's rear border holds it on the frame ledge.
 | back plate | Screws to the frame from behind; board bosses on the outside | `back_plate.step` (unsplit); `back_plate_left.stl`, `back_plate_right.stl` |
 | assembly | Frame + back plate + nominal glass stack, for checking | `display_case_assembly.step` |
 | back_plate_test | Small plate to test-print the board bosses and inserts | `.step` + `.stl` |
+| corner_test_c015 / c025 / c035 | 30 × 30 frame corner (glass recess + one insert boss), with FIT_CLEARANCE = GLASS_CLEARANCE = 0.15 / 0.25 / 0.35 | `.step` + `.stl` |
 
 STEP files are always unsplit, for CNC or moulding. STL files are split to
 fit the bed. The frame and back plate split at different X positions
 (staggered), so each back plate half screws across the frame's joint and the
 reverse. No glue and no extra joining parts. `case_layout()` asserts that no
 split line crosses a board hole, a boss or a vent.
+
+The frame's insert bosses sit outside the LCM's worst-case back projection.
+`check_frame_bosses()` asserts they clear both the LCM and the sensor glass
+by at least `LCM_BOSS_CLEARANCE` (1.0 mm), assuming no adhesive, the thickest
+stack, and the glass anywhere in its pocket.
 
 ## Layout
 

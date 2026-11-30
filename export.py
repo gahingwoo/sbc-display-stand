@@ -8,6 +8,7 @@ Outputs:
   STEP, unsplit, for CNC / moulding:  frame, back_plate, display_case_assembly
   STL, split to fit the bed, for FDM: frame_left/right, back_plate_left/right
   back_plate_test (STEP + STL): small plate to test-print bosses and inserts
+  corner_test_c015/c025/c035 (STEP + STL): 30 x 30 frame corner per clearance
 
 Each file is checked: valid solid, STEP re-imports with the same volume,
 STL has triangles; every STL part fits the bed and has no overhangs.
@@ -119,6 +120,9 @@ def export_display_case():
           + (f" + adhesive {P.ADHESIVE_T}" if P.ADHESIVE_T else ", adhesive not included") + ")")
     if abs(L["recess_depth"] - P.COVER_T - (P.ADHESIVE_T or 0)) > 1e-9:
         raise RuntimeError("recess depth does not match cover glass thickness")
+    bc = L["boss_clearance"]
+    print(f"  frame bosses: worst-case clearance LCM {bc['LCM']:.3f} mm, sensor {bc['sensor']:.3f} mm "
+          f"(min {P.LCM_BOSS_CLEARANCE}, asserted)")
     print(f"  stack: ledge at z = {L['z_ledge']:.3f}, gap behind LCM {P.GAP_BEHIND_LCM} mm, "
           f"frame height {L['z_top']:.3f} mm")
 
@@ -144,6 +148,14 @@ def export_display_case():
         write_stl(part, part.label)
 
 
+def export_corner_tests():
+    print("\n[corner test blocks: glass recess + one insert boss]")
+    for c, part in S.build_corner_tests():
+        print(f"  clearance {c:.2f} mm per side (FIT_CLEARANCE = GLASS_CLEARANCE = {c})")
+        write_step(part, part.label)
+        write_stl(part, part.label)
+
+
 def main():
     strict = "--strict" in sys.argv
     OUT.mkdir(exist_ok=True)
@@ -152,6 +164,7 @@ def main():
     print("Enabled boards:", ", ".join(b.name for b in B.ENABLED_BOARDS))
     export_test_plate()
     export_display_case()
+    export_corner_tests()
 
     for label, fn in (("stand", S.build_stand), ("tip-over check", S.tip_over_check)):
         print(f"\n[{label}]")

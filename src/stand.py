@@ -161,12 +161,17 @@ def case_layout(boards=None):
     px0, py0, px1, py1 = L["pocket_sensor"]
     xb, xf = L["split_back"], L["split_frame"]
     lo, hi = min(xb, xf), max(xb, xf)
-    # Centres sit a quarter hole diameter inside the pocket edge, so no hole
-    # axis lies exactly on a pocket wall plane (OCC makes an invalid solid
-    # when the drill-point apex touches the wall plane).
+    # X: corners a quarter hole diameter inside the sensor pocket's ends (so
+    # no hole axis lies on a wall plane: OCC makes an invalid solid when the
+    # drill-point apex touches one), plus the joint screws.
+    # Y: OUTSIDE the LCM's worst-case back projection (= the LCM pocket, since
+    # the LCM can sit anywhere in it), with LCM_BOSS_CLEARANCE to spare.
     k = P.INSERT_HOLE_D / 4
     xs = [px0 + k, lo - sb, (lo + hi) / 2, hi + sb, px1 - k]
-    L["frame_screws"] = [(x, y) for x in xs for y in (py0 + k, py1 - k)]
+    _, ly0, _, ly1 = L["pocket_lcm"]
+    yb = ly0 - sb / 2 - P.LCM_BOSS_CLEARANCE
+    yt = ly1 + sb / 2 + P.LCM_BOSS_CLEARANCE
+    L["frame_screws"] = [(x, y) for x in xs for y in (yb, yt)]
     L["frame_boss_d"] = sb
 
     # Features that a split line must not cross: (name, x, radius)
@@ -176,7 +181,55 @@ def case_layout(boards=None):
     feats += [("vent", x, r) for x, r in L.get("vents_x", [])]  # vents not modelled yet
     L["split_features"] = feats
     check_splits(L)
+    check_frame_bosses(L)
     return L
+
+
+def _rect_dist(x, y, rect):
+    """Distance from point (x, y) to an axis-aligned rectangle (0 inside)."""
+    x0, y0, x1, y1 = rect
+    dx = max(x0 - x, 0, x - x1)
+    dy = max(y0 - y, 0, y - y1)
+    return (dx * dx + dy * dy) ** 0.5
+
+
+def check_frame_bosses(L):
+    """Assert every frame boss clears the LCM and the sensor glass by at least
+    LCM_BOSS_CLEARANCE in the worst tolerance case, and stays inside the frame.
+
+    A boss passes a body if it is laterally outside the body's worst-case back
+    projection (its pocket) by the clearance, or else if the body's lowest
+    possible underside is at least the clearance above the boss top.
+    Worst case: no adhesive (glass lowest), thickest stack, body anywhere in
+    its pocket.
+    """
+    c = P.LCM_BOSS_CLEARANCE
+    r = L["frame_boss_d"] / 2
+    boss_top = P.GAP_BEHIND_LCM
+    cover_front_min = L["z_ledge"] + P.COVER_T  # adhesive >= 0
+    bodies = {
+        "LCM": (L["pocket_lcm"], cover_front_min - (P.STACK_T + P.STACK_TOL)),
+        "sensor": (L["pocket_sensor"], cover_front_min - (P.TP_T + P.TP_TOL)),
+    }
+    bad, report = [], []
+    ox0, oy0, ox1, oy1 = L["outline"]
+    for x, y in L["frame_screws"]:
+        for name, (rect, z_low) in bodies.items():
+            lateral = _rect_dist(x, y, rect) - r
+            vertical = z_low - boss_top
+            ok = lateral >= c - 1e-9 or vertical >= c - 1e-9
+            report.append((name, lateral, vertical))
+            if not ok:
+                bad.append(f"boss ({x:.2f}, {y:.2f}) vs {name}: lateral {lateral:.3f}, vertical {vertical:.3f} < {c}")
+        # boss inside the frame outline, insert hole with >= WALL to the outside
+        edge = min(x - ox0, ox1 - x, y - oy0, oy1 - y)
+        if edge < r or edge - P.INSERT_HOLE_D / 2 < P.WALL - 1e-9:
+            bad.append(f"boss ({x:.2f}, {y:.2f}) too close to the frame edge ({edge:.2f} mm from centre)")
+    if bad:
+        raise AssertionError("Frame boss clearance:\n  " + "\n  ".join(bad))
+    L["boss_clearance"] = {
+        name: min(max(lat, vert) for n, lat, vert in report if n == name) for name in bodies
+    }
 
 
 def check_splits(L):
@@ -281,6 +334,30 @@ def build_display_case(boards=None):
         "split": [frame_l, frame_r, back_l, back_r],
         "assembly": assembly, "dummy": dummy, "back_asm": back_asm, "notes": notes,
     }
+
+
+def build_corner_tests(clearances=None):
+    """30 x 30 corner of the frame (glass recess + one insert boss), one part
+    per clearance value. Returns [(clearance, part)]. Params are restored."""
+    clearances = clearances if clearances is not None else P.CORNER_TEST_CLEARANCES
+    saved = (P.FIT_CLEARANCE, P.GLASS_CLEARANCE)
+    out = []
+    try:
+        for c in clearances:
+            P.FIT_CLEARANCE = P.GLASS_CLEARANCE = c
+            L = case_layout()
+            frame = build_frame(L)
+            x0, y0 = L["outline"][0], L["outline"][1]
+            s = P.CORNER_TEST_SIZE
+            part = frame & _box(x0, y0, x0 + s, y0 + s, -1, L["z_top"] + 1)
+            bosses = [(x, y) for x, y in L["frame_screws"] if x0 < x < x0 + s and y0 < y < y0 + s]
+            if len(bosses) != 1:
+                raise AssertionError(f"corner test c={c}: expected 1 boss, got {len(bosses)}")
+            part.label = f"corner_test_c{round(c * 100):03d}"
+            out.append((c, part))
+    finally:
+        P.FIT_CLEARANCE, P.GLASS_CLEARANCE = saved
+    return out
 
 
 def interference(parts_a, parts_b):

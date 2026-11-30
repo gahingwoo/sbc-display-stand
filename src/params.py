@@ -42,6 +42,7 @@ SENSOR_Y = 3.07  # [DWG] cover bottom edge -> sensor (top gap is 6.85)
 SCA_T = 0.2  # [DWG] side view
 SENSOR_T = 0.55  # [DWG] side view / notes
 TP_T = 1.85  # [DWG] TP thickness 1.85 +/-0.1, excluding back adhesive (= 1.1 + 0.2 + 0.55)
+TP_TOL = 0.1  # [DWG] +/- on TP_T
 
 # LCM (LCD + backlight), laminated behind the sensor with OCA
 OCA_T = 0.175  # [DWG] side view: OCA T=0.175mm
@@ -125,6 +126,15 @@ FIT_CLEARANCE = None  # TODO: measure from drawing  (per side, sensor/LCM pocket
                       # test print. None = pocket at the drawing's max-material size)
 # Gap behind the LCM: holds the frame's insert bosses and the FPC folds.
 GAP_BEHIND_LCM = BOSS_H  # derived: the frame bosses are BOSS_H tall
+# Worst-case clearance between a frame boss and the LCM / sensor glass
+# (lateral, outside their back projection, or vertical). Asserted in stand.py.
+LCM_BOSS_CLEARANCE = 1.0  # brief
+
+# Corner test block: the frame's lower-left corner (glass recess corner +
+# one insert boss), one per clearance. Each version sets BOTH FIT_CLEARANCE
+# (sensor/LCM pocket) and GLASS_CLEARANCE (glass recess) to the value.
+CORNER_TEST_SIZE = 30.0  # brief: 30 x 30 mm
+CORNER_TEST_CLEARANCES = (0.15, 0.25, 0.35)  # brief
 # Frame split: at the centre of the cover (approved: staggered halves).
 # Back plate split: just past the board group, so all boards are on one half.
 # Both are computed in stand.py and checked against holes/bosses/vents.
