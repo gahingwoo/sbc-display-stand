@@ -45,14 +45,11 @@ USB_BEND = 10.0  # ASSUMED: straight run after a plug before the cable bends (= 
 #     bay frame via boards.in_bay().
 #   raspberry_pi_5: Pi 5 drawing RP-008347-DS-1: USB stacks on the x = 85
 #     edge, centres 29.1 and 47 from the bottom edge.
-#   raspberry_pi_4: Pi 4 drawing RP-008343-DS-1: USB-A centres y 9 and 27 on
-#     the x = 85 edge.
 #   driver_board: no USB host -> the pod needs its own power (BLE / WiFi).
 USB_HOST_PORTS = {
     "taishanpi_3m": [((85.0, 370.243 * 0.0254), "+x"), ((85.0, 1100.243 * 0.0254), "+x")],
     "taishanpi_1m": "in_bay",  # computed from the native position in usb_route.py
     "raspberry_pi_5": [((85.0, 29.1), "+x"), ((85.0, 47.0), "+x")],
-    "raspberry_pi_4": [((85.0, 9.0), "+x"), ((85.0, 27.0), "+x")],
     "driver_board": [],
 }
 TSPI1M_USB_HOST_NATIVE = ((332.6 - 5.0) * 0.0254, (577.0 + 5.0) * 0.0254)  # u, v (mm); opens toward u = 0

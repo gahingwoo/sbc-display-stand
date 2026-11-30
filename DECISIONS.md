@@ -504,3 +504,10 @@ of each section. Numbers come from `export.py` output unless noted.
     height and flat-posture checks are unchanged (feet fitted); the feet are
     in the assembly for the interference check → reason: flat use keeps
     working, and the feet cost nothing when they're off.
+77. **Raspberry Pi 4 removed** — original: `RASPBERRY_PI_4` from its drawing
+    (75) → problem: the owner doesn't want it: no official STEP, a 15P
+    2-lane DSI that needs an adapter for this 31P panel, and nothing it adds
+    over the Pi 5 → decision: removed from boards.py, the sensor pod's USB
+    ports, the previews, the viewer and the README. `RASPBERRY_PI_5` stays.
+    The generic warning for boards without a 31P DSI connector stays →
+    reason: owner.

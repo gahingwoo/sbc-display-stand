@@ -20,9 +20,6 @@ Board models
   raspberry_pi_5
                 REAL: Raspberry Pi Ltd's own STEP file (MIT licence, see
                 PI5_STEP below). Kept OUTSIDE the repo; never commit it.
-  raspberry_pi_4
-                PLACEHOLDER (outline + holes): Raspberry Pi publishes no STEP
-                for the Pi 4 (see PI4_STEP below).
   taishanpi_3m, taishanpi_1m
                 SIMPLIFIED: the LCEDA Pro projects (.epru) hold no 3D bodies
                 (only uuids into the online library), so: board outline and
@@ -47,7 +44,6 @@ gltfpack (on PATH, or through `npx -y gltfpack@GLTFPACK_VERSION`).
 import argparse
 import base64
 import collections
-import dataclasses
 import hashlib
 import io
 import importlib
@@ -83,13 +79,6 @@ REF = Path.home() / "sbc-display-stand-ref"  # reference data, outside the repo
 # Official Raspberry Pi 5 STEP ("STEP file" on the Pi 5 product information
 # page, pip.raspberrypi.com). Downloaded 2026-11-30; MIT licence (LICENSE.txt
 # in the zip, Copyright (c) 2026 Raspberry Pi Ltd). NOT in the repo.
-# Raspberry Pi 4 Model B: Raspberry Pi publishes NO STEP file for it. Checked
-# 2026-11-30: the product information page pip.raspberrypi.com/categories/545-raspberry-pi-4-model-b
-# lists only the mechanical drawing (PDF, DXF), datasheet, product brief, reduced schematics and
-# BCM2711 peripherals; datasheets.raspberrypi.com/rpi4/ has no STEP under the names the Pi 5 uses.
-# Third-party STEP models exist (GrabCAD etc.) but are not official and were not downloaded.
-# If one appears: put it in ~/sbc-display-stand-ref/rpi4/ and fill this in like PI5_STEP.
-PI4_STEP = None
 
 PI5_STEP = {
     "url": "https://datasheets.raspberrypi.com/rpi5/RaspberryPi5-step.zip",
@@ -764,13 +753,9 @@ def board_overlay(name, zh, geo, stats, path):
     sheet.save(path)
 
 
-def pi_boards():
-    """(Pi 5, Pi 4) boards. main is splitting boards.RASPBERRY_PI into
-    RASPBERRY_PI_5 / RASPBERRY_PI_4 (same 85 x 56 outline, same 58 x 49
-    holes); until that lands both come from RASPBERRY_PI."""
-    p5 = getattr(B, "RASPBERRY_PI_5", None) or B.RASPBERRY_PI
-    p4 = getattr(B, "RASPBERRY_PI_4", None) or dataclasses.replace(p5, name="raspberry_pi_4", connectors=None)
-    return p5, p4
+def pi_board():
+    """The Raspberry Pi 5 board definition."""
+    return getattr(B, "RASPBERRY_PI_5", None) or B.RASPBERRY_PI
 
 
 # ---------------------------------------------------------------------------
@@ -1178,7 +1163,7 @@ def build(tmp, t_start):
         add_board(board, zh, "简化", src, f"board_{name}")
         print(f"    {name}: {stats}")
 
-    pi, pi4 = pi_boards()
+    pi = pi_board()
     try:
         raw = tmp / "board_raspberry_pi_5.raw.glb"
         A, info = pi5_step_to_glb(raw, pi)
@@ -1198,11 +1183,6 @@ def build(tmp, t_start):
     except Exception as e:  # noqa: BLE001
         print(f"  raspberry_pi_5: official STEP unusable ({type(e).__name__}: {e})")
         placeholder(pi, "rpi5", "树莓派 5", f"官方 STEP 不可用（{e}）：只画 boards.py 的外形", bid="raspberry_pi_5")
-
-    # Pi 4: no official STEP exists (see PI4_STEP) -> outline and holes only
-    placeholder(pi4, "rpi4", "树莓派 4",
-                "Raspberry Pi 官方没有发布 Pi 4 的 STEP（产品资料页只有机械图 PDF/DXF）。这里只画 85 × 56 的板外形和 "
-                "58 × 49 的孔位（与 Pi 5 相同，来自 boards.py），没有元件。", bid="raspberry_pi_4")
 
     placeholder(B.DRIVER_BOARD, "drv", "驱动板（未设计）",
                 "驱动板还没设计：boards.DRIVER_BOARD 的外形、孔位和接口约束位置（docs/driver-board-constraints.md），"
@@ -1279,7 +1259,7 @@ three.js 和 PatternFly 6 的 CSS 从 cdn.jsdelivr.net 加载（版本写死）�
 加 `--screenshots` 会用无头 Chrome 截图到 `out/viewer/screenshots/`（浅色/深色 × 桌面/手机宽度）。
 
 树莓派 5 的模型来自 Raspberry Pi Ltd 官方 STEP（MIT 许可，见 manifest.json 里的 pi5_step）；
-树莓派 4 没有官方 STEP，只画板外形和孔位；泰山派 3M / 1M 是按厂商 PCB 工程生成的简化包络模型
+泰山派 3M / 1M 是按厂商 PCB 工程生成的简化包络模型
 （摆放核对图见 `screenshots/overlay_*.png`）；驱动板是占位模型。
 """
 

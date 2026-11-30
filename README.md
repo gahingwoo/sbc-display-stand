@@ -12,7 +12,6 @@ Supported boards, one fitted at a time:
 | TaishanPi 3M (RK3576) | vendor PCB v1.4 | DSI and touch FFC routes checked |
 | TaishanPi 1M (RK3566) | vendor PCB | on its own four standoffs in the same bay; DSI and touch checked ([notes](docs/taishanpi-1m.md)) |
 | Raspberry Pi 5 | official drawing RP-008347-DS-1 | DSI / CSI positions TODO |
-| Raspberry Pi 4 Model B | official drawing RP-008343-DS-1 | its 15P DSI needs an adapter to the 31P panel (TODO) |
 | Display driver board | constraint proposal, not designed | placeholder ([constraints](docs/driver-board-constraints.md)) |
 
 **3D preview:** <https://blog.gahingwoo.com/sbc-display-stand/>. It is built
@@ -222,7 +221,6 @@ Check these on real parts before printing more than one sample.
 
 - Raspberry Pi 5: DSI / CSI positions and the hole keep-out aren't
   dimensioned on its drawing (TODO).
-- Raspberry Pi 4: needs a 15P → 31P DSI adapter (TODO).
 - Driver board: every connector position is a proposal.
 
 ## Optional add-ons

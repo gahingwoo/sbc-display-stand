@@ -53,7 +53,7 @@ class Board:
             raise ValueError(f"{self.name}: PCB hole {self.pcb_hole_d} mm is too small for {P.SCREW}")
 
 
-# Raspberry Pi 4B and 5 share the same footprint (both drawings: 85 x 56, 58 x 49 holes).
+# Raspberry Pi 5.
 # Source [PI5-DRW]: "Raspberry Pi 5" mechanical drawing, Raspberry Pi Ltd,
 #   RP-008347-DS-1 (1 page, A4 1:1), downloaded 2026-11-30 from
 #   https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-mechanical-drawing.pdf
@@ -89,42 +89,6 @@ RASPBERRY_PI_5 = Board(
                       # the header Y is not dimensioned either, see above)
     standoff_h=P.STANDOFF_H,
     source="Raspberry Pi 5 mechanical drawing RP-008347-DS-1 [PI5-DRW]",
-)
-
-# Raspberry Pi 4 Model B.
-# Source [PI4-DRW]: "Raspberry Pi 4" mechanical drawing, Raspberry Pi Ltd,
-#   RP-008343-DS-1 (1 page), downloaded 2026-11-30 from
-#   https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-mechanical-drawing.pdf
-#   (redirects to pip-assets.raspberrypi.com/.../RP-008343-DS-1-raspberry-pi-4-mechanical-drawing.pdf),
-#   sha256 a5c88057563016631ebca26666fd672614fc9aaa1c59128a541612c7798e9809.
-#   Kept outside the repo in ~/sbc-display-stand-ref/rpi4/.
-# Dimensioned on it: board 85 x 56, corner R 3; holes Ø2.7 on 58 x 49, 3.5 in
-# from the left and bottom edges; mounting pad Ø6; 40-pin header centre
-# (3.5 + 29, 56 - 3.5) = (32.5, 52.5), Z 8.5; DISPLAY (DSI, 15P) centre line
-# x = 4, centre y = 3.5 + 24.5 = 28, Z 5.5; CAMERA (CSI, 15P) centre
-# x = 3.5 + 7.7 + 14.8 + 13.5 + 7 = 46.5, y = 11.5, Z 5.5; USB-A centres
-# y 9 and 27 (Z 16), Ethernet y 45.75 (Z 13.5), on the x = 85 edge.
-# Connector body extents are SCALED from the drawing (not dimensioned).
-# The DSI / CSI connectors are top-entry 15P FFC: the cable leaves upward, so
-# no in-plane entry. The panel is 31P 4-lane: a Pi needs a DSI adapter (TODO).
-_PI4_DSI = (4.0 - 2.0, 28.0 - 11.2, 4.0 + 2.0, 28.0 + 11.2)  # scaled ~4 x 22.4 from [PI4-DRW]
-_PI4_CSI = (46.5 - 2.0, 11.5 - 11.2, 46.5 + 2.0, 11.5 + 11.2)  # scaled, same connector type
-RASPBERRY_PI_4 = Board(
-    name="raspberry_pi_4",
-    outline=(85.0, 56.0),
-    holes=list(_PI_HOLES),
-    pcb_hole_d=2.7,  # [PI4-DRW] Ø2.7
-    keepout_d=6.0,  # [PI4-DRW] mounting pad Ø6
-    connectors=(
-        Connector("DISPLAY", "dsi15", _PI4_DSI, "top", "[PI4-DRW] centre (4, 28), Z 5.5; extents scaled",
-                  height=5.5, entry=None),
-        Connector("CAMERA", "csi15", _PI4_CSI, "top", "[PI4-DRW] centre (46.5, 11.5), Z 5.5; extents scaled",
-                  height=5.5, entry=None),
-        Connector("J8", "header40", (32.5 - 25.4, 52.5 - 2.54, 32.5 + 25.4, 52.5 + 2.54), "top",
-                  "[PI4-DRW] centre (32.5, 52.5), Z 8.5; 20 x 2 at 2.54", height=8.5),
-    ),
-    standoff_h=P.STANDOFF_H,
-    source="Raspberry Pi 4 mechanical drawing RP-008343-DS-1 [PI4-DRW]",
 )
 
 # LCSC TaishanPi 1M (立创·泰山派1M, RK3566), sold as "LCSC TaishanPi Dev Board".
@@ -368,11 +332,11 @@ DRIVER_BOARD = Board(
     source="ASSUMED: driver board not designed yet; constraints for the board designer",
 )
 
-ALL_BOARDS = {b.name: b for b in (RASPBERRY_PI_5, RASPBERRY_PI_4, TAISHANPI_3M, TAISHANPI_1M, ESP32_P4, DRIVER_BOARD)}
+ALL_BOARDS = {b.name: b for b in (RASPBERRY_PI_5, TAISHANPI_3M, TAISHANPI_1M, ESP32_P4, DRIVER_BOARD)}
 
 # Boards whose hole patterns go on the back plate.
 # Boards the case must support (one is installed at a time: dev board OR driver board).
-ENABLED_BOARDS = [RASPBERRY_PI_5, RASPBERRY_PI_4, TAISHANPI_3M, TAISHANPI_1M, DRIVER_BOARD]  # one is fitted at a time
+ENABLED_BOARDS = [RASPBERRY_PI_5, TAISHANPI_3M, TAISHANPI_1M, DRIVER_BOARD]  # one is fitted at a time
 
 
 def fits_bay(board):

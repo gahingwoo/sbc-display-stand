@@ -23,7 +23,7 @@ import params as P  # noqa: E402
 import stand as S  # noqa: E402
 
 OUT = ROOT / "out"
-COL = {"taishanpi_3m": "#1f77b4", "taishanpi_1m": "#16a085", "raspberry_pi_5": "#c0392b", "raspberry_pi_4": "#e67e22", "driver_board": "#8e44ad"}
+COL = {"taishanpi_3m": "#1f77b4", "taishanpi_1m": "#16a085", "raspberry_pi_5": "#c0392b", "driver_board": "#8e44ad"}
 
 
 def plan(L, boards, name, title, plugs=True):
@@ -154,8 +154,7 @@ if __name__ == "__main__":
     L = R["case"]["layout"]
     plan(L, B.ENABLED_BOARDS, "preview_case_plan.svg", "Display case (core): all supported boards")
     for b, title in ((B.TAISHANPI_3M, "TaishanPi 3M"), (B.TAISHANPI_1M, "TaishanPi 1M"),
-                     (B.RASPBERRY_PI_5, "Raspberry Pi 5 (DSI / CSI TODO)"),
-                     (B.RASPBERRY_PI_4, "Raspberry Pi 4 (15P DSI: adapter TODO)"), (B.DRIVER_BOARD, "Driver board (placeholder)")):
+                     (B.RASPBERRY_PI_5, "Raspberry Pi 5 (DSI / CSI TODO)"), (B.DRIVER_BOARD, "Driver board (placeholder)")):
         plan(L, [b], f"preview_mode_{b.name}.svg", f"Board: {title}")
     side(R)
     print("wrote previews to", OUT)
