@@ -1092,6 +1092,11 @@ def build_back_plate(L):
         plate -= Pos(to_back(x), y, t / 2) * Cylinder(kr, t * 3)
         plate -= _rbox(to_back(x) - sw, y, to_back(x) + sw, y + P.KEYHOLE_SLOT_L + sw, sw - 0.01, -1, t + 1)
     plate = add_board_mounts(plate, [(b, to_back(x), y) for b, x, y in L["board_holes"]], t)
+    if P.POE_MOUNT_ENABLED:  # optional PoE splitter cradle: its M2.5 holes (src/poe_mount.py)
+        import poe_mount as PM
+        for x, y in PM.mount_layout(L)["screws"]:
+            plate -= Pos(to_back(x), y, t / 2) * Cylinder(P.SCREW_CLEAR_D / 2, t * 3)
+            plate -= _ef_chamfer(to_back(x), y, P.SCREW_CLEAR_D / 2, 0)
     plate.label = "back_plate"
     return plate
 
@@ -1367,6 +1372,9 @@ def build_stand(C=None):
     by = (L["bay"][1] + L["bay"][3]) / 2
     wy, wz = _world_yz(by, -P.PLATE_T - P.STANDOFF_H, dz)
     items.append((P.MASS_BOARD, (bx, wy, wz)))
+    if P.POE_MOUNT_ENABLED:  # optional PoE splitter + cradle (src/poe_mount.py)
+        import poe_mount as PM
+        items += PM.mass_items(L, dz)
     m_pay, com_pay = _com(items)
 
     case_low = min(p.bounding_box(optimal=True).min.Z for p in case_parts + glass)
