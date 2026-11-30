@@ -230,9 +230,11 @@ Check these on real parts before printing more than one sample.
 - The 31P connector or adapter on the LCM back, and the 6P touch adapter,
   are not chosen yet. The touch adapter must be ≤ 4 mm tall (5 mm under the
   board).
-- Panel VDDIO: the spec allows 1.7–3.6 V; the 3M and the 1M both give 3.3 V.
-  The SoC I/O-domain mapping and the 1M backlight current (140 mA needed)
-  are still to check.
+- Panel VDDIO: the spec allows 1.7–3.6 V; the 3M and the 1M both give 3.3 V
+  (I/O domains confirmed in the SoC pin-out tables).
+- Backlight: both TaishanPi boards drive about 111 mA (SY7201, 0.2 V / 1.8 Ω);
+  the panel is rated 140 mA typ. That is safe but about 20 % dimmer; see
+  docs/taishanpi-1m.md.
 
 **Mechanics**
 

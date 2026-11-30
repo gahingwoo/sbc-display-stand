@@ -100,9 +100,8 @@ domain):
 
 The I/O domain is read from the vendor schematic symbol: the RESET ball is
 in the same symbol part as that VCCIO supply pin. Voltages are as the net
-names say; no regulator feedback was traced. **TODO:** confirm the GPIO2_B4
-→ VCCIO4 and GPIO3_C1 → VCCIO5 mapping in the RK3576 / RK3566 datasheets'
-I/O power-domain tables.
+names say; no regulator feedback was traced. The GPIO → VCCIO mapping is
+confirmed (see below).
 
 **Conclusion.** Both boards drive the panel the same way: VDDIO 3.3 V and
 RESET 3.3 V. That is inside the panel's range, and it's the NOTE 2 case. So
@@ -110,9 +109,36 @@ one panel, no level shifter, and both boards are supported. (On the 3M,
 VDDIO is on the standby rail S3 and RESET on S0. In suspend RESET goes low
 while VDDIO stays up, which holds the panel in reset; that's harmless.)
 
-## Backlight (open)
+## Backlight current (checked)
 
-The panel needs 140 mA at 12 V, constant current. The 1M drives LED+ / LED−
-from an SY7201ABC boost converter, with the current set by R95 ‖ R96.
-**TODO:** work out that current from the SY7201 datasheet (feedback
-voltage) and the R95 / R96 values. It's the same question for the 3M.
+Both TaishanPi boards drive the panel's LED string with the same circuit: an
+SY7201ABC boost converter, with the current set by R95 ‖ R96 on the
+LED− (FB) net. Sources: the vendor PCBs, the SY7201 Preliminary
+Specification Rev 0.4 (LCSC C82173), and Uniroyal JL-01-002 (part-number
+rules).
+
+| | 1M | 3M |
+|---|---|---|
+| Driver | U10 SY7201ABC | U20 SY7201ABC |
+| R95, R96 | 0603WAF360KT5E = 3.60 Ω ±1% | 0201WMF360KTEE = 3.60 Ω ±1% |
+| R95 ‖ R96 | 1.80 Ω | 1.80 Ω |
+| I_LED = V_FB / R (V_FB 0.200 V typ., 0.196–0.204) | **111 mA** (108–115) | **111 mA** (108–115) |
+
+The panel's spec (p.6) gives IL = 140 mA typ. So both boards run the
+backlight at about 80 % of its rated current. That is safe, but dimmer
+than rated. For 140 mA, R95 ‖ R96 would have to be about 1.43 Ω, for
+example two 2.87 Ω in parallel (≈ 139 mA). That is a board change, not
+part of this case; it is calculated, not tested.
+
+On the 3M the boost converter's EN pin is the net LCD_PWR_EN, which is
+the backlight PWM (GPIO3_C5, PWM2_CH2_M3 in the official device tree).
+
+The RESET domains are now confirmed:
+- 1M: GPIO3_C1 is in VCCIO5. Source: RK3566 datasheet Rev 1.4, table 2-3,
+  p.35.
+- 3M: GPIO2_B4 is in VCCIO4. Source: Rockchip RK3576_PinOut_V1.0, sheet
+  "05.PinOut List", from the TaishanPi 3M SDK docs. The official device
+  tree uses `reset-gpios = <&gpio2 RK_PB4 ...>`.
+
+Datasheets and their URLs are kept outside the repo
+(`~/sbc-display-stand-ref/datasheets/SOURCES.txt`).

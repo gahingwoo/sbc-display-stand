@@ -627,3 +627,15 @@ of each section. Numbers come from `export.py` output unless noted.
     would cut the tapped hole and a round would reach the LCM; finish them
     with a smaller cutter or by hand. FDM and molded geometry unchanged →
     reason: machinable without changing what fits.
+84. **Datasheet checks** — the open TODOs from 55 and the 1M notes,
+    checked against the vendor datasheets and the TaishanPi 3M SDK
+    (sources in `~/sbc-display-stand-ref/datasheets/SOURCES.txt`):
+    - backlight: both TaishanPi boards set the LED current to 111 mA
+      (SY7201 V_FB 0.2 V / 3.6 Ω ‖ 3.6 Ω); the panel is rated 140 mA, so it
+      runs about 20 % below rated. Safe, and not a case change; noted;
+    - RESET I/O domains: 1M GPIO3_C1 in VCCIO5 (3.3 V via 0 Ω R30), 3M
+      GPIO2_B4 in VCCIO4 (VCC_3V3_S0). Confirmed, so one 3.3 V panel works
+      for both boards;
+    - 3M header pin 15 (GPIO0_C7): PMUIO1 (VCC_3V3_S3), plain GPIO in the
+      official Linux device tree. Only relevant to the archived sensor pod
+      wake.
