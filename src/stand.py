@@ -830,6 +830,10 @@ def board_connector_report(L, boards=None):
             warnings.append(f"{b.name}: DSI/touch connector positions unknown (TODO in boards.py); the 31-pin "
                             f"panel needs an adapter board for it, path not checked")
             continue
+        if not any(c.kind == "dsi" for c in b.connectors):
+            other = [c.name for c in b.connectors if c.kind.startswith("dsi")]
+            warnings.append(f"{b.name}: no 31P DSI connector" + (f" ({', '.join(other)} is 15P 2-lane, top entry)"
+                            if other else "") + ": the panel needs a DSI adapter board (TODO), FFC path not checked")
         bw, bh = b.outline
         mounts = mounts_for(L, b)
         for con in b.connectors:

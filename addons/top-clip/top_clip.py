@@ -143,6 +143,8 @@ def camera_paths(L, boards=None):
             warnings.append(f"{b.name}: CSI connector position unknown (TODO in boards.py): camera reach not checked")
             continue
         if not csi:
+            if any(c.kind.startswith("csi") for c in b.connectors):
+                warnings.append(f"{b.name}: top-entry CSI connector (15P), camera FFC route not modelled: not checked")
             continue
         bw, bh = b.outline
         paths = []

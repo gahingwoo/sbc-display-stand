@@ -478,3 +478,17 @@ of each section. Numbers come from `export.py` output unless noted.
 74. **Previews and BOM split** — the core previews show one board per file
     (`preview_mode_<board>.svg`) and no add-ons; each add-on writes its
     own previews and BOM → reason: same as 70.
+75. **Raspberry Pi 4 added; Pi 5 renamed** — original: one `RASPBERRY_PI`
+    (Pi 5 drawing) → problem: the owner wants the Pi 4 too → decision:
+    `RASPBERRY_PI_5` ("raspberry_pi_5") and `RASPBERRY_PI_4`
+    ("raspberry_pi_4"), both on the 58 × 49 bay pattern. The Pi 4 data comes
+    from its official drawing RP-008343-DS-1:
+    - mounting pad Ø6;
+    - DISPLAY (4, 28) and CAMERA (46.5, 11.5), both 15P top-entry, body
+      extents scaled from the drawing;
+    - J8 at (32.5, 52.5);
+    - USB-A at y 9 and 27, used for the sensor pod's cable.
+
+    The core warns for any board without a 31P DSI connector (adapter TODO);
+    the clip warns for top-entry CSI (not checked) → reason: only what the
+    official drawing gives; the 15P → 31P adapter is still to be chosen.

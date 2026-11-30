@@ -7,7 +7,8 @@ Supported boards (one fitted at a time, on the back):
 
 - TaishanPi 3M (RK3576)
 - TaishanPi 1M (RK3566), on its own standoff positions in the same bay
-- Raspberry Pi (Pi 5 footprint; DSI / CSI positions still TODO)
+- Raspberry Pi 5 (DSI / CSI positions still TODO)
+- Raspberry Pi 4 Model B (from the official drawing; its 15P DSI needs an adapter to the 31P panel)
 - Display driver board (USB-C / mini HDMI in, MIPI-DSI out; not designed yet,
   only its constraints)
 
