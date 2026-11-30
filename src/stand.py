@@ -401,7 +401,7 @@ def board_connector_report(L, boards=None):
     (1) no standoff under a bottom-side connector (plan view);
     (2) the FFC path is clear: slot centre -> approach point just outside the
         board edge on the connector's entry side -> connector centre, as a band
-        as wide as the connector's long side. Obstacles: standoffs (full
+        as wide as the mating FFC (datasheet) or else the connector's long side. Obstacles: standoffs (full
         height), frame screw heads, ribs and the other slot's collar
         (conservative: the FFC runs higher than those).
     Returns (problems, warnings, ok). Boards without connector data are
@@ -430,7 +430,7 @@ def board_connector_report(L, boards=None):
             s = L["slots"][slot_key]
             p0 = ((s[0] + s[2]) / 2, (s[1] + s[3]) / 2)
             cx0, cy0, cx1, cy1 = con.rect
-            hw = max(cx1 - cx0, cy1 - cy0) / 2
+            hw = (con.ffc_w if con.ffc_w else max(cx1 - cx0, cy1 - cy0)) / 2
             # approach point (board coords): connector centre pushed out past the
             # board edge on the entry side by half the band width
             ccx, ccy = (cx0 + cx1) / 2, (cy0 + cy1) / 2
@@ -445,7 +445,7 @@ def board_connector_report(L, boards=None):
             rects += [(f"{k} slot collar", c) for k, c in L["collars"].items() if k != slot_key]
             hits = _band_hits(p0, pa, hw, circles, rects) + _band_hits(pa, pc, hw, circles, rects)
             length = math.hypot(pa[0] - p0[0], pa[1] - p0[1]) + math.hypot(pc[0] - pa[0], pc[1] - pa[1])
-            what = (f"{b.name} {con.name} ({con.kind}, entry {con.entry} ASSUMED): {slot_key} slot "
+            what = (f"{b.name} {con.name} ({con.kind}, entry {con.entry}): {slot_key} slot "
                     f"({p0[0]:.1f}, {p0[1]:.1f}) -> ({pa[0]:.1f}, {pa[1]:.1f}) -> connector "
                     f"({pc[0]:.1f}, {pc[1]:.1f}), {2 * hw:.1f} wide, {length:.1f} mm")
             if hits:

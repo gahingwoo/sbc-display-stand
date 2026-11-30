@@ -8,6 +8,9 @@ PCB design file instead of trusting a copy.
 Default designators: M1 M2 M3 M4 (mounting holes). Also used for the
 display connectors: ... PROJECT.epro2 FPC2 FPC3
 
+Bottom-layer parts in this file are placed as footprint mirrored in Y
+(y -> -y), then rotated by the component angle (checked against track ends).
+
 Standard library only. Units in the file are mil (canvas unit); printed in
 mil and mm.
 """

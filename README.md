@@ -164,13 +164,15 @@ Assumed or upper-bound values, to be checked on real parts:
   WARNING and never fails the export.
 - Raspberry Pi mounting-hole keep-out: unknown, so the standoff fit isn't
   checked (WARNING).
+- Connector entry sides are no longer assumed. They come from the JS (钜硕)
+  datasheets for C262545 and C262262: the FFC goes in on the
+  fitting-nail side. The bottom-side mirror rule was checked against the PCB
+  tracks.
 - `STANDOFF_HEX_AF = 5.0`: check the standoffs you buy. Across corners
   must stay ≤ 6.096 for the TaishanPi 3M.
-- TaishanPi FPC2 / FPC3 cable entry side is **ASSUMED**: towards the
-  nearest board edge (FPC2 +y, FPC3 -x). FPC2 only clears the standoffs if
-  its entry really is +y, and then with just **0.24 mm** to spare. Any other
-  entry side runs into a standoff. Check the AFE03-S31FMA-1H (LCSC C262545)
-  datasheet against the footprint.
+- FFC path to TaishanPi FPC2: the straight-line model clears the nearest
+  standoff by only **0.35 mm** (FFC 9.6 mm wide). The real cable can curve
+  away from it, but check it at assembly.
 - TaishanPi 3M FPC3 extent: the union of both bottom-side mirror conventions.
 
 ## Print orientation

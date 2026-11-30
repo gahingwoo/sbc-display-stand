@@ -21,6 +21,7 @@ class Connector:
     source: str = ""
     height: float | None = None  # height above board (mm)
     entry: str | None = None  # side the cable enters from, board coords: "+x" "-x" "+y" "-y"
+    ffc_w: float | None = None  # mating FFC width (datasheet); None = use the body's long side
 
 
 @dataclass(frozen=True)
@@ -100,18 +101,26 @@ TAISHANPI_3M = Board(
     #     y -76.9..62.9 mil. Pins: MIPI_DPHY_DSI_TX_D0..D3/CLK, LED+/-, RESET,
     #     VCC_3V3 = pin-for-pin the display's 31-pin FPC ([SPEC] p.6-7).
     #   FPC3 "FPC-SMD_AFC01-S06FCC-00" (6P), bottom layer, angle 90, centre
-    #     (4.541, 28.379) mm; shape x +/-145.7, y -173.6..59.1 mil. The x extent
-    #     below is the union of both bottom-side mirror conventions (conservative).
+    #     (4.541, 28.379) mm; shape x +/-145.7, y -173.6..59.1 mil.
+    # Bottom-side placement in this file = footprint mirrored in Y (y -> -y),
+    # then rotated by the angle. Verified: with that rule every signal pad of
+    # FPC2 (18) and FPC3 (4) lands on its net's track end (median error 0.0
+    # mil; mirror-in-X or no mirror: 60-150 mil).
+    # Entry side from the vendor datasheets (JS 钜硕 customer drawings): the
+    # FFC goes in on the side of the fitting nails / latch, opposite the
+    # terminal tails. Fitting nails on the board: FPC2 y = 54.45 (> centre,
+    # -> +y, towards the board edge); FPC3 x = 3.20 (< centre, -> -x, edge).
     connectors=(
-        # device AFE03-S31FMA-1H (LCSC C262545): "Height Above Board 1mm",
-        # FFC 0.2 mm, flip-lock, bottom contact, horizontal.
-        # entry ASSUMED: towards the nearest board edge (+y, 2.06 mm away).
-        Connector("FPC2", "dsi", (12.354 - 5.502, 53.346 - 1.953, 12.354 + 5.502, 53.346 + 1.598),
-                  "bottom", "LCEDA PCB v1.4, FPC2", height=1.0, entry="+y"),
-        # device AFC01-S06FCC-00 (LCSC C262262): "Height Above Board 2mm",
-        # FFC 0.3 mm. entry ASSUMED: towards the nearest board edge (-x).
-        Connector("FPC3", "touch", (4.541 - 4.409, 28.379 - 3.701, 4.541 + 4.409, 28.379 + 3.701),
-                  "bottom", "LCEDA PCB v1.4, FPC3", height=2.0, entry="-x"),
+        # AFE03-S31FMA-1H (LCSC C262545, "0.3 Pitch H=1.0 FPC Easy-on R/A
+        # Type2"): height above board 1 mm, FFC 0.2 mm, lower contact.
+        Connector("FPC2", "dsi", (12.354 - 5.502, 53.346 - 1.598, 12.354 + 5.502, 53.346 + 1.953),
+                  "bottom", "LCEDA PCB v1.4 FPC2 + datasheet C262545", height=1.0, entry="+y",
+                  ffc_w=31 * 0.3 + 0.3),  # datasheet FFC width (N*0.3)+0.3 = 9.6
+        # AFC01-S06FCC-00 (LCSC C262262, "0.5 Pitch H=2.0 FPC Easy-on R/A
+        # Type1"): height above board 2 mm, FFC 0.3 mm.
+        Connector("FPC3", "touch", (4.541 - 4.409, 28.379 - 3.701, 4.541 + 1.501, 28.379 + 3.701),
+                  "bottom", "LCEDA PCB v1.4 FPC3 + datasheet C262262", height=2.0, entry="-x",
+                  ffc_w=(6 + 1) * 0.5),  # datasheet FFC width (N+1)*0.5 = 3.5
     ),
     standoff_h=P.STANDOFF_H,
     source="LCEDA Pro PCB v1.4 (board outline layer + M1..M4)",
