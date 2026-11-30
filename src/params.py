@@ -375,5 +375,29 @@ CAM_MODULE = (25.0, 24.0, 9.0)  # ASSUMED: W (x) x H (y) x D (z incl. lens)
 CAM_LENS_D = 8.0  # ASSUMED: lens window diameter in the clip's front wall
 CAM_FPC_LEN = 80.0  # brief: camera FPC length, board CSI connector -> camera module
 CAM_FPC_EXIT = 3.0  # ASSUMED: module FPC exit above the clip floor
-# Sensor pod (phase 5) outline, used by the clip's pod bay
-POD_OUTLINE = (42.0, 30.0, 14.0)  # ASSUMED here, refined in phase 5: W (x) x H (y) x D (z)
+
+# ---------------------------------------------------------------------------
+# Sensor pod (modular; fits the top clip and the standalone base)
+# ---------------------------------------------------------------------------
+SENSOR_MCU = "C3"  # brief: ESP32-C3 running ESPHome; "C6" for Thread / Matter
+MCU_BOARDS = {  # ASSUMED: SuperMini-size boards, W (x) x H (y) x board thickness incl. parts
+    "C3": (22.5, 18.0, 4.0),
+    "C6": (25.4, 18.0, 4.0),
+}
+QWIIC_MODULE = (25.4, 25.4)  # ASSUMED (brief): 1" x 1" Qwiic boards (ambient light, temp/humidity)
+QWIIC_HOLE_INSET = 2.54  # ASSUMED: M2.5 hole centres 0.1" in from the module edges
+QWIIC_BACK_H = 3.0  # ASSUMED: Qwiic connectors behind the module PCB
+MMWAVE_MODULE = (22.0, 16.0, 3.0)  # ASSUMED: UART mmWave module (LD2410C class), W x H x T
+LIGHT_PIPE_D = 3.0  # ASSUMED: light pipe hole for the ambient light sensor (module centre)
+POD_LID_T = WALL  # back lid of the pod
+POD_SLOTS = ("temp_humidity", "ambient_light", "mmwave", "mcu")  # brief order: temp/humidity far from the MCU
+_mcu = MCU_BOARDS[SENSOR_MCU]
+POD_OUTLINE = (  # derived: W (x) x H (y) x D (z, incl. the lid)
+    2 * QWIIC_MODULE[0] + MMWAVE_MODULE[0] + _mcu[0] + 5 * WALL,
+    max(QWIIC_MODULE[1], MMWAVE_MODULE[1], _mcu[1]) + 2 * WALL,
+    WALL + BOSS_H + PCB_T + QWIIC_BACK_H + POD_LID_T,
+)
+# Hardware wake: a 3-wire lead (5V, GND, WAKE) from the pod
+WAKE_LEAD_LEN = 250.0  # ASSUMED: lead length
+WAKE_GPIO = None  # TODO: measure from drawing  (owner decides: 40-pin header GPIO for WAKE;
+                  # device tree: gpio-keys + wakeup-source)

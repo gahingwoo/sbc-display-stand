@@ -1328,10 +1328,11 @@ def _com(items):
     return m, tuple(sum(w * c[i] for w, c in items) / m for i in range(3))
 
 
-def _teardrop_cutter(origin, axis, r, depth):
-    """Horizontal-in-print hole: circle + 45-degree point towards world +X
-    (print up after stand_to_print)."""
-    pl = Plane(origin=origin, x_dir=(1, 0, 0), z_dir=axis)
+def _teardrop_cutter(origin, axis, r, depth, tip=(1, 0, 0)):
+    """Horizontal-in-print hole: circle + 45-degree point towards `tip` (the
+    print's up direction in the part's coords; default world +X, which is up
+    after stand_to_print / clip_to_print)."""
+    pl = Plane(origin=origin, x_dir=tip, z_dir=axis)
     k = 1 / math.sqrt(2)
     td = pl * (Circle(r) + Polygon((r * math.sqrt(2), 0), (r * k, r * k), (r * k, -r * k), align=None))
     return extrude(td, amount=depth)

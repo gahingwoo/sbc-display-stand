@@ -132,6 +132,18 @@ camera can't sit behind it. There are four variants, exported as
   `sensors_only` or `blank`.**
 - The module outlines (`CAM_MODULE`, `POD_OUTLINE`) are ASSUMED.
 
+### Sensor pod (optional)
+
+A modular sensor box (`sensor_pod` + `sensor_pod_lid`): ESP32-C3 (or C6)
+running ESPHome, two Qwiic slots (ambient light, temperature / humidity) and
+a UART mmWave slot. Data goes over WiFi / BLE to Home Assistant, not USB. A
+3-wire lead (5V, GND, WAKE) wakes the dev board through a 40-pin GPIO
+(`WAKE_GPIO`: TODO), or turns on the driver board's backlight through
+BL_EN. The pod fits the top clip or `sensor_pod_standalone` (desk or wall).
+See [docs/sensor-module.md](docs/sensor-module.md).
+
+There is no speaker on purpose: every board does audio differently.
+
 ### Wall mounting
 
 Two keyholes in the back plate (`KEYHOLE_*`, ASSUMED sizes, 150 mm apart).

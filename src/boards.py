@@ -15,7 +15,7 @@ import params as P
 class Connector:
     """A connector on a board, board coords (top view, mm)."""
     name: str
-    kind: str  # "dsi", "touch", "usb_c", "mini_hdmi", "csi", "bl_en"
+    kind: str  # "dsi", "touch", "usb_c", "mini_hdmi", "csi", "bl_en", "header40"
     rect: tuple  # (x0, y0, x1, y1) body footprint
     side: str  # "top" or "bottom" (bottom faces the back plate)
     source: str = ""
@@ -138,6 +138,11 @@ TAISHANPI_3M = Board(
                   "bottom", "LCEDA PCB v1.4 FPC4", height=2.0, entry="+y", ffc_w=(30 + 1) * 0.5),
         Connector("FPC5", "csi", (28.229 - 9.700, 52.622 - 1.651, 28.229 + 9.700, 52.622 + 4.112),
                   "bottom", "LCEDA PCB v1.4 FPC5", height=2.0, entry="+y", ffc_w=(30 + 1) * 0.5),
+        # 40-pin header U13 "HDR-SMD_40P-P2.54-V-M-R2-C20-S7.4", top layer,
+        # centre (32.489, 52.500), pads x +/-950, y +/-110.2 mil; pin 1 at
+        # (8.36, 49.70): VCC_3V3, pin 2/4 VCC5V0_SYS, pin 6 GND (Pi layout).
+        Connector("U13", "header40", (32.489 - 24.130, 52.5 - 2.800, 32.489 + 24.130, 52.5 + 2.800),
+                  "top", "LCEDA PCB v1.4 U13"),
     ),
     standoff_h=P.STANDOFF_H,
     source="LCEDA Pro PCB v1.4 (board outline layer + M1..M4)",

@@ -199,3 +199,35 @@ of each section. Numbers come from `export.py` output unless noted.
     reproducible with `tools/lceda_board.py`; XUNPU datasheet not checked,
     so the entry is ASSUMED. Raspberry Pi CSI: TODO (warning). Driver board:
     no CSI, so only sensors_only or blank.
+
+## Phase 5: sensor pod
+
+40. **Pod size** — original: clip bay 42 × 30 × 10 (ASSUMED in phase 4) →
+    problem: two 25.4 mm Qwiic modules, an mmWave and an MCU don't fit →
+    decision: `POD_OUTLINE` derived from the slot layout (107.3 × 30.2 ×
+    14.4 incl. lid); the clip bays follow → reason: one source of truth;
+    the sensors_only clip is now 112 mm, both 153 mm, all re-checked.
+41. **Pod build** — original: one closed box → problem: can't print without
+    supports → decision: tray printed front face down plus a flat lid (4 ×
+    M2.5 inserts) → reason: no overhangs, and the lid posts hold the mmWave
+    and MCU.
+42. **Slot order** — original: any → problem: the MCU heats the temp/humidity
+    sensor → decision: temp/humidity · light · mmWave · MCU → reason:
+    54.6 mm between temp and MCU (not adjacent, asserted).
+43. **mmWave mounting** — original: screws like the Qwiic modules → problem:
+    metal in front of the radar → decision: no boss, insert or screw in its
+    front projection (asserted); pressed against the front wall by lid
+    posts → reason: clean RF path.
+44. **Wake** — original: software wake over the network → problem: needs a
+    running host → decision: 3-wire lead (5V, GND, WAKE). Dev board: 40-pin
+    header (TaishanPi U13 from the PCB), with `WAKE_GPIO` TODO for the owner
+    and gpio-keys + wakeup-source in the device tree. Driver board: BL_EN →
+    reason: hardware wake works with the host asleep or absent. Routes are
+    checked in both modes (89–180 mm ≤ 250).
+45. **Standalone** — original: n/a → problem: the pod should work without
+    the display → decision: `sensor_pod_standalone` (cradle, foot, keyhole),
+    the same bay as the clip → reason: one pod body, three homes. Its
+    keyhole is printed as teardrops, with the tip direction now a parameter
+    of `_teardrop_cutter`.
+46. **No speaker** — decision: not part of the case → reason: every board
+    does audio differently; it would bloat the design.

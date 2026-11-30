@@ -21,12 +21,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
-from build123d import export_step, export_stl, import_step  # noqa: E402
+from build123d import Pos, export_step, export_stl, import_step  # noqa: E402
 
 import boards as B  # noqa: E402
 import params as P  # noqa: E402
 import stand as S  # noqa: E402
 import top_clip as TC  # noqa: E402
+import sensor_pod as SP  # noqa: E402
 
 OUT = Path(__file__).parent / "out"
 
@@ -298,6 +299,52 @@ def export_top_clip(C):
     return T
 
 
+def export_sensor_pod(C, T):
+    """Sensor pod (tray + lid) and its standalone base; fit checks in the
+    clip bays and the base; hardware-wake lead routes in both modes."""
+    print(f"\n[sensor pod (ESP32-{P.SENSOR_MCU}, ESPHome; data over WiFi/BLE to Home Assistant)]")
+    PL = SP.pod_layout()
+    W, H, D = P.POD_OUTLINE
+    print(f"  pod {W:.1f} x {H:.1f} x {D:.1f} (incl. lid); slots: "
+          + ", ".join(f"{k} x {a:.1f}..{b:.1f}" for k, (a, b) in PL["slots"].items()))
+    print(f"  temp/humidity {PL['temp_mcu_dist']:.1f} mm from the MCU; no metal in front of the mmWave (asserted); "
+          f"light pipe d{P.LIGHT_PIPE_D:g}; {len(PL['vents'])} vent slot(s) front + lid")
+    pod, lid, base = SP.build_pod(PL), SP.build_lid(PL), SP.build_standalone(PL)
+    L = C["layout"]
+    for v in ("sensors_only", "both"):  # pod placed in the clip bay
+        clip = TC.build_clip(L, T, v)
+        zl = TC._z_levels(L)
+        x0, x1 = T["spans"][v]
+        px = x1 - P.WALL - W if v == "sensors_only" else x0 + P.WALL
+        yf1 = L["outline"][3] + P.CLIP_GAP + P.WALL
+        place = Pos(px, yf1, zl["bay_back"] + P.POD_LID_T)
+        hits = S.interference([place * pod, place * lid], [clip, C["frame"], C["back_asm"]])
+        print(f"  in top_clip_{v}: " + ("fits, no interference" if not hits else
+              "; ".join(f"{a} x {b} {vv:.2f}" for a, b, vv in hits)))
+        if hits:
+            raise RuntimeError(f"sensor pod does not fit top_clip_{v}")
+    place = Pos(P.CLIP_GAP, P.WALL, P.CLIP_GAP + P.POD_LID_T)
+    hits = S.interference([place * pod, place * lid], [base])
+    print("  in sensor_pod_standalone: " + ("fits, no interference" if not hits else str(hits)))
+    if hits:
+        raise RuntimeError("sensor pod does not fit the standalone base")
+    write_step(pod, pod.label)
+    write_stl(SP.pod_to_print(pod, PL), pod.label)
+    write_step(lid, lid.label)
+    write_stl(SP.lid_to_print(lid), lid.label)
+    write_step(base, base.label)
+    write_stl(SP.standalone_to_print(base), base.label)
+    print("  hardware wake lead (5V, GND, WAKE):")
+    problems, warnings, ok = SP.wake_routes(L, T)
+    for line in ok:
+        print("  OK     ", line)
+    for line in problems:
+        print("  FAILED ", line)
+    for line in sorted(set(warnings)):
+        print("  WARNING", line)
+    return problems
+
+
 def main():
     strict = "--strict" in sys.argv
     OUT.mkdir(exist_ok=True)
@@ -322,7 +369,8 @@ def main():
         print("  WARNING", line)
 
     R = export_stand(C)
-    export_top_clip(C)
+    T = export_top_clip(C)
+    problems = problems + export_sensor_pod(C, T)
 
     print("\n[back plate deflection: board pressed with BOARD_PRESS_N]")
     d = S.plate_deflection(L)
