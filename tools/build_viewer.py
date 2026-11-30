@@ -980,7 +980,8 @@ def board_cables(L, board):
         con = cons.get(cname)
         if bname != board.name or con is None:
             continue
-        z_con = z_board + con.height / 2 if con.side == "bottom" else z_board - P.PCB_T - con.height / 2
+        ch = con.height if con.height is not None else 1.0  # ASSUMED where boards.py has no connector height
+        z_con = z_board + ch / 2 if con.side == "bottom" else z_board - P.PCB_T - ch / 2
         if con.kind == "dsi":
             pts = [(*p0, z_lcm_back), (*p0, z_dsi), (*pa, z_dsi), (*pa, z_con), (*pc, z_con)]
             solid, n = ribbon(pts, 2 * hw, DSI_FFC["t"])
@@ -1356,6 +1357,16 @@ def screenshots():
                     page.click("#fold-sources-toggle")
                     page.click("#fold-board-toggle")
                     page.evaluate("document.getElementById('fold-addons').scrollIntoView({block: 'start'})")
+                    listed = page.evaluate("document.getElementById('downloads').hidden ? -1 : "
+                                           "document.querySelectorAll('#download-list a[download]').length")
+                    have = (OUT / "downloads" / "downloads.json").is_file()
+                    if have != (listed > 0):
+                        problems.append(f"{tag}: downloads.json {'present' if have else 'absent'} but the card lists {listed}")
+                    if have:
+                        page.evaluate("document.getElementById('downloads').scrollIntoView({block: 'end'})")
+                        page.wait_for_timeout(200)
+                        page.screenshot(path=str(shots / f"{tag}-{n + 4:02d}_downloads.png"))
+                        page.evaluate("document.getElementById('fold-addons').scrollIntoView({block: 'start'})")
                     page.wait_for_timeout(300)
                     page.screenshot(path=str(shots / f"{tag}-{n + 2:02d}_details.png"))
                     page.click("label[for=addon-poe_mount]")  # a switch is clicked on its label
@@ -1496,7 +1507,7 @@ def build(tmp, t_start, finish=FRAME_FINISH):
     def placeholder(board, prefix, zh, why, bid=None):
         ps = placeholder_board(board, prefix, zh, "占位")
         key = f"board_{bid or board.name}"
-        write_group(key, [(a, b_, c, D * s) for a, b_, c, s in ps] + board_cables(L, board), tmp, manifest, to_world=W)
+        write_group(key, [(a, b_, c, D * s) for a, b_, c, s in ps], tmp, manifest, to_world=W)
         add_board(board, zh, "占位", why, key, bid=bid)
 
     for name, zh, prefix in (("taishanpi_3m", "泰山派 3M (RK3576)", "t3m"), ("taishanpi_1m", "泰山派 1M (RK3566)", "t1m")):
@@ -1513,8 +1524,7 @@ def build(tmp, t_start, finish=FRAME_FINISH):
         board_overlay(name, zh, geo, stats, OUT / "screenshots" / f"overlay_{name}.png")
         manifest.setdefault("placement", {})[name] = {k: v for k, v in stats.items() if k.startswith("placement")}
         place = D * native_1m_to_bay() if name == "taishanpi_1m" else D
-        write_group(f"board_{name}", [(a, b_, c, place * s) for a, b_, c, s in ps] + board_cables(L, board), tmp,
-                    manifest, to_world=W)
+        write_group(f"board_{name}", [(a, b_, c, place * s) for a, b_, c, s in ps], tmp, manifest, to_world=W)
         n_ass = stats.get("height: ASSUMED", 0)
         src = (f"厂商 LCEDA Pro PCB 工程（{stats['file']}，仓库外）：板外形、孔位、{stats['components']} 个元件的位置/层/"
                f"角度/封装外形 → 包络盒。工程内不含 3D 实体（只有在线库 uuid）。高度：{stats['components'] - n_ass} 个有依据"
@@ -1548,6 +1558,19 @@ def build(tmp, t_start, finish=FRAME_FINISH):
                 "驱动板还没设计：boards.DRIVER_BOARD 的外形、孔位和接口约束位置（docs/driver-board-constraints.md），"
                 "接口尺寸均为 ASSUMED")
 
+    # --- cables: the DSI FFC and the touch extension of every board, in one file; the page shows the
+    #     fitted board's pair and moves it with the board ----------------------------------------------
+    manifest["cables"], cable_parts = {}, []
+    for b in B.ENABLED_BOARDS:
+        got = board_cables(L, b)
+        if got:
+            manifest["cables"][b.name] = [pid for pid, *_ in got]
+            cable_parts += got
+            for pid, *_ in got:
+                manifest["explode"][pid] = board_ex
+    if cable_parts:
+        write_group("cables", cable_parts, tmp, manifest, to_world=W)
+
     # --- removable case feet (core part, fitted only to lie the case flat) ---
     if C.get("feet"):
         fp = [(f.label, f"外壳脚 {i + 1}（可拆，PETG；平放时装上）", "petg", f, (0, 0, -60))
@@ -1579,6 +1602,7 @@ def build(tmp, t_start, finish=FRAME_FINISH):
         "front": gl_vec(Rw @ np.array([0, 0, 1000.0])),  # unit vector out of the glass
         "up": gl_vec(Rw @ np.array([0, 1000.0, 0])),  # the display's own +Y
         "tilt_deg": P.TILT_DEG}
+    manifest["board"] = B.selected().name if hasattr(B, "selected") else manifest["boards"][0]["id"]  # params.BOARD
     manifest["screen"] = screen_quad(L, to_gl)
     manifest["hotspots"] = hotspots(L, to_gl, gl_vec(Rw @ np.array([0, 0, -1000.0])))
     st = manifest["checks"]["stand"]
@@ -1589,7 +1613,8 @@ def build(tmp, t_start, finish=FRAME_FINISH):
         ["排线", f"DSI FFC（{DSI_FFC['pins']}P，{DSI_FFC['pitch']:g} mm 间距，宽 {DSI_FFC['width']:g}，厚 {DSI_FFC['t']:g}，"
                f"原装线长 {DSI_FFC['stock_len']:g} mm）从背板的 LCM 槽穿出；触摸 FPC 从底部的触摸槽出来，平铺在板托上到 6P 转接板，"
                "再用 6P 延长线接到板子。两条线都按 stand.board_connector_report 检查过的走线画，折弯画成直角，只画当前这块板的。"
-               "树莓派 5 的 DSI 座位置在 boards.py 里是 TODO，所以它没有画排线。"],
+               + ("".join(f"{b['label']}没有可画的走线（boards.py 里没有它的 DSI / 触摸座位置）。"
+                          for b in manifest["boards"] if b["id"] not in manifest["cables"]))],
         ["支架网格核对", f"GLB 里的支架和 build123d 实体一致：{st['triangles']} 个三角形，体积 {st['volume_glb']:g} mm³"
                    f"（实体 {st['volume_solid']:g}），包围盒 {' × '.join(f'{v:g}' for v in st['bbox_glb'])} mm，"
                    f"宽度中点的截面 {st['section_glb']:g} mm²（实体 {st['section_solid']:g}）。它是四杆侧面轮廓沿 X 拉伸 "

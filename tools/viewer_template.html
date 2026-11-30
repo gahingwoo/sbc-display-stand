@@ -12,7 +12,7 @@
   https://datasheets.raspberrypi.com/rpi5/RaspberryPi5-step.zip
   The picture on the screen is drawn by this page on a canvas (a generic home dashboard, no product's UI).
   Markup: PatternFly 6 components as in the patternfly.org HTML examples (page, masthead, toolbar, toggle group,
-  slider, switch, card, expandable card, description list, popover, tooltip, alert).
+  slider, switch, card, expandable card, description list, data list, popover, tooltip, alert).
   Libraries (versions pinned, cdn.jsdelivr.net): PatternFly __PF_VERSION__ (CSS and its Red Hat fonts), three.js __THREE_VERSION__.
 -->
 <script>
@@ -42,7 +42,7 @@
   #tip, #note { position: absolute; z-index: 2; inset-block-start: 0; inset-inline-start: 0; }
   #tip { pointer-events: none; }
   #note { z-index: 4; --pf-v6-c-popover--MinWidth: min(16rem, calc(100% - 1rem)); --pf-v6-c-popover--MaxWidth: min(22rem, calc(100% - 1rem)); }
-  #tip[hidden], #note[hidden], #notice[hidden], .pf-v6-c-card__expandable-content[hidden] { display: none; }
+  #tip[hidden], #note[hidden], #notice[hidden], #downloads[hidden], .pf-v6-c-card__expandable-content[hidden] { display: none; }
   /* annotation points: a PatternFly badge in a plain button, placed from the model data (manifest.hotspots) */
   .hotspot { position: absolute; z-index: 1; inset-block-start: 0; inset-inline-start: 0; translate: -50% -50%; }
   .hotspot.away { visibility: hidden; }
@@ -240,6 +240,19 @@
               </div>
             </div>
 
+            <div class="pf-v6-l-grid__item pf-m-12-col" id="downloads" hidden>
+              <div class="pf-v6-c-card">
+                <div class="pf-v6-c-card__title"><h2 class="pf-v6-c-card__title-text" id="downloads-title">下载</h2></div>
+                <div class="pf-v6-c-card__body">
+                  <ul class="pf-v6-c-data-list" role="list" aria-labelledby="downloads-title" id="download-list"></ul>
+                </div>
+                <div class="pf-v6-c-card__footer">
+                  <span id="download-meta"></span>
+                  <a href="https://github.com/gahingwoo/sbc-display-stand">在 GitHub 上查看源码</a>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
       </section>
@@ -291,7 +304,8 @@ function select(el, on) { el.classList.toggle("pf-m-selected", on); el.setAttrib
 // ---------------------------------------------------------------- state
 const hash = new URLSearchParams(location.hash.slice(1));
 const state = {
-  board: M.boards.some((b) => b.id === hash.get("board")) ? hash.get("board") : M.boards[0].id,
+  board: M.boards.some((b) => b.id === hash.get("board")) ? hash.get("board")
+    : M.boards.some((b) => b.id === M.board) ? M.board : M.boards[0].id,
   addons: new Set((hash.get("addons") || "").split(",").filter((a) => M.addons.some((x) => x.id === a))),
   explode: Math.min(1, Math.max(0, parseFloat(hash.get("explode") || "0") || 0)),
   view: hash.get("view") || "hero",
@@ -585,6 +599,8 @@ function apply() {
   for (const b of M.boards) if (files[b.file]) files[b.file].group.visible = b.id === state.board;
   const b = boardById[state.board];
   for (const id in nodesById) if (id.startsWith("standoffs_")) nodesById[id].visible = id === b.standoffs;
+  // cables: the fitted board's DSI FFC and touch extension only
+  for (const bid in M.cables) for (const id of M.cables[bid]) if (nodesById[id]) nodesById[id].visible = bid === state.board;
   for (const a of M.addons) if (files[a.file]) files[a.file].group.visible = state.addons.has(a.id);
   // explode
   const t = state.explode;
@@ -939,7 +955,26 @@ window.viewer = {
   ready: false,
 };
 
-Promise.allSettled([loadFile("core"), loadFile("standoffs")]).then(ensureLoaded).then(() => {
+// The design files for download: listed from downloads/downloads.json when the build put it there.
+const DOWNLOADS = {
+  print: "FDM 打印包：核心零件的 STL 和打印说明 PRINT.md。",
+  step: "STEP：fdm、cnc、molded 三种工艺各一套，附 BOM、README、DECISIONS 和 LICENSE。",
+};
+fetch("downloads/downloads.json").then((r) => (r.ok ? r.json() : null)).then((d) => {
+  if (!d || !Array.isArray(d.files) || !d.files.length) return;
+  $("download-list").innerHTML = d.files.map((f, i) =>
+    "<li class=\"pf-v6-c-data-list__item\" aria-labelledby=\"dl-" + i + "\"><div class=\"pf-v6-c-data-list__item-row\">" +
+    "<div class=\"pf-v6-c-data-list__item-content\">" +
+    "<div class=\"pf-v6-c-data-list__cell\"><span id=\"dl-" + i + "\">" + esc(f.name) + "</span></div>" +
+    "<div class=\"pf-v6-c-data-list__cell pf-m-flex-2\">" + esc(DOWNLOADS[f.what] || "") + "</div>" +
+    "<div class=\"pf-v6-c-data-list__cell pf-m-no-fill\">" + (f.bytes / 1e6).toFixed(1) + " MB</div></div>" +
+    "<div class=\"pf-v6-c-data-list__item-action\"><a class=\"pf-v6-c-button pf-m-secondary\" href=\"downloads/" +
+    encodeURIComponent(f.name) + "\" download><span class=\"pf-v6-c-button__text\">下载</span></a></div></div></li>").join("");
+  $("download-meta").textContent = "生成于 " + (d.date || "") + (d.commit ? "，提交 " + d.commit : "") + "。";
+  $("downloads").hidden = false;
+}).catch(() => {});
+
+Promise.allSettled([loadFile("core"), loadFile("standoffs"), ...(M.files.cables ? [loadFile("cables")] : [])]).then(ensureLoaded).then(() => {
   setView(state.view, true);
   window.viewer.ready = true;
 });
