@@ -100,6 +100,102 @@ def _box(x0, y0, x1, y1, z0, z1):
     return Pos(x0, y0, z0) * Box(x1 - x0, y1 - y0, z1 - z0, align=_A)
 
 
+def _pocket(x0, y0, x1, y1, z0, z1):
+    """A rectangular pocket for a square-cornered part (LCM, sensor glass,
+    FPC reliefs): a plain box. For CNC add _corner_reliefs() afterwards."""
+    return _box(x0, y0, x1, y1, z0, z1)
+
+
+def _corner_reliefs(rects, z0, z1):
+    """CNC only: a "dog-bone" relief at each corner of each pocket rect, a
+    CNC_TOOL_R cylinder centred CNC_TOOL_R / sqrt(2) out along the diagonal,
+    so the cutter clears the corner and the square part still fits. Cut after
+    the bosses, so a boss next to a corner can't fill it again."""
+    if P.MANUFACTURE != "cnc":
+        return None
+    r = P.CNC_TOOL_R + 0.01
+    k = P.CNC_TOOL_R / math.sqrt(2)
+    cut = None
+    for x0, y0, x1, y1 in rects:
+        for cx, cy, sx, sy in ((x0, y0, -1, -1), (x1, y0, 1, -1), (x1, y1, 1, 1), (x0, y1, -1, 1)):
+            c = Pos(cx + sx * k, cy + sy * k, z0) * Cylinder(r, z1 - z0, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            cut = c if cut is None else cut + c
+    return cut
+
+
+def cnc_concave_z_edges(part, axis=(0, 0, 1)):
+    """Sharp concave edges along `axis` (two faces meeting at an inside,
+    non-tangent corner): the corners a cutter on that axis can't reach."""
+    from collections import defaultdict
+    ax = Vector(*axis).normalized()
+    owners, edges = defaultdict(list), {}
+    for f in part.faces():
+        for e in f.edges():
+            edges.setdefault(hash(e), e)
+            owners[hash(e)].append(f)
+    out = []
+    for h, e in edges.items():
+        fs = owners[h]
+        if len(fs) != 2 or e.geom_type.name != "LINE":
+            continue
+        d = e.end_point() - e.start_point()
+        if d.length < 0.2 or abs(d.normalized().dot(ax)) < 0.999:
+            continue
+        mid = e.position_at(0.5)
+        n0, n1 = fs[0].normal_at(mid), fs[1].normal_at(mid)
+        if n0.dot(n1) > 0.995:
+            continue
+        if part.is_inside(mid - n0 * 0.05 + n1 * 0.05):
+            out.append(e)
+    return out
+
+
+def cnc_round_inside(part, keep_clear=()):
+    """MANUFACTURE cnc: round every sharp inside corner along Z to the cutter
+    radius (CNC_TOOL_R). A rounding that would put material into a
+    `keep_clear` solid (the glass stack) is skipped; those corners stay sharp
+    and show in the DFM report."""
+    if P.MANUFACTURE != "cnc":
+        return part
+    from build123d import fillet
+    label = part.label
+
+    def clear(p):
+        return all((p & k).volume < 1e-6 for k in keep_clear)
+
+    edges = cnc_concave_z_edges(part)
+    if not edges:
+        return part
+    try:
+        trial = fillet(edges, P.CNC_TOOL_R)
+        if clear(trial):
+            trial.label = label
+            return trial
+    except Exception:  # noqa: BLE001
+        pass
+    for e in edges:  # one at a time, keep what works and stays clear
+        m = e.position_at(0.5)
+        cur = [x for x in cnc_concave_z_edges(part) if (x.position_at(0.5) - m).length < 1e-3]
+        if not cur:
+            continue
+        try:
+            trial = fillet(cur, P.CNC_TOOL_R)
+        except Exception:  # noqa: BLE001
+            continue
+        if clear(trial):
+            part = trial
+    part.label = label
+    return part
+
+
+def _opening(x0, y0, x1, y1, z0, z1):
+    """A rectangular through opening that holds nothing square (clearance
+    around a rounded feature). CNC: corners rounded to the cutter radius."""
+    if P.MANUFACTURE != "cnc":
+        return _box(x0, y0, x1, y1, z0, z1)
+    return _rbox(x0, y0, x1, y1, P.CNC_TOOL_R + 0.01, z0, z1)
+
+
 def _rbox(x0, y0, x1, y1, r, z0, z1):
     sketch = Pos((x0 + x1) / 2, (y0 + y1) / 2, z0) * RectangleRounded(x1 - x0, y1 - y0, r)
     return extrude(sketch, amount=z1 - z0)
@@ -1112,7 +1208,7 @@ def build_frame(L):
     frame -= _rbox(rx0, ry0, rx1, ry1, L["recess_r"], L["z_ledge"], L["z_top"] + 1)
     for key in ("pocket_sensor", "pocket_lcm"):
         a, b, c, d = L[key]
-        frame -= _box(a, b, c, d, -1, L["z_ledge"] + 0.5)
+        frame -= _pocket(a, b, c, d, -1, L["z_ledge"] + 0.5)
     hd = P.INSERT_HOLE_D
     for x, y in L["frame_screws"]:
         frame += Pos(x, y, 0) * Cylinder(L["frame_boss_d"] / 2, P.GAP_BEHIND_LCM,
@@ -1126,7 +1222,19 @@ def build_frame(L):
     for a_, b_, c_, d_ in (L["lap"]["pads"] if P.FDM else ()):  # lap joint: printed split only
         frame += _box(a_, b_, c_, d_, 0, P.GAP_BEHIND_LCM)
     for a_, b_, c_, d_ in L["reliefs"].values():
-        frame -= _box(a_, b_, c_, d_, -1, L["z_ledge"] + 0.5)
+        frame -= _pocket(a_, b_, c_, d_, -1, L["z_ledge"] + 0.5)
+    if P.MANUFACTURE == "cnc":  # corner reliefs after the bosses, so they can't fill a corner again
+        k = P.CNC_TOOL_R / math.sqrt(2)
+        r = P.CNC_TOOL_R + 0.01
+        z_hole_top = P.GAP_BEHIND_LCM  # boss top = LCM back: the thread (INSERT_LENGTH) ends below it
+        for x0, y0, x1, y1 in [L["pocket_sensor"], L["pocket_lcm"]] + list(L["reliefs"].values()):
+            for cx, cy, sx, sy in ((x0, y0, -1, -1), (x1, y0, 1, -1), (x1, y1, 1, 1), (x0, y1, -1, 1)):
+                px, py = cx + sx * k, cy + sy * k
+                near = any(math.hypot(px - x, py - y) < r + P.INSERT_HOLE_D / 2 + P.WALL for x, y in L["frame_screws"])
+                z0 = z_hole_top if near else -1  # next to a tapped hole: the boss fills the corner below
+                if z0 < L["z_ledge"] + 0.5:
+                    frame -= Pos(px, py, z0) * Cylinder(r, L["z_ledge"] + 0.5 - z0,
+                                                        align=(Align.CENTER, Align.CENTER, Align.MIN))
     for x, y in L["frame_screws"]:  # elephant-foot chamfer, bed side (back face)
         frame -= _ef_chamfer(x, y, P.INSERT_HOLE_D / 2, 0)
     lap = L["lap"]
@@ -1137,7 +1245,7 @@ def build_frame(L):
         tool += Pos(x, y, z0 + P.DOWEL_L) * Cone(r, 0, r, align=(Align.CENTER, Align.CENTER, Align.MIN))
         frame -= tool
     frame.label = "frame"
-    return frame
+    return cnc_round_inside(frame, keep_clear=build_display_dummy(L) if P.MANUFACTURE == "cnc" else ())
 
 
 def build_back_plate(L, extra_holes=()):

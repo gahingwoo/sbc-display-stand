@@ -7,7 +7,8 @@ overhangs).
 cnc: inside corners. A machined pocket can't have a sharp inside corner along
 the cutter axis: every concave edge parallel to the part's Z axis (the plate
 normal, the cutting direction for these parts) needs a radius >= CNC_TOOL_R.
-Sharp ones (two planar faces meeting at a concave edge) are listed; rounded
+Sharp ones (any two faces meeting at a concave, non-tangent edge, e.g. a
+wall and a boss) are listed; rounded
 concave faces (cylinders) are checked against CNC_TOOL_R.
 
 molded: wall rules (ASSUMED, MOLD_RIB_MAX / MOLD_BOSS_WALL_MAX) and draft,
@@ -45,25 +46,9 @@ def cnc_inside_corners(part, axis=(0, 0, 1), tool_r=None):
     tool_r = P.CNC_TOOL_R if tool_r is None else tool_r
     ax = Vector(*axis).normalized()
     sharp, small = [], []
-    for e, fs in _edge_faces(part):
-        if len(fs) != 2 or e.geom_type.name != "LINE":
-            continue
-        d = (e.end_point() - e.start_point())
-        if d.length < 0.2 or abs(d.normalized().dot(ax)) < 0.999:
-            continue
-        kinds = [BRepAdaptor_Surface(f.wrapped).GetType() for f in fs]
-        if all(k == GeomAbs_Plane for k in kinds):
-            mid = e.position_at(0.5)
-            dn = d.normalized()
-            # direction inside face 0, away from the edge (towards the face's centre,
-            # minus its component along the edge)
-            v = fs[0].center() - mid
-            t = v - dn * v.dot(dn)
-            if t.length < 1e-6:
-                continue
-            # concave (inside) corner: face 1's outward normal points along that direction
-            if fs[1].normal_at(mid).dot(t.normalized()) > 1e-3:
-                sharp.append((mid.X, mid.Y, mid.Z))
+    for e in S.cnc_concave_z_edges(part, axis):
+        mid = e.position_at(0.5)
+        sharp.append((mid.X, mid.Y, mid.Z))
     for f in part.faces():
         a = BRepAdaptor_Surface(f.wrapped)
         if a.GetType() != GeomAbs_Cylinder:
@@ -102,7 +87,8 @@ def report(C, R):
             out.append((lvl, f"cnc {name}: {len(sharp)} sharp inside corner(s) along Z"
                         + (f" at {pts}" if sharp else "")
                         + f"; {len(small)} inside round(s) below CNC_TOOL_R {P.CNC_TOOL_R:g}"
-                        + (" -> add a corner radius >= the cutter radius (geometry TODO)" if sharp or small else "")))
+                        + (" -> left sharp: a relief would cut a tapped hole and a round would reach into the LCM "
+                           "(smaller cutter or hand finish there)" if sharp else "")))
         out.append(("OK", f"cnc: M2.5 tapped holes (tap drill {P.INSERT_HOLE_D:g}, {P.INSERT_LENGTH:g} deep thread) "
                           "instead of heat-set inserts; frame and back plate in one piece"))
     elif P.MANUFACTURE == "molded":

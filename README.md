@@ -56,7 +56,7 @@ with `SBC_MANUFACTURE=cnc .venv/bin/python export.py`.
 | M2.5 seats | heat-set inserts | tapped holes (tap drill 2.05) | inserts (ultrasonic / heat staking) |
 | Process features | teardrops, 45° cones, elephant-foot chamfers | round holes | round holes |
 | Output | STEP + STL (print orientation) in `out/` | STEP in `out/cnc/` | STEP in `out/molded/` |
-| Process checks | bed fit, overhang ≤ 45° | inside corners vs `CNC_TOOL_R` | rib and boss walls; draft TODO |
+| Process checks | bed fit, overhang ≤ 45° | inside corners vs `CNC_TOOL_R` (pockets get dog-bone reliefs, other inside corners are rounded; 2 frame corners stay sharp) | rib and boss walls; draft TODO |
 
 The material sets the mass, stiffness and expansion, so the tip-over,
 tray deflection and glass-gap checks run with it. The BOM goes to

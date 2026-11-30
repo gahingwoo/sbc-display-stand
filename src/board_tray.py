@@ -372,7 +372,7 @@ def build_tray(L):
         if n == "vent":
             tray -= S._rbox(a, b, c, d, P.VENT_SLOT_W / 2 - 0.01, z0 - 1, z1 + 1)
         else:
-            tray -= S._box(a, b, c, d, z0 - 1, z1 + 1)
+            tray -= S._opening(a, b, c, d, z0 - 1, z1 + 1)
     for sx, sy in T["supports"]:  # pad kept round the screw inside an opening (collar cut-outs)
         tray += Pos(sx, sy, z0) * Cylinder(T["pad_keep_r"], t, align=up) & clip
     c = P.EF_CHAMFER
@@ -386,7 +386,7 @@ def build_tray(L):
         import case_feet
         tray = case_feet.add_feet(tray, L, "tray")
     tray.label = "board_tray"
-    return tray
+    return S.cnc_round_inside(tray)
 
 
 def tray_to_print(tray):

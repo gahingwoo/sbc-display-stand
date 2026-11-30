@@ -608,3 +608,22 @@ of each section. Numbers come from `export.py` output unless noted.
     The geometry fixes they call for (corner radii, draft) come next →
     reason: one model, three processes, honest about what each still
     needs.
+83. **CNC inside corners** — original: square pockets and openings (the DFM
+    check found 10 + 10 sharp corners; with a corrected detector that also
+    sees boss-to-wall corners, 33 + 2) → decision, cnc only:
+    - pockets that take a square part (LCM, sensor glass, FPC reliefs) get
+      dog-bone reliefs (a `CNC_TOOL_R` cylinder out along each corner's
+      diagonal), cut after the bosses so a boss can't fill them again;
+    - next to a tapped hole the relief starts at the boss top (the LCM back);
+      the thread ends below it;
+    - tray openings get corners rounded to `CNC_TOOL_R`;
+    - every remaining sharp inside edge along Z gets a `CNC_TOOL_R` fillet,
+      unless that fillet would put material into the glass stack (checked);
+    - the detector was verified on known shapes (sharp pocket, small-radius
+      pocket, plain box, L shape, boss on a wall).
+
+    Result: back plate, tray and lid 0; frame 2, at the LCM pocket's right
+    corners below the LCM, where a boss meets the wall. A relief there
+    would cut the tapped hole and a round would reach the LCM; finish them
+    with a smaller cutter or by hand. FDM and molded geometry unchanged →
+    reason: machinable without changing what fits.
