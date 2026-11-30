@@ -2,8 +2,8 @@
 
 An open-source, parametric case and stand for a 10.1" MIPI-DSI touch display,
 with one board on the back. It is written in Python with
-[build123d](https://github.com/gumyr/build123d), and the output is STEP for
-CNC or moulding and STL for FDM printing in PETG, with no supports.
+[build123d](https://github.com/gumyr/build123d). It can be 3D printed
+(PETG, no supports), machined or injection moulded (see Manufacturing).
 
 Supported boards, one fitted at a time:
 
@@ -43,6 +43,24 @@ Other tools:
 - `tools/previews.py` writes `out/preview_*.svg`: the plan view, one view per
   board, and a side section.
 - `tools/lceda_board.py` re-reads board data from a vendor `.epro2` file.
+
+## Manufacturing
+
+`MANUFACTURE` in `src/params.py` switches the process; override it per run
+with `SBC_MANUFACTURE=cnc .venv/bin/python export.py`.
+
+| | `fdm` (default) | `cnc` | `molded` |
+|---|---|---|---|
+| Material (ASSUMED default) | PETG | 6061-T6 aluminium | PC/ABS |
+| Frame and back plate | split to fit a 220 mm bed, lap joint + 2 dowels | one piece | one piece |
+| M2.5 seats | heat-set inserts | tapped holes (tap drill 2.05) | inserts (ultrasonic / heat staking) |
+| Process features | teardrops, 45° cones, elephant-foot chamfers | round holes | round holes |
+| Output | STEP + STL (print orientation) in `out/` | STEP in `out/cnc/` | STEP in `out/molded/` |
+| Process checks | bed fit, overhang ≤ 45° | inside corners vs `CNC_TOOL_R` | rib and boss walls; draft TODO |
+
+The material sets the mass, stiffness and expansion, so the tip-over,
+tray deflection and glass-gap checks run with it. The BOM goes to
+`docs/BOM.md` (fdm) or `docs/BOM-<process>.md`.
 
 ## Display
 

@@ -20,7 +20,7 @@ Print orientations (no supports, no overhangs):
 import math
 from math import cos, radians
 
-from build123d import (Align, Box, Circle, Compound, Cone, Cylinder, Face, Kind, Line, Plane, Polygon, Polyline,
+from build123d import (Align, Box, Part, Circle, Compound, Cone, Cylinder, Face, Kind, Line, Plane, Polygon, Polyline,
                        Pos, RectangleRounded, Rot, ThreePointArc, Vector, Wire, extrude, make_face, offset, sweep)
 
 import boards as B
@@ -1096,7 +1096,10 @@ def check_splits(L):
 
 def _ef_chamfer(x, y, r, z0):
     """45-degree chamfer EF_CHAMFER deep on the bed-side edge of a round hole
-    whose bed face is at z0 (cutting tool)."""
+    whose bed face is at z0 (cutting tool). FDM only; other processes get an
+    empty Part (nothing cut)."""
+    if not P.FDM:
+        return Part()
     c = P.EF_CHAMFER
     return Pos(x, y, z0 - 0.01) * Cone(r + c + 0.01, r, c + 0.01, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
@@ -1120,7 +1123,7 @@ def build_frame(L):
         tool = Pos(x, y, -1) * Cylinder(hd / 2, P.BOSS_H + 1, align=(Align.CENTER, Align.CENTER, Align.MIN))
         tool += Pos(x, y, P.BOSS_H) * Cone(hd / 2, 0, hd / 2, align=(Align.CENTER, Align.CENTER, Align.MIN))
         frame -= tool
-    for a_, b_, c_, d_ in L["lap"]["pads"]:
+    for a_, b_, c_, d_ in (L["lap"]["pads"] if P.FDM else ()):  # lap joint: printed split only
         frame += _box(a_, b_, c_, d_, 0, P.GAP_BEHIND_LCM)
     for a_, b_, c_, d_ in L["reliefs"].values():
         frame -= _box(a_, b_, c_, d_, -1, L["z_ledge"] + 0.5)
@@ -1128,7 +1131,7 @@ def build_frame(L):
         frame -= _ef_chamfer(x, y, P.INSERT_HOLE_D / 2, 0)
     lap = L["lap"]
     r = P.DOWEL_HOLE_D / 2
-    for x, y in lap["pins"]:
+    for x, y in (lap["pins"] if P.FDM else ()):  # dowels: printed split only
         z0 = lap["zc"] - P.DOWEL_L / 2
         tool = Pos(x, y, z0) * Cylinder(r, P.DOWEL_L, align=(Align.CENTER, Align.CENTER, Align.MIN))
         tool += Pos(x, y, z0 + P.DOWEL_L) * Cone(r, 0, r, align=(Align.CENTER, Align.CENTER, Align.MIN))
@@ -1435,8 +1438,10 @@ def _com(items):
 def _teardrop_cutter(origin, axis, r, depth, tip=(1, 0, 0)):
     """Horizontal-in-print hole: circle + 45-degree point towards `tip` (the
     print's up direction in the part's coords; default world +X, which is up
-    after stand_to_print / clip_to_print)."""
+    after stand_to_print). FDM only; other processes get a round hole."""
     pl = Plane(origin=origin, x_dir=tip, z_dir=axis)
+    if not P.FDM:
+        return extrude(pl * Circle(r), amount=depth)
     k = 1 / math.sqrt(2)
     td = pl * (Circle(r) + Polygon((r * math.sqrt(2), 0), (r * k, r * k), (r * k, -r * k), align=None))
     return extrude(td, amount=depth)

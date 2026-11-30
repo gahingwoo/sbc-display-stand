@@ -121,12 +121,43 @@ BED_D = 220.0
 MAX_OVERHANG_DEG = 45.0  # brief: no overhang steeper than 45 deg in print orientation
 
 # ---------------------------------------------------------------------------
+# Manufacturing (owner decision): how the case parts are made. Switches the
+# material constants, the screw seats and the process-only features:
+#   "fdm"    - 3D printed (default): parts split to the bed, lap joint +
+#              dowels, teardrops, 45-degree cones, elephant-foot chamfers,
+#              heat-set inserts; STL in print orientation + printability checks.
+#   "cnc"    - machined (aluminium by default): one-piece frame and back plate,
+#              round holes, no chamfers / dowels / lap; tapped M2.5 holes
+#              instead of inserts; STEP only; DFM check: inside corners vs the
+#              cutter radius.
+#   "molded" - injection moulded (PC/ABS by default): one-piece parts, no FDM
+#              features, M2.5 inserts (ultrasonic / heat-staked); STEP only;
+#              DFM checks: rib and boss walls vs the nominal wall; draft TODO.
+# ---------------------------------------------------------------------------
+MANUFACTURE = __import__("os").environ.get("SBC_MANUFACTURE", "fdm")  # "fdm" | "cnc" | "molded";
+# override per run: SBC_MANUFACTURE=cnc .venv/bin/python export.py
+if MANUFACTURE not in ("fdm", "cnc", "molded"):
+    raise ValueError(f"MANUFACTURE must be 'fdm', 'cnc' or 'molded', got {MANUFACTURE!r}")
+FDM = MANUFACTURE == "fdm"
+PROCESS_MATERIAL = {"fdm": "PETG", "cnc": "6061-T6", "molded": "PC/ABS"}  # defaults per process
+# Material constants (density g/cm3, E MPa, CTE 1/K, Poisson):
+MATERIALS = {
+    "PETG": (1.27, 1700.0, 68e-6, 0.38),  # ASSUMED: printed PETG (datasheets ~2000 MPa moulded; printed lower)
+    "6061-T6": (2.70, 68900.0, 23.6e-6, 0.33),  # ASSUMED: handbook values for 6061-T6 aluminium
+    "PC/ABS": (1.15, 2300.0, 70e-6, 0.37),  # ASSUMED: typical unfilled PC/ABS moulding grade
+}
+CNC_TOOL_R = 1.0  # ASSUMED: smallest end mill radius (2 mm cutter) for inside corners
+MOLD_RIB_MAX = 0.6  # ASSUMED moulding rule: rib thickness <= 0.6 x nominal wall
+MOLD_BOSS_WALL_MAX = 0.75  # ASSUMED moulding rule: boss wall <= 0.75 x nominal wall (sink marks)
+
+# ---------------------------------------------------------------------------
 # Screws: ONE size for the whole stand (boards, frame <-> back plate, ...)
 # ---------------------------------------------------------------------------
 SCREW = "M2.5"  # brief: the only screw and heat-set insert size used anywhere
 SCREW_D = 2.5  # nominal thread diameter of SCREW
-INSERT_HOLE_D = 3.6  # brief: heat-set insert hole for SCREW
-INSERT_LENGTH = 4.0  # brief: heat-set insert length
+# Screw seats: heat-set inserts (fdm, molded), or tapped holes (cnc).
+INSERT_HOLE_D = 2.05 if MANUFACTURE == "cnc" else 3.6  # cnc: M2.5 tap drill (ISO 2306); else brief: insert hole
+INSERT_LENGTH = 4.0  # brief: heat-set insert length (cnc: thread depth)
 BOSS_H = INSERT_LENGTH + 1.0  # brief: boss height = insert length + 1
 # Boss outer diameter: insert hole + one WALL each side (derived): stand.boss_d().
 SCREW_CLEAR_D = 2.9  # ISO 273 "medium" clearance hole for M2.5
@@ -253,16 +284,14 @@ STAND_T = BOSS_H  # member thickness: the bracket holds INSERT_LENGTH + 1 deep i
 MASS_SAFETY = 1.3  # brief: safety factor on the payload masses
 GLASS_DENSITY = 2.5  # ASSUMED g/cm3, soda-lime glass; applied to the WHOLE stack
                      # (cover + sensor + LCM incl. backlight) -> errs heavy
-MATERIAL = "PETG"  # brief: print material (Tg ~80 C; PLA softens at ~55-60 C)
-PRINT_CTE = 68e-6  # ASSUMED 1/K, PETG (datasheets ~60-70e-6)
-PRINT_E = 1700.0  # ASSUMED MPa, printed PETG (datasheets ~2000 for moulded; printed lower)
-PRINT_NU = 0.38  # ASSUMED Poisson ratio
+MATERIAL = PROCESS_MATERIAL[MANUFACTURE]  # brief (fdm): PETG (Tg ~80 C; PLA softens at ~55-60 C)
+# The PRINT_* names are kept: they are the case material's constants (MATERIALS).
+PRINT_DENSITY, PRINT_E, PRINT_CTE, PRINT_NU = MATERIALS[MATERIAL]
 GLASS_CTE = 9e-6  # ASSUMED 1/K, soda-lime glass
 T_ASSEMBLY = 23.0  # ASSUMED deg C, assembly temperature
 T_MIN, T_MAX = -10.0, 50.0  # ASSUMED deg C, storage / use range
 # Load on the board (e.g. plugging in a cable), for the back plate deflection check.
 BOARD_PRESS_N = 20.0  # ASSUMED N, applied through the board's 4 standoffs
-PRINT_DENSITY = 1.27  # ASSUMED g/cm3, PETG, solid (real prints with infill are lighter)
 MASS_DISPLAY = ((COVER_W * COVER_H * COVER_T + SENSOR_W * SENSOR_H * SENSOR_T
                  + LCM_W * LCM_H * LCM_T) / 1000 * GLASS_DENSITY
                 * MASS_SAFETY)  # ASSUMED: drawing volumes x GLASS_DENSITY x MASS_SAFETY

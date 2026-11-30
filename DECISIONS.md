@@ -587,3 +587,24 @@ of each section. Numbers come from `export.py` output unless noted.
     Boards with `route_via_adapter` (the Pi: 31P → 22P adapter and breakout
     not chosen) report route hits as WARNINGs. All four boards run: the
     3M, 1M and driver board pass; the Pi 5 warns.
+82. **Manufacturing process switch** — original: FDM only (PETG, split
+    parts, print-only features); STEP was "for CNC or moulding" without
+    changes → problem: the owner wants the case machined or moulded too, and
+    a printed design isn't machinable or mouldable as is → decision:
+    `MANUFACTURE` "fdm" | "cnc" | "molded" (env `SBC_MANUFACTURE` per run).
+    - **Material table** `MATERIALS`, defaults per process (ASSUMED):
+      PETG / 6061-T6 / PC/ABS. The `PRINT_*` constants now come from the
+      selected material, so mass, deflection and the thermal glass gap
+      follow it.
+    - **fdm only**: elephant-foot chamfers, teardrops, the frame lap joint +
+      dowels, split STLs, test prints, the print pack.
+    - **cnc**: tapped M2.5 holes (tap drill 2.05) instead of inserts.
+    - **cnc and molded**: one-piece STEP in `out/<process>/`.
+    - **DFM checks** (`src/dfm.py`, reported, not failed):
+      - cnc: sharp inside corners along Z, and inside rounds below
+        `CNC_TOOL_R`;
+      - molded: rib and boss wall ratios; draft is not modelled (TODO).
+
+    The geometry fixes they call for (corner radii, draft) come next →
+    reason: one model, three processes, honest about what each still
+    needs.

@@ -67,6 +67,9 @@ def stl_info(path):
 
 
 def main():
+    if not P.FDM:
+        sys.exit(f"print pack is for MANUFACTURE = fdm (now {P.MANUFACTURE}): machined / moulded parts are the "
+                 f"STEP files in out/{P.MANUFACTURE}/")
     missing = [s for _, s, *_ in PARTS if not (OUT / f"{s}.stl").exists()]
     if missing:
         sys.exit("missing STL (run export.py first): " + ", ".join(missing))

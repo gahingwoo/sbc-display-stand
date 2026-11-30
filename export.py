@@ -35,6 +35,8 @@ import board_tray as BT  # noqa: E402
 import case_feet as CF  # noqa: E402
 
 OUT = Path(__file__).parent / "out"
+if not P.FDM:  # keep the printed set in out/, the other processes beside it
+    OUT = OUT / P.MANUFACTURE
 
 
 def stl_triangles(path):
@@ -81,7 +83,10 @@ def write_step(part, name):
 
 
 def write_stl(part, name):
-    """STL for FDM: must fit the bed and have no overhangs."""
+    """STL for FDM: must fit the bed and have no overhangs. Other processes
+    (MANUFACTURE cnc / molded) get STEP only: nothing is written."""
+    if not P.FDM:
+        return
     if not part.is_valid:
         raise RuntimeError(f"{name}: shape is not valid")
     ok, _ = S.fits_bed(part)
@@ -201,8 +206,11 @@ def export_display_case():
     write_step(C["frame"], "frame")
     write_step(C["back_plate"], "back_plate")
     write_step(C["assembly"], "display_case_assembly")
-    for part in C["split"]:
-        write_stl(part, part.label)
+    if P.FDM:  # split to the bed, printed
+        for part in C["split"]:
+            write_stl(part, part.label)
+    else:
+        print(f"  MANUFACTURE = {P.MANUFACTURE}: frame and back plate are one piece each (STEP above), no STL")
     if C["tray"] is not None:
         export_tray(C)
     return C
@@ -297,15 +305,19 @@ def export_stand(C):
 
 def main():
     strict = "--strict" in sys.argv
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
     blocked = []
 
+    print(f"Manufacture: {P.MANUFACTURE} ({P.MATERIAL}: {P.PRINT_DENSITY:g} g/cm3, E {P.PRINT_E:g} MPa, "
+          f"CTE {P.PRINT_CTE * 1e6:g}e-6/K)")
     print("Enabled boards:", ", ".join(b.name for b in B.ENABLED_BOARDS), f"(selected: {B.selected().name})")
-    export_test_plate()
+    if P.FDM:
+        export_test_plate()
     C = export_display_case()
     L = C["layout"]
-    export_corner_tests()
-    export_strip_tests()
+    if P.FDM:  # print fit tests
+        export_corner_tests()
+        export_strip_tests()
 
     # Board connectors: checked after the files are written so the parts can
     # be inspected, but a failure makes the whole run fail (exit 1).
@@ -408,6 +420,12 @@ def main():
         for line in feet_problems:
             print("  FAILED ", line)
         problems = problems + feet_problems
+
+    if not P.FDM:
+        import dfm
+        print(f"\n[DFM: {P.MANUFACTURE}, {P.MATERIAL}]")
+        for lvl, line in dfm.report(C, R):
+            print(f"  {lvl:<7}", line)
 
     print("\nDone." + (f" Blocked: {', '.join(blocked)}" if blocked else ""))
     if problems:
