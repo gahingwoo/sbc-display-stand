@@ -10,6 +10,7 @@ Outputs:
   back_plate_test (STEP + STL): small plate to test-print bosses and inserts
   corner_test_c015/c025/c035 (STEP + STL): 30 x 30 frame corner per clearance
   strip_test_c015/c025/c035 (STEP + STL): thin strip across the glass short edge
+  poe_mount (STEP + STL, print orientation): optional PoE splitter cradle
 
 Each file is checked: valid solid, STEP re-imports with the same volume,
 STL has triangles; every STL part fits the bed and has no overhangs.
@@ -28,6 +29,7 @@ import params as P  # noqa: E402
 import stand as S  # noqa: E402
 import top_clip as TC  # noqa: E402
 import sensor_pod as SP  # noqa: E402
+import poe_mount as PM  # noqa: E402
 
 OUT = Path(__file__).parent / "out"
 
@@ -345,6 +347,66 @@ def export_sensor_pod(C, T):
     return problems
 
 
+def export_poe_mount(C):
+    """Optional PoE splitter cradle. Built and checked with POE_MOUNT_ENABLED
+    switched on for this section only (back plate holes, tip check with the
+    splitter mass, table, stand, cable route); the default parts written
+    above are built with the switch as set in params.py."""
+    print(f"\n[PoE splitter mount (optional, POE_MOUNT_ENABLED = {P.POE_MOUNT_ENABLED})]")
+    saved = P.POE_MOUNT_ENABLED
+    problems = []
+    try:
+        P.POE_MOUNT_ENABLED = True
+        C2 = S.build_display_case()
+        L = C2["layout"]
+        S.board_connector_report(L)  # FFC bands for the route check
+        M = PM.mount_layout(L)
+        sw, sl, sh = P.POE_SPLITTER
+        x0, y0, x1, y1 = M["footprint"]
+        print(f"  splitter {sw:g} x {sl:g} x {sh:g} (ASSUMED, 802.3af PoE -> USB-C dongle class), RJ45 down; "
+              f"cradle {x1 - x0:.1f} x {y1 - y0:.1f} at ({x0:.2f}, {y0:.2f}), floor {M['floor']:.1f}, "
+              f"2 cable ties ({P.POE_TIE[0]:g} mm, ASSUMED), {len(M['screws'])} x M2.5x{P.POE_SCREW_L} from inside "
+              "into inserts at " + ", ".join(f"({x:.1f}, {y:.1f})" for x, y in M["screws"]))
+        for line in M["plan_checks"]:
+            print("  ", line)
+        R2 = S.build_stand(C2)  # tip-over and lateral check with the splitter + cradle masses
+        r = R2["report"]
+        for name, m, com, margin, ahead, behind in r["cases"]:
+            print(f"  tip, {name}: {m:.0f} g, CoM ({com[0]:.1f}, {com[1]:.1f}, {com[2]:.1f}), {margin:.1f} mm inside "
+                  "the support area")
+        print("  side-to-side: " + ", ".join(f"{n} {v:.1f} mm" for n, v in r["lateral"])
+              + f" (min {P.LATERAL_MARGIN:g}, asserted)")
+        wp, wo = PM.world_checks(M, R2, C2)
+        for line in wo:
+            print("  OK     ", line)
+        for line in wp:
+            print("  FAILED ", line)
+        print(f"  (a straight USB-C plug instead of the short exit would put the RJ45 plug space at "
+              f"{M['table_straight_plug']:.2f} mm: below the table, so it is not supported)")
+        rp, rw, ro = PM.usbc_routes(L, M)
+        print(f"  USB-C cable (d {P.POE_USBC_CABLE_D:g}, {P.POE_USBC_CABLE_LEN:g} mm, ASSUMED):")
+        for line in ro:
+            print("  OK     ", line)
+        for line in rp:
+            print("  FAILED ", line)
+        for line in rw:
+            print("  WARNING", line)
+        print("  WARNING driver board: the splitter takes J_USBC (power only), so video comes in over mini HDMI")
+        print("  WARNING with the splitter on the back the case no longer hangs flat on the keyholes")
+        problems = wp + rp
+        if not saved:
+            dv = C["back_plate"].volume - C2["back_plate"].volume
+            print(f"  back plate gets the {len(M['screws'])} M2.5 holes only when enabled ({dv:.1f} mm^3); "
+                  "the default parts above are built without them")
+        part = PM.build_mount(M)
+        pp = PM.mount_to_print(part)
+        write_step(pp, part.label)
+        write_stl(pp, part.label)
+    finally:
+        P.POE_MOUNT_ENABLED = saved
+    return problems
+
+
 def main():
     strict = "--strict" in sys.argv
     OUT.mkdir(exist_ok=True)
@@ -371,6 +433,7 @@ def main():
     R = export_stand(C)
     T = export_top_clip(C)
     problems = problems + export_sensor_pod(C, T)
+    problems = problems + export_poe_mount(C)
 
     print("\n[back plate deflection: board pressed with BOARD_PRESS_N]")
     d = S.plate_deflection(L)
