@@ -46,15 +46,32 @@ def test_plate_size(boards=None):
     return w, h
 
 
-def _cut_holes(part, holes_xy, d, t):
-    for x, y in holes_xy:
-        # Cylinder is centred on its origin; make it taller than the plate.
-        part -= Pos(x, y, t / 2) * Cylinder(d / 2, t * 3)
-    return part
+def boss_d(hole_d):
+    """Boss outer diameter: insert hole plus one WALL on each side."""
+    return hole_d + 2 * P.WALL
+
+
+def add_board_mounts(plate, holes, t):
+    """Add board mounting features to `plate` (top face at z = t).
+
+    holes: [(board, x, y)], shared holes already removed.
+    HOLE_MODE "insert": a boss BOSS_H tall on the plate's top face, with a blind
+      insert hole from the boss top down to the plate surface (BOSS_H deep).
+    HOLE_MODE "through": a clearance hole through the plate, no boss.
+    """
+    for b, x, y in holes:
+        d = board_hole_d(b)
+        if P.HOLE_MODE == "insert":
+            plate += Pos(x, y, t) * Cylinder(boss_d(d) / 2, P.BOSS_H, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            plate -= Pos(x, y, t) * Cylinder(d / 2, P.BOSS_H + 1, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        else:
+            # Cylinder is centred on its origin; make it taller than the plate.
+            plate -= Pos(x, y, t / 2) * Cylinder(d / 2, t * 3)
+    return plate
 
 
 def build_test_plate(boards=None):
-    """Plate with the hole pattern of every enabled board.
+    """Plate with the mounts of every enabled board.
 
     Returns (part, notes). `notes` lists things the plate does not cover yet.
     """
@@ -64,18 +81,13 @@ def build_test_plate(boards=None):
     w, h = test_plate_size(boards)
     t = P.PLATE_T
     plate = Box(w, h, t, align=_A)
-    for b, x, y in B.unique_holes(boards, w, h):
-        plate = _cut_holes(plate, [(x, y)], board_hole_d(b), t)
+    plate = add_board_mounts(plate, B.unique_holes(boards, w, h), t)
 
     notes = []
-    if P.HOLE_MODE == "insert":
-        notes.append(
-            f"HOLE_MODE='insert': insert holes go straight through the "
-            f"{t} mm plate. Heat-set inserts need bosses/standoffs at least INSERT_L "
-            "tall; not modelled until STANDOFF_H and INSERT_L are set."
-        )
+    if P.STANDOFF_H is not None and P.HOLE_MODE == "insert" and P.BOSS_H < P.STANDOFF_H:
+        notes.append(f"BOSS_H {P.BOSS_H} < STANDOFF_H {P.STANDOFF_H}: board underside may hit the plate.")
     if P.STANDOFF_H is None:
-        notes.append("No standoffs: STANDOFF_H is None.")
+        notes.append("STANDOFF_H (clearance needed under the boards) unknown; boards sit on the bosses.")
     plate.label = "back_plate_test"
     return plate, notes
 
@@ -92,7 +104,6 @@ def build_stand():
         FPC_EXIT_W=P.FPC_EXIT_W,
         FPC_MIN_BEND_R=P.FPC_MIN_BEND_R,
         STANDOFF_H=P.STANDOFF_H,
-        INSERT_L=P.INSERT_L,
         FOOT_DEPTH=P.FOOT_DEPTH,
         FOOT_W=P.FOOT_W,
         VENT_SLOT_W=P.VENT_SLOT_W,

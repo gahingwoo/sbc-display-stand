@@ -47,7 +47,11 @@ RASPBERRY_PI = Board(
 )
 
 # LCSC TaishanPi 3M (立创·泰山派3M, RK3576).
-# Source: LCEDA Pro project "ProPrj_立创·泰山派3M-RK3576开发板_v1.4.epro2", PCB doc:
+# Source: vendor PCB design file, LCEDA Pro project
+# "ProPrj_立创·泰山派3M-RK3576开发板_v1.4.epro2" (LCKFB TaishanPi 3 docs pack, also
+# at oshwhub.com/li-chuang-kai-fa-ban/project_gzzvrwqn). NOT caliper-measured.
+# Re-derive with: python3 tools/lceda_board.py <that .epro2>
+# PCB doc:
 #   board outline (layer 11): rectangle 3346.4567 x 2244.0945 mil = 85.0 x 57.0 mm,
 #                             corner radius 118.1102 mil = 3.0 mm
 #   M1..M4 footprint "m3 125x300" (tags 螺丝孔, M3): via drill 125.9842 mil = 3.2 mm,

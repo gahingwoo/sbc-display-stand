@@ -53,7 +53,10 @@ MAX_OVERHANG_DEG = 45.0  # brief: no overhang steeper than 45 deg in print orien
 # ---------------------------------------------------------------------------
 HOLE_MODE = "insert"  # "insert" (M2.5 heat-set) or "through" (plain clearance hole)
 INSERT_HOLE_D = 3.6  # brief: M2.5 heat-set insert hole
-INSERT_L = None  # TODO: measure from drawing  (length of the insert you buy; sets boss height)
+INSERT_LENGTH = 4.0  # brief: M2.5 heat-set insert length
+BOSS_H = INSERT_LENGTH + 1.0  # brief: boss height above the plate = insert length + 1
+# Boss outer diameter: insert hole + one WALL each side (derived, not chosen).
+# Computed per hole size in stand.boss_d().
 M25_CLEAR_D = 2.9  # ISO 273 "medium" clearance hole for M2.5
 # For boards mounted with M3 screws. Not used by default: TaishanPi 3M has
 # 3.2 mm (M3) PCB holes but is mounted with M2.5 (see boards.py).
