@@ -56,8 +56,12 @@ with an error that names the missing parameters.
 ## Board mounting
 
 - Enable boards in `boards.ENABLED_BOARDS`.
-- Position a board with `params.BOARD_PLACEMENT`. Any board you don't
-  position there is centred on the plate.
+- Position a board with `params.BOARD_PLACEMENT`. Boards you don't place
+  follow `BOARD_ALIGN`. The default, `"lower_left"`, gives every board the
+  same lower-left corner, so the Raspberry Pi and TaishanPi 3M share one set
+  of 4 holes. `"center"` centres each board on its own.
+- Holes from different boards that coincide and take the same screw size are
+  reported as `SHARED` and cut once.
 - Holes from different boards that sit closer than `MIN_HOLE_SPACING` (6 mm)
   are reported. Holes are never moved.
 - `HOLE_MODE = "insert"` gives 3.6 mm holes for M2.5 heat-set inserts.

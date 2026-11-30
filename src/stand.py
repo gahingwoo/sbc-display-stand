@@ -64,9 +64,8 @@ def build_test_plate(boards=None):
     w, h = test_plate_size(boards)
     t = P.PLATE_T
     plate = Box(w, h, t, align=_A)
-    for b in boards:
-        holes = B.placed_holes([b], w, h)
-        plate = _cut_holes(plate, [(x, y) for _, x, y in holes], board_hole_d(b), t)
+    for b, x, y in B.unique_holes(boards, w, h):
+        plate = _cut_holes(plate, [(x, y)], board_hole_d(b), t)
 
     notes = []
     if P.HOLE_MODE == "insert":

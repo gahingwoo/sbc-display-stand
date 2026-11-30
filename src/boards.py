@@ -82,7 +82,7 @@ ESP32_P4 = Board(
 ALL_BOARDS = {b.name: b for b in (RASPBERRY_PI, TAISHANPI_3M, ESP32_P4)}
 
 # Boards whose hole patterns go on the back plate.
-ENABLED_BOARDS = [RASPBERRY_PI]
+ENABLED_BOARDS = [RASPBERRY_PI, TAISHANPI_3M]
 
 
 def placement(board, plate_w, plate_h):
@@ -93,31 +93,68 @@ def placement(board, plate_w, plate_h):
     return ((plate_w - w) / 2, (plate_h - h) / 2)
 
 
+def group_placement(board, boards, plate_w, plate_h):
+    """Lower-left corner of `board` when placed together with `boards`.
+
+    BOARD_ALIGN = "lower_left": all boards not in BOARD_PLACEMENT share one
+    lower-left corner; the group's bounding box (largest w x largest h) is
+    centred on the plate. Boards with the same hole pattern then share holes.
+    BOARD_ALIGN = "center": each board is centred on its own.
+    """
+    if board.name in P.BOARD_PLACEMENT or P.BOARD_ALIGN == "center":
+        return placement(board, plate_w, plate_h)
+    if P.BOARD_ALIGN != "lower_left":
+        raise ValueError(f"params.BOARD_ALIGN must be 'lower_left' or 'center', got {P.BOARD_ALIGN!r}")
+    free = [b for b in boards if b.name not in P.BOARD_PLACEMENT]
+    gw = max(b.outline[0] for b in free)
+    gh = max(b.outline[1] for b in free)
+    return ((plate_w - gw) / 2, (plate_h - gh) / 2)
+
+
 def placed_holes(boards, plate_w, plate_h):
-    """[(board name, x, y)] for every hole, in plate coordinates."""
-    out = []
+    """[(board, x, y)] for every hole, in plate coordinates."""
     for b in boards:
         b.check()
-        ox, oy = placement(b, plate_w, plate_h)
-        out += [(b.name, ox + x, oy + y) for x, y in b.holes]
+    out = []
+    for b in boards:
+        ox, oy = group_placement(b, boards, plate_w, plate_h)
+        out += [(b, ox + x, oy + y) for x, y in b.holes]
     return out
 
 
-def clash_report(boards, plate_w, plate_h, min_spacing=P.MIN_HOLE_SPACING):
-    """Pairs of holes from different boards closer than `min_spacing`.
+SHARED_TOL = 0.01  # holes closer than this with the same screw size are one shared hole
 
-    Holes are never moved; this only reports.
+
+def clash_report(boards, plate_w, plate_h, min_spacing=P.MIN_HOLE_SPACING):
+    """Check holes from different boards. Holes are never moved.
+
+    Returns (problems, shared):
+      shared   - holes that coincide (< SHARED_TOL) with the same screw size;
+                 cut once and used by both boards.
+      problems - any other pair closer than `min_spacing`.
     """
     holes = placed_holes(boards, plate_w, plate_h)
-    problems = []
-    for (na, xa, ya), (nb, xb, yb) in combinations(holes, 2):
-        if na == nb:
+    problems, shared = [], []
+    for (ba, xa, ya), (bb, xb, yb) in combinations(holes, 2):
+        if ba.name == bb.name:
             continue
         d = hypot(xa - xb, ya - yb)
-        if d < min_spacing:
-            kind = "CLASH" if d < 1e-6 else "TOO CLOSE"
-            problems.append(
-                f"{kind}: {na} ({xa:.2f}, {ya:.2f}) vs {nb} ({xb:.2f}, {yb:.2f}) "
-                f"-> {d:.2f} mm < {min_spacing} mm"
-            )
-    return problems
+        pair = f"{ba.name} ({xa:.2f}, {ya:.2f}) vs {bb.name} ({xb:.2f}, {yb:.2f})"
+        if d < SHARED_TOL and ba.hole_size == bb.hole_size:
+            shared.append(f"SHARED: {pair}, {ba.hole_size}")
+        elif d < min_spacing:
+            kind = "CLASH" if d < SHARED_TOL else "TOO CLOSE"
+            problems.append(f"{kind}: {pair} -> {d:.2f} mm < {min_spacing} mm")
+    return problems, shared
+
+
+def unique_holes(boards, plate_w, plate_h):
+    """[(board, x, y)] with shared holes listed once."""
+    out = []
+    for b, x, y in placed_holes(boards, plate_w, plate_h):
+        if not any(
+            hypot(x - ox, y - oy) < SHARED_TOL and b.hole_size == ob.hole_size
+            for ob, ox, oy in out
+        ):
+            out.append((b, x, y))
+    return out

@@ -63,8 +63,12 @@ MIN_HOLE_SPACING = 6.0  # brief: report holes from different boards closer than 
 
 # Board placement on the back plate: {board name: (x, y)} offset of the
 # board's lower-left corner from the plate's lower-left corner.
-# A board not listed here is centred on the plate.
 BOARD_PLACEMENT = {}
+# Boards not in BOARD_PLACEMENT:
+#   "lower_left" - all share one lower-left corner (group centred on the plate),
+#                  so Pi and TaishanPi 3M (same 58 x 49 pattern) share holes
+#   "center"     - each board centred on its own
+BOARD_ALIGN = "lower_left"
 
 # Standoff height under the boards (clearance for underside parts + FPC).
 STANDOFF_H = None  # TODO: measure from drawing

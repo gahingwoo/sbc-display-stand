@@ -71,10 +71,12 @@ def main():
     print("\n[back_plate_test]")
     plate, notes = S.build_test_plate()
     w, h = S.test_plate_size()
-    clashes = B.clash_report(B.ENABLED_BOARDS, w, h)
+    clashes, shared = B.clash_report(B.ENABLED_BOARDS, w, h)
+    print(f"  board align: {P.BOARD_ALIGN}, "
+          f"{len(B.unique_holes(B.ENABLED_BOARDS, w, h))} holes cut")
     print(f"  hole check (min {P.MIN_HOLE_SPACING} mm between boards): "
           + ("OK" if not clashes else f"{len(clashes)} problem(s)"))
-    for c in clashes:
+    for c in clashes + shared:
         print("   ", c)
     for n in notes:
         print("  note:", n)
