@@ -287,6 +287,18 @@ DOWEL_HOLE_D = 2.1  # ASSUMED: printed hole for the pin (tune on a test print)
 TOUCH_ADAPTER_SIZE = None  # TODO: measure from drawing  (the adapter board you buy; keep-out only)
 
 # ---------------------------------------------------------------------------
+# Cable plugs on a board (checked for the driver board): overmold envelope
+# (width, thickness, length out of the receptacle), plus a straight space
+# before the cable may bend.
+# ---------------------------------------------------------------------------
+PLUG_BEND_SPACE = 10.0  # brief: free length after the plug for the cable bend
+PLUGS = {
+    "usb_c": (12.4, 6.5, 22.0),  # ASSUMED: typical USB-C cable plug overmold
+    "mini_hdmi": (13.0, 6.8, 25.0),  # ASSUMED: typical mini HDMI (type C) plug overmold
+}
+PCB_T = 1.6  # ASSUMED: board thickness (for plug heights on the board's top side)
+
+# ---------------------------------------------------------------------------
 # Optional HDMI/USB-C -> DSI driver board
 # ---------------------------------------------------------------------------
 DRIVER_BOARD_OUTLINE = None  # (w, h) or None = no driver board mount

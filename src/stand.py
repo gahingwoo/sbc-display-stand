@@ -573,7 +573,7 @@ def standoff_h_min(L, boards=None):
     rows = []
     for b in boards:
         for con in (b.connectors or ()):
-            if con.side == "bottom" and con.height is not None:
+            if con.kind in ("dsi", "touch") and con.side == "bottom" and con.height is not None:
                 rows.append((b.name, con.name, collar + P.FPC_MIN_BEND_R + con.height))
     return (max(r[2] for r in rows) if rows else None), rows
 
@@ -678,6 +678,8 @@ def board_connector_report(L, boards=None):
                     if d < mr - 1e-9:
                         problems.append(f"{b.name} {con.name}: standoff at ({x:.2f}, {y:.2f}) overlaps the "
                                         f"bottom-side connector by {mr - d:.2f} mm")
+            if con.kind not in ("dsi", "touch"):
+                continue  # cable plugs: checked by plug_report()
             slot_key = "lcm" if con.kind == "dsi" else "touch"
             s = L["slots"][slot_key]
             slot_key = slot_key + " slot"
@@ -721,6 +723,99 @@ def board_connector_report(L, boards=None):
             else:
                 ok.append(what + ", clear")
             L.setdefault("ffc_paths", []).append((b.name, con.name, [p0, pa, pc], hw, not hits))
+    return problems, warnings, ok
+
+
+def plug_envelope(L, board, con, boards=None):
+    """Box (display coords) a cable plug occupies: the overmold (PLUGS) from
+    the receptacle at the board edge outwards in the entry direction, plus
+    PLUG_BEND_SPACE, centred on the receptacle housing height."""
+    boards = boards if boards is not None else B.ENABLED_BOARDS
+    w, t, length = P.PLUGS[con.kind]
+    ox, oy = B.group_placement(board, boards, P.COVER_W, P.COVER_H, L["board_origin"])
+    x0, y0, x1, y1 = con.rect
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    bw, bh = board.outline
+    run = length + P.PLUG_BEND_SPACE
+    dx, dy = _ENTRY[con.entry]
+    if dy:  # along board y
+        ey = bh if dy > 0 else 0.0
+        bx = (cx - w / 2, cx + w / 2)
+        by = (ey, ey + run) if dy > 0 else (ey - run, ey)
+    else:
+        ex = bw if dx > 0 else 0.0
+        by = (cy - w / 2, cy + w / 2)
+        bx = (ex, ex + run) if dx > 0 else (ex - run, ex)
+    fx = sorted((to_back(ox + bx[0]), to_back(ox + bx[1])))
+    fy = (oy + by[0], oy + by[1])
+    zb = -(P.PLATE_T + P.STANDOFF_H)  # board bottom (side facing the plate)
+    zc = zb + con.height / 2 if con.side == "bottom" else zb - P.PCB_T - con.height / 2
+    return (fx[0], fy[0], zc - t / 2, fx[1], fy[1], zc + t / 2)
+
+
+def plug_report(L, case_parts_display, stand_world=None, world=None, boards=None):
+    """Cable plugs (USB-C, mini HDMI): each plug envelope, grown by
+    TABLE_CLEARANCE, must not be blocked by the stand, the VESA seat or a rib,
+    in two postures (the case near the receptacle is excluded by design):
+      - flat: lying on its back, stand removed; obstacles = the VESA seat
+        (the stand's footprint on the plate, STAND_T deep), ribs, case parts.
+        Also reports (warning only) if a plug reaches below the board's top
+        side, i.e. would touch the table without feet.
+      - standing on the stand: obstacles = stand, case parts, table.
+    world: callable(display Part) -> world Part (same transform as the stand)."""
+    boards = boards if boards is not None else B.ENABLED_BOARDS
+    problems, warnings, ok = [], [], []
+    seat = None
+    if L["stand_rect"]:
+        a, b_, c, d = L["stand_rect"]
+        seat = _box(a, b_, c, d, -P.PLATE_T - P.STAND_T, -P.PLATE_T)
+    ribs = [_box(a, b_, c, d, -P.PLATE_T - P.RIB_H, -P.PLATE_T) for a, b_, c, d in L["ribs"]]
+    for b in boards:
+        for con in (b.connectors or ()):
+            if con.kind not in P.PLUGS:
+                continue
+            e = plug_envelope(L, b, con, boards)
+            box = _box(e[0], e[1], e[3], e[4], e[2], e[5])
+            m = P.TABLE_CLEARANCE  # keep-off margin around the plug
+            keep = _box(e[0] - m, e[1] - m, e[3] + m, e[4] + m, e[2] - m, e[5] + m)
+            tag = f"{b.name} {con.name} ({con.kind}, plug +{P.PLUG_BEND_SPACE:g} mm bend, entry {con.entry})"
+            hits = []
+            for name, obs in [("VESA seat", seat)] + [("rib", r) for r in ribs] + \
+                    [(p.label, p) for p in case_parts_display]:
+                if obs is not None and (keep & obs).volume > 1e-3:
+                    hits.append(name)
+            # FFC paths on the same board (plan view, FFC_STANDOFF_CLEARANCE).
+            # The FFCs run between the back plate and the board, so they only
+            # meet plugs on the board's bottom side.
+            for bn, cn, pts, hw, _ in L.get("ffc_paths", []):
+                if bn != b.name or con.side != "bottom":
+                    continue
+                rect = (e[0], e[1], e[3], e[4])
+                for (p0x, p0y), (p1x, p1y) in zip(pts, pts[1:]):
+                    n = max(2, int(math.hypot(p1x - p0x, p1y - p0y) / 0.25))
+                    if any(_rect_dist(p0x + (p1x - p0x) * i / n, p0y + (p1y - p0y) * i / n, rect)
+                           < hw + P.FFC_STANDOFF_CLEARANCE for i in range(n + 1)):
+                        hits.append(f"{cn} FFC")
+                        break
+            if hits:
+                problems.append(f"{tag}, flat: blocked by {', '.join(hits)}")
+            else:
+                ok.append(f"{tag}, flat: clear")
+            board_top = -(P.PLATE_T + P.STANDOFF_H + P.PCB_T)
+            if e[2] < board_top - 1e-9:
+                warnings.append(f"{tag}, flat: plug reaches {board_top - e[2]:.2f} mm below the board's top side "
+                                "(touches the table unless the case has feet)")
+            if stand_world is not None and world is not None:
+                wb, wk = world(box), world(keep)
+                hits = []
+                if (wk & stand_world).volume > 1e-3:
+                    hits.append("stand")
+                if wb.bounding_box().min.Z < P.TABLE_CLEARANCE:
+                    hits.append("table")
+                if hits:
+                    problems.append(f"{tag}, standing: blocked by {', '.join(hits)}")
+                else:
+                    ok.append(f"{tag}, standing: clear")
     return problems, warnings, ok
 
 
@@ -1191,7 +1286,7 @@ def build_stand(C=None):
 
     assembly = Compound(label="full_assembly", children=case_parts + glass + [stand])
     return {"stand": stand, "stand_print": stand_to_print(stand), "assembly": assembly,
-            "report": report, "case": C}
+            "report": report, "case": C, "to_world": lambda part: lift * (tilt * part)}
 
 
 def stand_to_print(stand):

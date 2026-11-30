@@ -273,7 +273,17 @@ def main():
     for line in warnings:
         print("  WARNING", line)
 
-    export_stand(C)
+    R = export_stand(C)
+
+    print("\n[cable plugs (USB-C, mini HDMI): flat and standing]")
+    plug_problems, plug_warnings, plug_ok = S.plug_report(L, [C["frame"], C["back_asm"]], R["stand"], R["to_world"])
+    for line in plug_ok:
+        print("  OK     ", line)
+    for line in plug_problems:
+        print("  FAILED ", line)
+    for line in plug_warnings:
+        print("  WARNING", line)
+    problems = problems + plug_problems
 
     print("\nDone." + (f" Blocked: {', '.join(blocked)}" if blocked else ""))
     if problems:

@@ -226,6 +226,17 @@ checked:
 | Raspberry Pi 3B+/4B/5 | 85 × 56 | 58 × 49, 3.5 from edge, Ø2.75 | M2.5 | official mechanical drawing |
 | TaishanPi 3M (RK3576) | 85 × 57, R3 | 58 × 49, 3.5 from left/bottom edge | M2.5 (PCB drill 3.2 mm) | LCEDA Pro PCB v1.4 |
 | ESP32-P4 | TODO | TODO | | |
+| driver_board | 85 × 56 | 58 × 49 | M2.5 | **ASSUMED**: not designed yet; constraint proposal |
+
+The same case takes a development board **or** a portable display driver
+board (HDMI / USB-C in → MIPI DSI + touch out). `driver_board` in
+`boards.py` is a proposal: its connector positions are ASSUMED and are
+checked like every other board (FFC paths, keep-outs). On top of that, the
+USB-C and mini HDMI plugs, each plus 10 mm of straight cable, must not be
+blocked by the stand, the VESA seat or a rib, both lying flat and standing
+on the stand (`plug_report()`). `tools/driver_constraints.py` sweeps every
+receptacle position and writes the resulting design rules to
+[docs/driver-board-constraints.md](docs/driver-board-constraints.md).
 
 ## 待验证 / To verify
 
