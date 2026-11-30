@@ -17,8 +17,12 @@ What it does
      (labels, materials, explode vectors, sources).
 
 Board models
-  raspberry_pi  REAL: Raspberry Pi Ltd's own STEP file (MIT licence, see
+  raspberry_pi_5
+                REAL: Raspberry Pi Ltd's own STEP file (MIT licence, see
                 PI5_STEP below). Kept OUTSIDE the repo; never commit it.
+  raspberry_pi_4
+                PLACEHOLDER (outline + holes): Raspberry Pi publishes no STEP
+                for the Pi 4 (see PI4_STEP below).
   taishanpi_3m, taishanpi_1m
                 SIMPLIFIED: the LCEDA Pro projects (.epru) hold no 3D bodies
                 (only uuids into the online library), so: board outline and
@@ -27,6 +31,11 @@ Board models
                 Heights: boards.py connector heights, the 3D model's size in
                 the device attributes, "H1.1" in the package name, else an
                 ASSUMED height per package class (counted in the manifest).
+                Placement rule (place_rule): footprint coords relative to the
+                footprint's CANVAS origin; top parts rotated by `angle`, bottom
+                parts mirrored in y first. It is tested on the copper (every
+                pad against the track ends / vias of its net) and drawn to
+                out/viewer/screenshots/overlay_<board>.png.
   driver_board  PLACEHOLDER: not designed yet; boards.DRIVER_BOARD outline +
                 connector envelopes.
   A board whose reference file is missing falls back to a placeholder.
@@ -36,8 +45,11 @@ gltfpack (on PATH, or through `npx -y gltfpack@GLTFPACK_VERSION`).
 """
 
 import argparse
+import base64
 import collections
+import dataclasses
 import hashlib
+import io
 import importlib
 import json
 import math
@@ -71,6 +83,14 @@ REF = Path.home() / "sbc-display-stand-ref"  # reference data, outside the repo
 # Official Raspberry Pi 5 STEP ("STEP file" on the Pi 5 product information
 # page, pip.raspberrypi.com). Downloaded 2026-11-30; MIT licence (LICENSE.txt
 # in the zip, Copyright (c) 2026 Raspberry Pi Ltd). NOT in the repo.
+# Raspberry Pi 4 Model B: Raspberry Pi publishes NO STEP file for it. Checked
+# 2026-11-30: the product information page pip.raspberrypi.com/categories/545-raspberry-pi-4-model-b
+# lists only the mechanical drawing (PDF, DXF), datasheet, product brief, reduced schematics and
+# BCM2711 peripherals; datasheets.raspberrypi.com/rpi4/ has no STEP under the names the Pi 5 uses.
+# Third-party STEP models exist (GrabCAD etc.) but are not official and were not downloaded.
+# If one appears: put it in ~/sbc-display-stand-ref/rpi4/ and fill this in like PI5_STEP.
+PI4_STEP = None
+
 PI5_STEP = {
     "url": "https://datasheets.raspberrypi.com/rpi5/RaspberryPi5-step.zip",
     "redirects_to": "https://pip.raspberrypi.com/documents/RP-010083-CA-RaspberryPi5-step.zip",
@@ -88,6 +108,7 @@ LCEDA = {  # vendor PCB projects (see src/boards.py for their provenance)
 
 GLTFPACK_VERSION = "1.3.0"
 THREE_VERSION = "0.180.0"
+PF_VERSION = "6.1.0"  # @patternfly/patternfly (CSS only)
 LIN_DEFL, ANG_DEFL = 0.05, 0.3  # tessellation (mm, rad)
 PI_TRIS = 140_000  # triangle budget of the Pi 5 model after simplification
 FPC_T = 0.15  # ASSUMED: drawn thickness of the panel's FPC tails (visual only)
@@ -406,6 +427,28 @@ def _classify(des, title):
     return "chip"
 
 
+LAYER_NAME = {48: "component shape layer", 13: "document layer", 3: "top silkscreen", "pads": "pad extents"}
+PAD_TOL = 8.0  # mil: a pad "lands" on its net when a track end / via is this close to its centre
+ALT_RULES = {  # other conceivable rules, to show the check can tell them apart: (mirror, angle sign)
+    "angle sign flipped": ("same", -1), "mirror in x instead": ("mirror_x", 1),
+    "top mirrored / bottom not": ("swap", 1),
+}
+
+
+def place_rule(a, b, side, ang):
+    """Footprint point (a, b) -> offset from the component's x/y (same unit).
+    LCEDA Pro PCB, y up: top-layer parts are rotated by `angle`
+    (counter-clockwise, degrees); bottom-layer parts are mirrored in y
+    (b -> -b) first, then rotated the same way. `side` may also name one of
+    the alternative rules of ALT_RULES (used only by the check)."""
+    if side == "bottom":
+        b = -b
+    elif side == "mirror_x":
+        a = -a
+    th = math.radians(ang)
+    return a * math.cos(th) - b * math.sin(th), a * math.sin(th) + b * math.cos(th)
+
+
 def lceda_board(name, zh, prefix):
     """[(id, zh, cat, part)] in NATIVE board coords + a stats dict, or None
     when the project file is not there."""
@@ -416,7 +459,10 @@ def lceda_board(name, zh, prefix):
     recs = list(records(text))
     comps, attrs, dev, titles = {}, collections.defaultdict(dict), {}, {}
     shapes = collections.defaultdict(lambda: collections.defaultdict(list))
-    pads = collections.defaultdict(list)
+    pads = collections.defaultdict(dict)  # footprint -> {pad id: (x, y)}
+    pad_ext = collections.defaultdict(list)  # footprint -> corner points of its pads (fallback body)
+    padnet, netpts, strings, blobs = {}, collections.defaultdict(list), [], []
+    fp_origin = {}  # footprint -> its CANVAS origin: footprint coords are relative to THIS point
     outline = None
     for doc, m, p in recs:
         if not doc or not p:
@@ -429,15 +475,45 @@ def lceda_board(name, zh, prefix):
                 attrs[p["parentId"]][p.get("key")] = p.get("value")
             elif m["type"] == "POLY" and p.get("polyType") == "BOARD_OUTLINE":
                 outline = p["path"]
+            elif m["type"] == "PAD_NET":  # id = ["PAD_NET", component, pad number, footprint pad id]
+                _, cid_, _, pid_ = json.loads(m["id"])
+                padnet[(cid_, pid_)] = p.get("padNet")
+            elif m["type"] in ("LINE", "ARC") and p.get("netName"):
+                netpts[p["netName"]] += [(p["startX"], p["startY"]), (p["endX"], p["endY"])]
+            elif m["type"] == "VIA" and p.get("netName"):
+                netpts[p["netName"]].append((p["centerX"], p["centerY"]))
+            elif m["type"] == "STRING" and p.get("layerId") in (3, 4):
+                strings.append((p["x"], p["y"], p.get("text") or "", p["layerId"]))
+        elif dt == "BLOB" and m["type"] == "BLOB":
+            blobs.append(p.get("content") or "")
         elif dt == "DEVICE" and m["type"] == "META":
             dev[doc["uuid"]] = p.get("attributes") or {}
         elif dt == "FOOTPRINT":
             if m["type"] == "META":
                 titles[doc["uuid"]] = p.get("title")
+            elif m["type"] == "CANVAS":
+                fp_origin[doc["uuid"]] = (p.get("originX") or 0.0, p.get("originY") or 0.0)
             elif m["type"] == "POLY":
                 shapes[doc["uuid"]][p.get("layerId")] += _path_points(p.get("path") or [])
             elif m["type"] == "PAD":
-                pads[doc["uuid"]].append((p["centerX"], p["centerY"]))
+                pads[doc["uuid"]][m["id"]] = (p["centerX"], p["centerY"])
+                dp = p.get("defaultPad") or {}
+                pw_, ph_ = dp.get("width") or 0.0, dp.get("height") or 0.0
+                if round((p.get("padAngle") or 0) + (p.get("relativeAngle") or 0)) % 180 == 90:
+                    pw_, ph_ = ph_, pw_
+                pad_ext[doc["uuid"]] += [(p["centerX"] - pw_ / 2, p["centerY"] - ph_ / 2),
+                                         (p["centerX"] + pw_ / 2, p["centerY"] + ph_ / 2)]
+    # A footprint's primitives are stored in its canvas coordinates and its origin
+    # (CANVAS originX/originY) is NOT always (0, 0): LPDDR5-315ball has it at
+    # (-220.47, -275.59) mil, C0402/C0603 variants at (16.73, 0) / (27.56, 0), the 1M's
+    # RK3566 at (8.62, 55.87). COMPONENT x/y places that origin, so shift everything to it.
+    for fp_, (ox_, oy_) in fp_origin.items():
+        if ox_ or oy_:
+            pads[fp_] = {k: (x - ox_, y - oy_) for k, (x, y) in pads.get(fp_, {}).items()}
+            pad_ext[fp_] = [(x - ox_, y - oy_) for x, y in pad_ext.get(fp_, [])]
+            for lay in shapes.get(fp_, {}):
+                shapes[fp_][lay] = [(x - ox_, y - oy_) for x, y in shapes[fp_][lay]]
+    stats_origin = sum(1 for cid_ in comps if any(fp_origin.get(attrs[cid_].get("Footprint"), (0, 0))))
     # board frame: the outline's lower-left corner (EasyEDA Pro is y-up)
     pts = _path_points(outline)
     ox, oy = min(x for x, _ in pts), min(y for _, y in pts)
@@ -469,7 +545,7 @@ def lceda_board(name, zh, prefix):
     con_h = {c.name: (c.height, c.kind) for c in (board.connectors or ()) if c.height is not None}
 
     hole_des = set()
-    rows, stats = [], collections.Counter()
+    rows, stats, alt_ok = [], collections.Counter(), collections.Counter()
     for cid, c in comps.items():
         a = attrs[cid]
         des = str(a.get("Designator") or "")
@@ -482,22 +558,55 @@ def lceda_board(name, zh, prefix):
         if re.match(r"(TP|CS)\d", des) or "测试点" in title:
             continue
         sh = shapes.get(fp, {})
-        fpts = sh.get(48) or sh.get(13) or sh.get(3) or pads.get(fp)
+        # body: the footprint's component-shape layer, else its document / silk layer,
+        # else the extent of its pads (415 passives of the 3M have no shape layer at
+        # all). A source whose extent is a line (arc-only outlines) is passed over.
+        fpts = None
+        for key, src in ((48, sh.get(48)), (13, sh.get(13)), (3, sh.get(3)), ("pads", pad_ext.get(fp))):
+            if src and max(q[0] for q in src) - min(q[0] for q in src) > 2 \
+                    and max(q[1] for q in src) - min(q[1] for q in src) > 2:
+                fpts = src
+                stats[f"body from: {LAYER_NAME[key]}"] += 1
+                break
         if not fpts:
             stats["no footprint outline (skipped)"] += 1
             continue
         fx0, fx1 = min(q[0] for q in fpts), max(q[0] for q in fpts)
         fy0, fy1 = min(q[1] for q in fpts), max(q[1] for q in fpts)
         bw, bh = (fx1 - fx0) * MIL, (fy1 - fy0) * MIL
-        if bw < 0.05 or bh < 0.05:
-            continue
         side = "top" if c["layerId"] == 1 else "bottom"
         ang = float(c.get("angle") or 0)
-        ax, ay = (fx0 + fx1) / 2, (fy0 + fy1) / 2
-        if side == "bottom":  # bottom parts: footprint mirrored in y, then rotated (boards.py)
-            ay = -ay
-        ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
-        px, py = cx + (ax * ca - ay * sa) * MIL, cy + (ax * sa + ay * ca) * MIL
+        # COMPONENT x/y is the footprint ORIGIN; the body is where the footprint draws it
+        ax, ay = place_rule((fx0 + fx1) / 2, (fy0 + fy1) / 2, side, ang)
+        px, py = cx + ax * MIL, cy + ay * MIL
+        # the same rule, tested on the copper: each pad against the nearest track end / via of its net
+        used, alt, pad_pts = [], collections.defaultdict(list), []
+        for pid, (fx, fy) in pads.get(fp, {}).items():
+            net = padnet.get((cid, pid))
+            near = netpts.get(net) if net and net != "GND" else None
+            a, b = place_rule(fx, fy, side, ang)
+            if near:
+                used.append(min(math.hypot(c["x"] + a - q[0], c["y"] + b - q[1]) for q in near))
+                for key, (mir, sgn) in ALT_RULES.items():
+                    eff = side if mir == "same" else mir if mir == "mirror_x" else \
+                        ("bottom" if side == "top" else "top")
+                    a2, b2 = place_rule(fx, fy, eff, sgn * ang)
+                    alt[key].append(min(math.hypot(c["x"] + a2 - q[0], c["y"] + b2 - q[1]) for q in near))
+            pad_pts.append((*native(c["x"] + a, c["y"] + b), used[-1] if near else None))
+        err = float(np.median(used)) if used else None
+        best_alt = min((float(np.median(v)) for v in alt.values()), default=None)
+        if err is not None:
+            if err < PAD_TOL:
+                stats[f"placement check, {side}: pads on their net's track ends"] += 1
+            elif best_alt is not None and best_alt < PAD_TOL:
+                stats[f"placement check, {side}: ANOTHER rule fits better"] += 1
+            else:
+                stats[f"placement check, {side}: undecidable (pads on pours / via-in-pad)"] += 1
+            for key, v in alt.items():
+                if float(np.median(v)) < PAD_TOL:
+                    alt_ok[(side, key)] += 1
+        else:
+            stats[f"placement check, {side}: no routed signal pad"] += 1
         tr, mtitle = model_of(cid)
         height, how = None, None
         if des in con_h:
@@ -518,7 +627,7 @@ def lceda_board(name, zh, prefix):
         stats[f"height: {how}"] += 1
         rows.append(dict(des=des, title=title, cat=_classify(des, title), side=side, area=bw * bh, how=how,
                          height=height, box=comp_box(px, py, bw, bh, ang, height, side),
-                         rect=(px, py, bw, bh, ang)))
+                         rect=(px, py, bw, bh, ang), pads=pad_pts, err=err, best_alt=best_alt))
     assert len(hole_des) == len(board.holes), f"{name}: mounting-hole footprints {hole_des} != {len(board.holes)} holes"
 
     # cross-check against the connector rectangles in boards.py
@@ -557,8 +666,111 @@ def lceda_board(name, zh, prefix):
         parts.append((f"{prefix}_small_{cat}", f"{zh} 小元件：{CATS[cat]['zh']} × {len(boxes)}（包络盒）", cat,
                       merged(boxes)))
     stats["components"] = len(rows)
+    stats["components whose footprint origin is not (0, 0)"] = stats_origin
     stats["file"] = f.name
-    return parts, dict(stats)
+    for (side, key), n in sorted(alt_ok.items()):
+        stats[f"placement check, {side}: would also pass with [{key}]"] = n
+    stats["placement suspects"] = sorted(q["des"] for q in rows if q["err"] is not None and q["err"] >= PAD_TOL
+                                         and q["best_alt"] is not None and q["best_alt"] < PAD_TOL)
+    geo = dict(w=w, h=h, r=r, holes=board.holes, hole_d=board.pcb_hole_d, rows=rows, blobs=blobs,
+               strings=[(*native(x, y), t, lay) for x, y, t, lay in strings])
+    return parts, dict(stats), geo
+
+
+def board_overlay(name, zh, geo, stats, path):
+    """Top view and bottom view (as seen from below) of the placed footprint
+    bodies over the PCB outline and holes, in NATIVE board coords, with every
+    pad coloured by the copper check, and the PCB's own silkscreen texts as
+    an independent reference. The TaishanPi 1M project embeds the vendor's
+    labelled photo of both sides: it is pasted next to the plots."""
+    from PIL import Image, ImageDraw, ImageFont
+    k = 22.0  # px per mm
+    m = 40
+    W, H = geo["w"], geo["h"]
+    pw, ph = int(W * k) + 2 * m, int(H * k) + 2 * m + 60
+    try:
+        font, small = ImageFont.load_default(size=15), ImageFont.load_default(size=11)
+    except TypeError:  # old Pillow
+        font = small = ImageFont.load_default()
+
+    def panel(view):
+        img = Image.new("RGB", (pw, ph), "white")
+        d = ImageDraw.Draw(img, "RGBA")
+
+        def px(x, y):
+            x = W - x if view == "bottom" else x  # seen from below: mirrored left-right
+            return (m + x * k, 60 + m + (H - y) * k)
+        tl, br = (px(0, H), px(W, 0)) if view == "top" else (px(W, H), px(0, 0))
+        d.rounded_rectangle([*tl, *br], radius=geo["r"] * k, outline=(20, 90, 40), width=3, fill=(226, 240, 228))
+        for hx, hy in geo["holes"]:
+            cx, cy = px(hx, hy)
+            rr = geo["hole_d"] / 2 * k
+            d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=(20, 90, 40), width=3, fill="white")
+        for q in sorted(geo["rows"], key=lambda q: -q["area"]):
+            x, y, bw, bh, ang = q["rect"]
+            ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+            poly = [px(x + a * ca - b * sa, y + a * sa + b * ca)
+                    for a, b in ((-bw / 2, -bh / 2), (bw / 2, -bh / 2), (bw / 2, bh / 2), (-bw / 2, bh / 2))]
+            here = q["side"] == view
+            d.polygon(poly, fill=(40, 90, 200, 70) if here else None,
+                      outline=(30, 60, 160, 255) if here else (200, 60, 40, 110))
+            if here:
+                for ux, uy, e in q["pads"]:
+                    c = (150, 150, 150) if e is None else (0, 150, 60) if e < PAD_TOL else (220, 30, 30)
+                    cx, cy = px(ux, uy)
+                    d.ellipse([cx - 1.6, cy - 1.6, cx + 1.6, cy + 1.6], fill=c)
+        for q in geo["rows"]:
+            if q["side"] == view and (q["cat"].startswith("conn") or q["area"] >= 9.0):
+                cx, cy = px(q["rect"][0], q["rect"][1])
+                d.text((cx, cy), q["des"], fill=(0, 0, 0), font=font, anchor="mm", stroke_width=2,
+                       stroke_fill=(255, 255, 255))
+        for x, y, t, lay in geo["strings"]:  # silkscreen texts of the PCB document (layer 3 top, 4 bottom)
+            if (lay == 3) == (view == "top") and t.strip():
+                d.text(px(x, y), t[:14], fill=(150, 90, 0), font=small)
+        n_ok = stats.get(f"placement check, {view}: pads on their net's track ends", 0)
+        n_alt = stats.get(f"placement check, {view}: ANOTHER rule fits better", 0)
+        n_und = stats.get(f"placement check, {view}: undecidable (pads on pours / via-in-pad)", 0)
+        d.text((m, 8), f"{name}  {view} side" + (" (seen from below)" if view == "bottom" else " (top view)"),
+               fill="black", font=font)
+        d.text((m, 28), f"copper check: {n_ok} parts on their nets' track ends, {n_alt} fit another rule better, "
+                        f"{n_und} undecidable", fill="black", font=small)
+        d.text((m, 44), "blue = part on this side, red outline = other side; pads: green on its net, red off, "
+                        "grey not routed by tracks; brown = PCB silkscreen text", fill="black", font=small)
+        return img
+
+    panels = [panel("top"), panel("bottom")]
+    # vendor photo of both sides (TaishanPi 1M: the 1616 x 2160 "resource labels" image)
+    for content in geo["blobs"]:
+        if not content.startswith("data:image/png"):
+            continue
+        try:
+            im = Image.open(io.BytesIO(base64.b64decode(content.split(",", 1)[1])))
+        except Exception:  # noqa: BLE001
+            continue
+        if im.size == (1616, 2160):
+            for box in ((572, 286, 808, 648), (810, 286, 1046, 648)):  # top side, bottom side
+                c = im.convert("RGB").crop(box)
+                c = c.resize((int(c.width * (ph - 60) / c.height), ph - 60))
+                f = Image.new("RGB", (c.width + 20, ph), "white")
+                f.paste(c, (10, 60))
+                ImageDraw.Draw(f).text((10, 8), "vendor photo (embedded in the project)", fill="black", font=small)
+                panels.insert(1 if len(panels) == 2 else 3, f)
+    sheet = Image.new("RGB", (sum(i.width for i in panels), ph), "white")
+    x = 0
+    for i in panels:
+        sheet.paste(i, (x, 0))
+        x += i.width
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(path)
+
+
+def pi_boards():
+    """(Pi 5, Pi 4) boards. main is splitting boards.RASPBERRY_PI into
+    RASPBERRY_PI_5 / RASPBERRY_PI_4 (same 85 x 56 outline, same 58 x 49
+    holes); until that lands both come from RASPBERRY_PI."""
+    p5 = getattr(B, "RASPBERRY_PI_5", None) or B.RASPBERRY_PI
+    p4 = getattr(B, "RASPBERRY_PI_4", None) or dataclasses.replace(p5, name="raspberry_pi_4", connectors=None)
+    return p5, p4
 
 
 # ---------------------------------------------------------------------------
@@ -572,7 +784,7 @@ def sha256(path):
     return h.hexdigest()
 
 
-def pi5_step_to_glb(raw_glb):
+def pi5_step_to_glb(raw_glb, board):
     """Writes the STEP as a raw GLB (OCCT writer: metres, Z up, STEP frame)
     and returns the STEP -> board-coords Location. Raises if the file is
     missing, changed, or not in the frame boards.RASPBERRY_PI expects."""
@@ -612,7 +824,7 @@ def pi5_step_to_glb(raw_glb):
     shape = st.GetShape_s(labels.Value(1))
 
     # the PCB = the solid with the board's outline; its lower-left-bottom corner is the origin
-    bw, bh = B.RASPBERRY_PI.outline
+    bw, bh = board.outline
     pcb, lo, hi = None, None, None
     zmin, zmax = 1e9, -1e9
     ex = TopExp_Explorer(shape, TopAbs_SOLID)
@@ -632,12 +844,12 @@ def pi5_step_to_glb(raw_glb):
     holes = []
     for face in Solid(pcb).faces():
         sf = BRepAdaptor_Surface(face.wrapped)
-        if sf.GetType() == GeomAbs_Cylinder and abs(sf.Cylinder().Radius() - B.RASPBERRY_PI.pcb_hole_d / 2) < 0.06:
+        if sf.GetType() == GeomAbs_Cylinder and abs(sf.Cylinder().Radius() - board.pcb_hole_d / 2) < 0.06:
             p = sf.Cylinder().Location()
             holes.append((round(p.X() - origin[0], 2), round(p.Y() - origin[1], 2)))
-    for hx, hy in B.RASPBERRY_PI.holes:
+    for hx, hy in board.holes:
         assert any(abs(hx - x) < 0.06 and abs(hy - y) < 0.06 for x, y in holes), \
-            f"Pi 5 STEP: no Ø{B.RASPBERRY_PI.pcb_hole_d} hole at ({hx}, {hy}); found {sorted(set(holes))}"
+            f"Pi 5 STEP: no Ø{board.pcb_hole_d} hole at ({hx}, {hy}); found {sorted(set(holes))}"
     assert zmax - hi[2] > lo[2] - zmin, "Pi 5 STEP: the tall parts are not on +z (top side)"
     info = {"pcb_t": round(hi[2] - lo[2], 3), "top_h": round(zmax - hi[2], 2),
             "bottom_h": round(lo[2] - zmin, 2), "origin": origin}
@@ -770,23 +982,21 @@ def main():
         screenshots()
 
 
-SHOTS = [  # (file, viewport, state for window.viewer.set)
-    ("01_iso_light.png", (1440, 900), dict(view="iso", theme="light", board="taishanpi_3m", addons=[], explode=0)),
-    ("02_back_light.png", (1440, 900), dict(view="back", theme="light", board="raspberry_pi", addons=[], explode=0)),
-    ("03_rear_dark_pi5.png", (1440, 900), dict(view="rear", theme="dark", board="raspberry_pi", addons=[], explode=0)),
-    ("04_exploded_light.png", (1440, 900), dict(view="rear", theme="light", board="taishanpi_3m", addons=[],
-                                                  explode=1)),
-    ("05_exploded_dark_front.png", (1440, 900), dict(view="iso", theme="dark", board="taishanpi_1m", addons=[],
-                                                       explode=0.8)),
-    ("06_addons_back.png", (1440, 900), dict(view="rear", theme="light", board="driver_board",
-                                               addons=["top_clip", "sensor_pod", "poe_mount"], explode=0)),
-    ("07_side_light.png", (1440, 900), dict(view="side", theme="light", board="taishanpi_1m", addons=[], explode=0)),
-    ("08_mobile_dark.png", (390, 844), dict(view="rear", theme="dark", board="taishanpi_3m", addons=[], explode=0)),
+VIEWPORTS = {"desktop": (1440, 900), "phone": (375, 812)}
+SHOTS = [  # (name, state for window.viewer.set); each is taken per theme and per viewport
+    ("iso", dict(view="iso", board="taishanpi_3m", addons=[], explode=0)),
+    ("back", dict(view="back", board="raspberry_pi_5", addons=[], explode=0)),
+    ("exploded", dict(view="rear", board="taishanpi_3m", addons=[], explode=1)),
+    ("back_1m", dict(view="back", board="taishanpi_1m", addons=[], explode=0)),
+    ("addons", dict(view="rear", board="driver_board", addons=["top_clip", "sensor_pod", "poe_mount"], explode=0)),
 ]
 
 
 def screenshots():
-    """Headless Google Chrome (through playwright) on a local http.server."""
+    """Headless Google Chrome (through playwright) on a local http.server:
+    light and dark, desktop and phone width. Also checks, per theme and
+    width: no console errors, no horizontal overflow, the theme class, the
+    switch (clicked on its label) and the hover tooltip."""
     import functools
     import http.server
     import threading
@@ -801,26 +1011,81 @@ def screenshots():
     shots = OUT / "screenshots"
     shots.mkdir(exist_ok=True)
     print("[screenshots]")
+    problems = []
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel="chrome", headless=True,
                                          args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader",
                                                "--ignore-gpu-blocklist"])
-            for name, (w, h), st in SHOTS:
-                page = browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=2 if w < 600 else 1)
-                errors = []
-                page.on("pageerror", lambda e: errors.append(str(e)))
-                page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-                page.goto(url)
-                page.wait_for_function("window.viewer && window.viewer.ready", timeout=120_000)
-                page.evaluate("s => window.viewer.set(s)", st)
-                page.wait_for_timeout(800)
-                page.screenshot(path=str(shots / name))
-                page.close()
-                print(f"  {(shots / name).relative_to(ROOT)}  {w}x{h}  {st}" + (f"  ERRORS {errors}" if errors else ""))
+            for theme in ("light", "dark"):
+                for vp, (w, h) in VIEWPORTS.items():
+                    tag = f"{vp}-{theme}"
+                    ctx = browser.new_context(viewport={"width": w, "height": h}, color_scheme=theme,
+                                              device_scale_factor=2 if w < 600 else 1)
+                    # the page takes its theme from localStorage.theme, then from the system setting
+                    ctx.add_init_script(f"try {{ localStorage.setItem('theme', '{theme}') }} catch (e) {{}}")
+                    page = ctx.new_page()
+                    errors = []
+                    page.on("pageerror", lambda e: errors.append(str(e)))
+                    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+                    page.goto(url)
+                    page.wait_for_function("window.viewer && window.viewer.ready", timeout=120_000)
+                    page.screenshot(path=str(shots / f"{tag}-00_page_top.png"))
+                    for i, (name, st) in enumerate(SHOTS, 1):
+                        page.evaluate("s => window.viewer.set(s)", st)
+                        page.evaluate("document.getElementById('model-card').scrollIntoView({block: 'start'})")
+                        page.wait_for_timeout(700)
+                        page.screenshot(path=str(shots / f"{tag}-{i:02d}_{name}.png"))
+                    page.evaluate("document.getElementById('sources').scrollIntoView({block: 'end'})")
+                    page.wait_for_timeout(300)
+                    page.screenshot(path=str(shots / f"{tag}-{len(SHOTS) + 1:02d}_sources.png"))
+                    # checks
+                    facts = page.evaluate("""() => {
+                        const m = document.getElementById('main-content'), de = document.documentElement;
+                        return {dark: de.classList.contains('pf-v6-theme-dark'),
+                                overflow: Math.max(de.scrollWidth - de.clientWidth, m.scrollWidth - m.clientWidth),
+                                card: getComputedStyle(document.querySelector('.pf-v6-c-card')).backgroundColor,
+                                sw: getComputedStyle(document.querySelector('.pf-v6-c-switch__toggle')).width}; }""")
+                    if facts["dark"] != (theme == "dark"):
+                        problems.append(f"{tag}: theme class wrong")
+                    if facts["overflow"] > 0:
+                        problems.append(f"{tag}: horizontal overflow {facts['overflow']} px")
+                    page.evaluate("s => window.viewer.set(s)", dict(board="taishanpi_3m", addons=[], explode=0,
+                                                                   view="rear"))
+                    page.evaluate("document.getElementById('controls').scrollIntoView({block: 'end'})")
+                    page.click("label[for=addon-poe_mount]")  # a switch is clicked on its label
+                    page.wait_for_timeout(400)
+                    if not page.evaluate("window.viewer.state.addons.has('poe_mount')"):
+                        problems.append(f"{tag}: clicking the PoE switch label did nothing")
+                    page.click("label[for=addon-poe_mount]")
+                    tips = set()
+                    if vp == "desktop":  # hover needs a mouse
+                        page.evaluate("document.getElementById('model-card').scrollIntoView({block: 'start'})")
+                        box = page.locator("#stage").bounding_box()
+                        for fx in (0.3, 0.4, 0.5, 0.6, 0.7):
+                            for fy in (0.3, 0.45, 0.6, 0.75):
+                                page.mouse.move(box["x"] + box["width"] * fx, box["y"] + box["height"] * fy)
+                                page.wait_for_timeout(60)
+                                t = page.evaluate("document.getElementById('tip').hidden ? '' : "
+                                                  "document.getElementById('tip-text').textContent")
+                                if t:
+                                    tips.add(t)
+                                    if len(tips) == 3:
+                                        page.screenshot(path=str(shots / f"{tag}-{len(SHOTS) + 2:02d}_tooltip.png"))
+                        if not tips:
+                            problems.append(f"{tag}: no hover tooltip")
+                    if errors:
+                        problems.append(f"{tag}: console errors {errors}")
+                    print(f"  {tag}: {len(SHOTS) + 2} shots, card background {facts['card']}, switch track "
+                          f"{facts['sw']}, overflow {facts['overflow']} px, {len(tips)} tooltips")
+                    ctx.close()
             browser.close()
     finally:
         srv.shutdown()
+    for line in problems:
+        print("  PROBLEM", line)
+    if problems:
+        raise SystemExit("screenshot checks failed")
 
 
 def build(tmp, t_start):
@@ -877,17 +1142,18 @@ def build(tmp, t_start):
     print("[boards]")
     board_ex = explode((0, 0, -135))
 
-    def add_board(board, zh, kind, source, file_key, note=""):
+    def add_board(board, zh, kind, source, file_key, note="", bid=None):
         check_board_holes(L, board, D)
         manifest["boards"].append({
-            "id": board.name, "label": zh, "kind": kind, "source": source, "file": file_key, "note": note,
+            "id": bid or board.name, "label": zh, "kind": kind, "source": source, "file": file_key, "note": note,
             "standoffs": f"standoffs_{board.name}" if board.name in sets else "standoffs_bay",
             "explode": board_ex})
 
-    def placeholder(board, prefix, zh, why):
+    def placeholder(board, prefix, zh, why, bid=None):
         ps = placeholder_board(board, prefix, zh, "占位")
-        write_group(f"board_{board.name}", [(a, b_, c, D * s) for a, b_, c, s in ps], tmp, manifest, to_world=W)
-        add_board(board, zh, "占位", why, f"board_{board.name}")
+        key = f"board_{bid or board.name}"
+        write_group(key, [(a, b_, c, D * s) for a, b_, c, s in ps], tmp, manifest, to_world=W)
+        add_board(board, zh, "占位", why, key, bid=bid)
 
     for name, zh, prefix in (("taishanpi_3m", "泰山派 3M (RK3576)", "t3m"), ("taishanpi_1m", "泰山派 1M (RK3566)", "t1m")):
         board = B.ALL_BOARDS[name]
@@ -899,35 +1165,44 @@ def build(tmp, t_start):
         if got is None:
             placeholder(board, prefix, zh, f"未找到 {LCEDA[name][0]} 下的 LCEDA 工程：只画 boards.py 的外形和接口")
             continue
-        ps, stats = got
+        ps, stats, geo = got
+        board_overlay(name, zh, geo, stats, OUT / "screenshots" / f"overlay_{name}.png")
+        manifest.setdefault("placement", {})[name] = {k: v for k, v in stats.items() if k.startswith("placement")}
         place = D * native_1m_to_bay() if name == "taishanpi_1m" else D
         write_group(f"board_{name}", [(a, b_, c, place * s) for a, b_, c, s in ps], tmp, manifest, to_world=W)
         n_ass = stats.get("height: ASSUMED", 0)
         src = (f"厂商 LCEDA Pro PCB 工程（{stats['file']}，仓库外）：板外形、孔位、{stats['components']} 个元件的位置/层/"
                f"角度/封装外形 → 包络盒。工程内不含 3D 实体（只有在线库 uuid）。高度：{stats['components'] - n_ass} 个有依据"
-               f"（boards.py 数据手册 / 3D 模型尺寸 / 封装名），{n_ass} 个按封装类别 ASSUMED。")
+               f"（boards.py 数据手册 / 3D 模型尺寸 / 封装名），{n_ass} 个按封装类别 ASSUMED。"
+               "摆放规则（顶层只旋转，底层先 Y 镜像再旋转）已用铜皮核对：见 screenshots/overlay_" + name + ".png。")
         add_board(board, zh, "简化", src, f"board_{name}")
         print(f"    {name}: {stats}")
 
-    pi = B.RASPBERRY_PI
+    pi, pi4 = pi_boards()
     try:
-        raw = tmp / "board_raspberry_pi.raw.glb"
-        A, info = pi5_step_to_glb(raw)
+        raw = tmp / "board_raspberry_pi_5.raw.glb"
+        A, info = pi5_step_to_glb(raw, pi)
         wrap_root(raw, Mw @ mat(D) @ mat(A))
-        out = OUT / "board_raspberry_pi.glb"
+        out = OUT / "board_raspberry_pi_5.glb"
         t0, t1 = pack(raw, out, keep_names=False, tri_budget=PI_TRIS)
-        manifest["files"]["board_raspberry_pi"] = {"file": out.name, "bytes": out.stat().st_size, "triangles": t1,
-                                                   "triangles_raw": t0, "parts": 1}
+        manifest["files"]["board_raspberry_pi_5"] = {"file": out.name, "bytes": out.stat().st_size, "triangles": t1,
+                                                     "triangles_raw": t0, "parts": 1}
         print(f"  {out.relative_to(ROOT)}: official STEP {info}, {t0} -> {t1} triangles, "
               f"{out.stat().st_size / 1024:.0f} KiB")
         add_board(pi, "树莓派 5", "真实",
                   f"Raspberry Pi Ltd 官方 STEP：{PI5_STEP['file']}（{PI5_STEP['url']}，sha256 {PI5_STEP['sha256'][:16]}…，"
                   f"{PI5_STEP['licence']}）。网格由 {t0} 简化到 {t1} 个三角形；颜色来自 STEP。",
-                  "board_raspberry_pi", note="官方模型仅供外观/装配参考，不保证精度（见其 LICENSE.txt）")
+                  "board_raspberry_pi_5", note="官方模型仅供外观和装配参考，不保证精度（见其 LICENSE.txt）",
+                  bid="raspberry_pi_5")
         manifest["pi5_step"] = {k: str(v) for k, v in PI5_STEP.items() if k != "path"}
     except Exception as e:  # noqa: BLE001
-        print(f"  raspberry_pi: official STEP unusable ({type(e).__name__}: {e})")
-        placeholder(pi, "rpi", "树莓派 5", f"官方 STEP 不可用（{e}）：只画 boards.py 的外形")
+        print(f"  raspberry_pi_5: official STEP unusable ({type(e).__name__}: {e})")
+        placeholder(pi, "rpi5", "树莓派 5", f"官方 STEP 不可用（{e}）：只画 boards.py 的外形", bid="raspberry_pi_5")
+
+    # Pi 4: no official STEP exists (see PI4_STEP) -> outline and holes only
+    placeholder(pi4, "rpi4", "树莓派 4",
+                "Raspberry Pi 官方没有发布 Pi 4 的 STEP（产品资料页只有机械图 PDF/DXF）。这里只画 85 × 56 的板外形和 "
+                "58 × 49 的孔位（与 Pi 5 相同，来自 boards.py），没有元件。", bid="raspberry_pi_4")
 
     placeholder(B.DRIVER_BOARD, "drv", "驱动板（未设计）",
                 "驱动板还没设计：boards.DRIVER_BOARD 的外形、孔位和接口约束位置（docs/driver-board-constraints.md），"
@@ -955,11 +1230,11 @@ def build(tmp, t_start):
         "front": gl_vec(Rw @ np.array([0, 0, 1000.0])),  # unit vector out of the glass
         "up": gl_vec(Rw @ np.array([0, 1000.0, 0])),  # the display's own +Y
         "tilt_deg": P.TILT_DEG}
-    manifest["build"] = {"three": THREE_VERSION, "gltfpack": GLTFPACK_VERSION,
+    manifest["build"] = {"three": THREE_VERSION, "gltfpack": GLTFPACK_VERSION, "patternfly": PF_VERSION,
                          "date": time.strftime("%Y-%m-%d"), "standoff_h": so_h,
                          "tray": C.get("tray") is not None}
     html = TEMPLATE.read_text(encoding="utf-8")
-    html = html.replace("__THREE_VERSION__", THREE_VERSION)
+    html = html.replace("__THREE_VERSION__", THREE_VERSION).replace("__PF_VERSION__", PF_VERSION)
     html = html.replace("__MANIFEST__", json.dumps(manifest, ensure_ascii=False, separators=(",", ":"))
                         .replace("</", "<\\/"))
     (OUT / "index.html").write_text(html, encoding="utf-8")
@@ -987,10 +1262,12 @@ python3 -m http.server -d out/viewer        # 然后打开 http://localhost:8000
 ```
 
 直接双击 `index.html`（file://）时浏览器会拦截模型的 fetch，所以要用上面的本地服务器。
-three.js 从 cdn.jsdelivr.net 加载（版本写死），首次打开需要联网。
+three.js 和 PatternFly 6 的 CSS 从 cdn.jsdelivr.net 加载（版本写死），打开时需要联网。
+加 `--screenshots` 会用无头 Chrome 截图到 `out/viewer/screenshots/`（浅色/深色 × 桌面/手机宽度）。
 
 树莓派 5 的模型来自 Raspberry Pi Ltd 官方 STEP（MIT 许可，见 manifest.json 里的 pi5_step）；
-泰山派 3M / 1M 是按厂商 PCB 工程生成的简化包络模型；驱动板是占位模型。
+树莓派 4 没有官方 STEP，只画板外形和孔位；泰山派 3M / 1M 是按厂商 PCB 工程生成的简化包络模型
+（摆放核对图见 `screenshots/overlay_*.png`）；驱动板是占位模型。
 """
 
 if __name__ == "__main__":
