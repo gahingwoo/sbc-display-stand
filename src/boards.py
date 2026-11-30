@@ -39,6 +39,9 @@ class Board:
     io_panel: object = None  # I/O panel (connector cut-outs) for this board
     standoff_h: float | None = None
     source: str = ""
+    # Real board outline (x0, y0, x1, y1) when `outline` is a bay-frame extent
+    # (boards placed into the bay with in_bay()); None = (0, 0) + outline.
+    body: tuple | None = None
 
     def check(self):
         """Raise if this board has unknown dimensions or its holes can't take SCREW."""
@@ -88,21 +91,126 @@ RASPBERRY_PI = Board(
     source="Raspberry Pi 5 mechanical drawing RP-008347-DS-1 [PI5-DRW]",
 )
 
-# LCSC TaishanPi 1M (立创·泰山派1M, RK3566). NOT YET READ: the PCB project
-# (oshwhub.com/li-chuang-kai-fa-ban/li-chuang-tai-shan-pai-kai-fa-ban, GPL 3.0)
-# only opens in the online editor after login, and the download centre is a
-# Baidu Netdisk share (login). Every value stays None until the .epro2 is in
-# ~/sbc-display-stand-ref/ and read with tools/lceda_board.py. Not enabled.
-TAISHANPI_1M = Board(
+# LCSC TaishanPi 1M (立创·泰山派1M, RK3566), sold as "LCSC TaishanPi Dev Board".
+# Source [1M-PCB]: vendor LCEDA Pro project "ProPrj_LCSC TaishanPi Dev Board_2026-11-30.epro2",
+#   exported 2026-11-30 from the EasyEDA Pro editor (project e8b5551841b84964b0de5de0347536f1,
+#   page https://oshwlab.com/lckfb-team/taishanpi, GPL 3.0, project updated 2024-10-09,
+#   editor V4.1.117), sha256 39f8db00c007215f441d30ac5f569ce7e6ba50fc864ddd2578b9753fe10b888b.
+#   Kept outside the repo in ~/sbc-display-stand-ref/taishanpi_1m/. NOT caliper-measured.
+# Re-derive: python3 tools/lceda_board.py <that .epro2> K1 K2 K3 K4 FPC1 FPC2 FPC3 FPC5
+# PCB doc (canvas mil; the outline corner is at (5, -5) mil, subtracted by _p1m):
+#   outline 1771.6535 x 2755.6062 mil = 45.000 x 69.992 mm, corner R 150 mil = 3.81 mm
+#   K1..K4 footprint "125 X 300": plated hole 125 mil = 3.175 mm, pad 255.9 mil = 6.5 mm
+#     (ring of stitching vias inside it). Canvas centres K4 (185, 180), K1 (1596.7, 180),
+#     K2 (185, 2575.6), K3 (1596.7, 2575.6) mil.
+#   Bottom-layer connectors, all angle 270 (bottom: mirror y, then rotate; the
+#   cable opening is the footprint's -y side, as for TaishanPi 3M FPC2/FPC3):
+#     FPC2 "FPC-SMD_P0.30-31P_FGS-XJ-H1.0" (1658.685, 2217.5) mil, shape x -216.6..357.1,
+#       y -173.7..62.9 mil. Pins (net names): 1-3 LED+, 4 NC, 5-8 LED-, 9-10 GND,
+#       11/12 D2P/N, 14/15 D1P/N, 17/18 CLKP/N, 20/21 D0P/N, 23/24 D3P/N, 27 RESET,
+#       29-31 VCC_3V3 = pin-for-pin the panel's 31P table ([SPEC] p.6-7) and the 3M's FPC2.
+#     FPC3 "FPC-SMD_AFC01-S06FCC-00" (6P 0.5, touch) (1600.1175, 1827.5) mil, shape
+#       x +/-145.7, y -173.6..59.1. Pins: TP_RST, VCC_3V3, GND, TP_INT, I2C1_SDA, I2C1_SCL (= 3M order).
+#     FPC1 "FPC-SMD_30P-P0.50_XUNPU_FPC-05F-30PH20" (CSI 4-lane camera) (1612.3295, 1265) mil,
+#       shape x +/-381.9, y -161.9..65.0.
+#     FPC5 "FPC-SMD_P0.30-39P_FGS-XJ-H1.0" (expansion: 5V, RGMII, USB3, UART0,
+#       GPIO0_A5, GPIO0_C5; no 40-pin header on this board) (1655, 591.149) mil,
+#       shape x -264.0..263.8, y -88.2..61.0.
+#   Top side: USB1 USB-C, USB3 HDMI, CN1..3 on the u = 0 long edge.
+_MIL_1M = 0.0254
+_O1M = (5.0, -5.0)  # outline corner, mil
+_K1M = [(185.0, 180.0), (1596.7, 180.0), (185.0, 2575.6), (1596.7, 2575.6)]  # canvas mil
+
+
+def _p1m(x, y):
+    return ((x - _O1M[0]) * _MIL_1M, (y - _O1M[1]) * _MIL_1M)
+
+
+def _fpc270_bottom(x, y, fx0, fx1, fy0, fy1):
+    """Footprint centred at canvas (x, y) mil, bottom layer, angle 270:
+    footprint point (a, b) -> mirror (a, -b) -> rotate 270 -> (u, v) = (-b, -a).
+    Returns the board-coords rect in mm and the cable entry (+x: the
+    footprint's -y opening side maps to +u)."""
+    cx, cy = _p1m(x, y)
+    us = (-fy1 * _MIL_1M, -fy0 * _MIL_1M)
+    vs = (-fx1 * _MIL_1M, -fx0 * _MIL_1M)
+    return (cx + us[0], cy + vs[0], cx + us[1], cy + vs[1])
+
+
+TAISHANPI_1M_NATIVE = Board(
     name="taishanpi_1m",
-    outline=None,  # TODO: measure from drawing  (.epro2 not downloaded: login required)
-    holes=None,  # TODO: measure from drawing
-    pcb_hole_d=None,  # TODO: measure from drawing
-    connectors=None,  # TODO: measure from drawing  (MIPI DSI, touch, CSI)
-    keepout_d=None,  # TODO: measure from drawing
+    outline=(1771.6535 * _MIL_1M, 2755.6062 * _MIL_1M),
+    holes=[_p1m(x, y) for x, y in _K1M],
+    pcb_hole_d=125.0 * _MIL_1M,  # [1M-PCB] plated 3.175 mm; M2.5 screw
+    keepout_d=255.9055 * _MIL_1M,  # [1M-PCB] mounting pad Ø6.5 (stitching vias inside it)
+    connectors=(
+        Connector("FPC2", "dsi", _fpc270_bottom(1658.685, 2217.5, -216.6, 357.1, -173.7, 62.9), "bottom",
+                  "[1M-PCB] FPC2 31P 0.3 H1.0", height=1.0, entry="+x", ffc_w=31 * 0.3 + 0.3),
+        Connector("FPC3", "touch", _fpc270_bottom(1600.1175, 1827.5, -145.7, 145.7, -173.6, 59.1), "bottom",
+                  "[1M-PCB] FPC3 6P 0.5 AFC01-S06FCC", height=2.0, entry="+x", ffc_w=(6 + 1) * 0.5),
+        Connector("FPC1", "csi", _fpc270_bottom(1612.3295, 1265.0, -381.9, 381.9, -161.9, 65.0), "bottom",
+                  "[1M-PCB] FPC1 30P 0.5 H2.0 (MIPI CSI)", height=2.0, entry="+x", ffc_w=(30 + 1) * 0.5),
+        Connector("FPC5", "exp39", _fpc270_bottom(1655.0, 591.149, -264.0, 263.8, -88.2, 61.0), "bottom",
+                  "[1M-PCB] FPC5 39P 0.3 expansion (5V, GND, GPIO0_A5, GPIO0_C5); needs a breakout",
+                  height=1.0, entry="+x", ffc_w=39 * 0.3 + 0.3),
+    ),
     standoff_h=P.STANDOFF_H,
-    source="TODO: LCEDA project not downloaded (login required)",
+    source="[1M-PCB] LCEDA Pro project LCSC TaishanPi Dev Board, exported 2026-11-30",
 )
+
+_ENTRY_ROT90 = {"+x": "+y", "-x": "-y", "+y": "-x", "-y": "+x"}
+
+
+def in_bay(board, dx, dy):
+    """Place a board that is NOT in the Pi format into the bay frame (85 x 56,
+    board coords of the bay), rotated 90 degrees (a proper rotation, so the
+    bottom side stays the bottom side): native (u, v) -> (dx + Lv - v, dy + u).
+    The returned board's `outline` is the extent from the bay-frame origin to
+    the board's far corner, so the FFC approach points (board edge on the
+    entry side) stay right for +x / +y entries, which is asserted; `body` is
+    the real outline."""
+    lu, lv = board.outline
+
+    def pt(u, v):
+        return (dx + lv - v, dy + u)
+
+    def rect(r):
+        (ax, ay), (bx, by) = pt(r[0], r[1]), pt(r[2], r[3])
+        return (min(ax, bx), min(ay, by), max(ax, bx), max(ay, by))
+
+    cons = []
+    for c in board.connectors or ():
+        e = _ENTRY_ROT90[c.entry] if c.entry else None
+        if e not in (None, "+x", "+y"):
+            raise AssertionError(f"{board.name} {c.name}: entry {e} in the bay frame; in_bay() only keeps "
+                                 "+x / +y board edges on the extent")
+        cons.append(Connector(c.name, c.kind, rect(c.rect), c.side, c.source, c.height, e, c.ffc_w))
+    return Board(name=board.name, outline=(dx + lv, dy + lu), holes=[pt(u, v) for u, v in board.holes],
+                 pcb_hole_d=board.pcb_hole_d, connectors=tuple(cons), keepout_d=board.keepout_d,
+                 standoff_h=board.standoff_h, source=board.source + f"; in the bay at ({dx:g}, {dy:g}), turned 90°",
+                 body=(dx, dy, dx + lv, dy + lu))
+
+
+def check_offset_1m(dx, dy):
+    """Assert the 1M's standoffs keep >= 2 mount radii + WALL from the
+    Pi-format standoffs: both hole sets are in the plate; only the board's
+    own four standoffs are fitted."""
+    import math
+    r = max(P.SCREW_CLEAR_D, P.STANDOFF_HEX_AF / math.cos(math.radians(30))) / 2
+    need = 2 * r + P.WALL
+    lu, lv = TAISHANPI_1M_NATIVE.outline
+    if not (0 <= dx <= P.BAY_W - lv and 0 <= dy <= P.BAY_H - lu):
+        raise AssertionError(f"TSPI1M_BAY_OFFSET ({dx}, {dy}) puts the 1M outside the bay")
+    for u, v in TAISHANPI_1M_NATIVE.holes:
+        x, y = dx + lv - v, dy + u
+        for a, b in P.BAY_HOLES:
+            if math.hypot(x - a, y - b) < need - 1e-9:
+                raise AssertionError(f"TaishanPi 1M standoff ({x:.2f}, {y:.2f}) {math.hypot(x - a, y - b):.2f} mm "
+                                     f"from the Pi-pattern standoff ({a}, {b}) < {need:.2f}")
+    return dx, dy
+
+
+TAISHANPI_1M = in_bay(TAISHANPI_1M_NATIVE, *check_offset_1m(*P.TSPI1M_BAY_OFFSET))
 
 # LCSC TaishanPi 3M (立创·泰山派3M, RK3576).
 # Source: vendor PCB design file, LCEDA Pro project
@@ -228,7 +336,7 @@ ALL_BOARDS = {b.name: b for b in (RASPBERRY_PI, TAISHANPI_3M, TAISHANPI_1M, ESP3
 
 # Boards whose hole patterns go on the back plate.
 # Boards the case must support (one is installed at a time: dev board OR driver board).
-ENABLED_BOARDS = [RASPBERRY_PI, TAISHANPI_3M, DRIVER_BOARD]  # one is fitted at a time
+ENABLED_BOARDS = [RASPBERRY_PI, TAISHANPI_3M, TAISHANPI_1M, DRIVER_BOARD]  # one is fitted at a time
 
 
 def fits_bay(board):

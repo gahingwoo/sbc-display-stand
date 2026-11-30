@@ -1,13 +1,21 @@
 # sbc-display-stand
 
-**One 10.1" screen, three uses.** An open-source, parametric display case and
-stand:
+An open-source, parametric case and stand for a 10.1" MIPI-DSI touch
+display.
 
-1. **With a development board** (TaishanPi 3M or Raspberry Pi) on the back.
-2. **As a portable monitor**, with a driver board on the back: one USB-C
-   cable carries video, touch and power, or use mini HDMI.
-3. **With an optional top module**: a camera and/or a sensor pod clipped to
-   the top edge.
+Supported boards (one fitted at a time, on the back):
+
+- TaishanPi 3M (RK3576)
+- TaishanPi 1M (RK3566), on its own standoff positions in the same bay
+- Raspberry Pi (Pi 5 footprint; DSI / CSI positions still TODO)
+- Display driver board (USB-C / mini HDMI in, MIPI-DSI out; not designed yet,
+  only its constraints)
+
+Optional modules (off by default):
+
+- Top clip: camera, sensor pod, both, or blank
+- Sensor pod (also stands alone)
+- PoE splitter mount
 
 The display is a 10.1" MIPI-DSI touch module (CC10128007-31C, 800×1280,
 ILI9881C). The model is written in Python with
@@ -342,6 +350,18 @@ the design rules to
 - **`WAKE_LEAD_LEN`** 250 mm and the 10 mm pod → plate drop are ASSUMED.
 - **BOM** (docs/BOM.md): the 31P / 6P adapters are not chosen yet, and the
   board-side M2.5 screw length assumes a 1.6 mm board.
+
+### TaishanPi 1M and Raspberry Pi 5 (this round)
+
+- **TaishanPi 1M** (docs/taishanpi-1m.md): the DSI pinout matches the
+  panel pin for pin. It needs the panel's **3.3 V VDDIO / RESET version**
+  (spec NOTE 2). The backlight current (SY7201ABC, R95 ‖ R96) is still to
+  be checked against 140 mA. The camera FFC must be ≥ 92.7 mm (100 mm
+  ASSUMED). The wake lead needs a 39P FPC5 breakout (TODO).
+- **Raspberry Pi**: outline, holes (Ø2.7) and the header X (32.5) come from
+  the Pi 5 drawing RP-008347-DS-1. The header Y, the MIPI connectors and the
+  hole keep-out are not dimensioned there, so they stay TODO.
+- **`WAKE_GPIO`**: candidates in docs/wake-gpio.md. The owner picks one.
 
 ### From the design review
 

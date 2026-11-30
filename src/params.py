@@ -153,6 +153,14 @@ BOARD_PLACEMENT = {}
 #   "center"     - each board centred on its own
 BOARD_ALIGN = "lower_left"
 
+# TaishanPi 1M (45 x 70, own hole pattern) in the bay frame (85 x 56, board
+# coords of the bay), turned 90 degrees, see boards.in_bay(). Chosen so its
+# standoffs keep 2 mount radii + WALL from the Pi-pattern standoffs (asserted
+# in boards.check_offset_1m) and FFC_STANDOFF_CLEARANCE from the panel's
+# touch FPC run (asserted in stand.touch_run); dx <= 5.8 for the touch run,
+# dy 3.5..7.5 for the Pi pattern at that dx. Middle of the window.
+TSPI1M_BAY_OFFSET = (5.5, 5.5)
+
 # Brass hex standoff, M2.5 female-female (purchased part).
 STANDOFF_HEX_AF = 5.0  # across flats of a common M2.5 brass standoff; CHECK the part you buy.
                        # Across corners = AF / cos(30) = 5.774 must fit the PCB keepout (asserted).
@@ -374,6 +382,10 @@ RAIL_W = WALL  # catch rail on the back plate's outer face, along the top edge
 CAM_MODULE = (25.0, 24.0, 9.0)  # ASSUMED: W (x) x H (y) x D (z incl. lens)
 CAM_LENS_D = 8.0  # ASSUMED: lens window diameter in the clip's front wall
 CAM_FPC_LEN = 80.0  # brief: camera FPC length, board CSI connector -> camera module
+# TaishanPi 1M: its CSI connector (FPC1, 30P 0.5) sits mid-board, so 80 mm
+# can't reach the top edge; shortest that reaches: see export ("camera FFC
+# needed"). ASSUMED: 100 mm, the next common stock length above it.
+CAM_FPC_LEN_BOARD = {"taishanpi_1m": 100.0}
 CAM_FPC_EXIT = 3.0  # ASSUMED: module FPC exit above the clip floor
 
 # ---------------------------------------------------------------------------

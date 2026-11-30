@@ -278,7 +278,7 @@ def export_top_clip(C):
         lo, hi = T["cam_range"]
         for bname, b in T["boards"].items():
             path = b[0]
-            print(f"  camera FFC ({P.CAM_FPC_LEN:g} mm) from {bname} {path[0].name}: camera X allowed "
+            print(f"  camera FFC ({TC.cam_fpc_len(bname):g} mm) from {bname} {path[0].name}: camera X allowed "
                   f"{lo:.1f}..{hi:.1f}, chosen {T['cam_x']:.1f} ({TC.camera_length(path, T['cam_x'], L['outline'][3]):.1f} mm)")
     for w in T["warnings"]:
         print("  WARNING", w)

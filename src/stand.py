@@ -229,8 +229,14 @@ def case_layout(boards=None, thermal_check=True):
     L["board_x"] = (L["bay"][0], L["bay"][2])
     bay_board = B.Board("bay", (P.BAY_W, P.BAY_H), list(P.BAY_HOLES), pcb_hole_d=P.SCREW_D + 0.25)
     L["board_holes"] = [(bay_board, *bay_map(L["board_origin"], x, y)) for x, y in P.BAY_HOLES]
+    # Boards in another format, placed into the bay frame by boards.in_bay()
+    # (e.g. TaishanPi 1M): their own standoff holes go into the plate too.
+    # Only the four standoffs of the board in use are fitted.
+    for b in boards:
+        if not B.fits_bay(b) and b.body is not None and b.holes:
+            L["board_holes"] += [(b, *bay_map(L["board_origin"], x, y)) for x, y in b.holes]
     L["bay_warnings"] = [f"{b.name}: does not fit the board bay, needs an adapter plate (boards.py hook)"
-                         for b in boards if not B.fits_bay(b)]
+                         for b in boards if not B.fits_bay(b) and b.body is None]
 
     # Splits: frame at the cover centre; back plate one WALL outside the stand
     # on the side away from the board, so stand + board share one back plate
@@ -309,8 +315,8 @@ def case_layout(boards=None, thermal_check=True):
     # Vents: slots inside the standoff rectangle of the bay (one WALL clear
     # of every standoff), along its longer side.
     sr_w = standoff_corner_d() / 2 + P.WALL
-    hxs = [x for b, x, y in L["board_holes"]]
-    hys = [y for b, x, y in L["board_holes"]]
+    hxs = [x for b, x, y in L["board_holes"] if b.name == "bay"]
+    hys = [y for b, x, y in L["board_holes"] if b.name == "bay"]
     vx0, vx1 = min(hxs) + sr_w, max(hxs) - sr_w
     vy0, vy1 = min(hys) + sr_w, max(hys) - sr_w
     n = int((vx1 - vx0 + P.WALL) // P.VENT_PITCH)
@@ -320,8 +326,26 @@ def case_layout(boards=None, thermal_check=True):
     vents = [(xs0 + i * P.VENT_PITCH, vy0, xs0 + i * P.VENT_PITCH + P.VENT_SLOT_W, vy1) for i in range(n)]
     # no vent through a slot collar (it would leave a ceiling inside the collar)
     keep_out = [_grow(c, P.WALL) for c in L["collars"].values()]
-    L["vents"] = [v for v in vents if not any(_overlap(v, k) for k in keep_out)]
-    L["vents_dropped"] = len(vents) - len(L["vents"])
+    n_all = len(vents)
+    vents = [v for v in vents if not any(_overlap(v, k) for k in keep_out)]
+    # standoffs of boards in another format (boards.in_bay) may sit over a
+    # vent: cut that vent around them (mount radius + WALL), keep pieces
+    # >= 2 slot widths long
+    d = standoff_corner_d() / 2 + P.WALL
+    for b, x, y in L["board_holes"]:
+        if b.name == "bay":
+            continue
+        cut = []
+        for v in vents:
+            if v[0] - d < x < v[2] + d and v[1] - d < y < v[3] + d:
+                for a, c in ((v[1], y - d), (y + d, v[3])):
+                    if c - a >= 2 * P.VENT_SLOT_W:
+                        cut.append((v[0], a, v[2], c))
+            else:
+                cut.append(v)
+        vents = cut
+    L["vents"] = vents
+    L["vents_dropped"] = n_all - len({(v[0], v[2]) for v in vents})
 
     # Keyholes: symmetric about the cover centre; the head hole low, the
     # shank slot above it (the case drops onto the screws). The head slides
@@ -523,7 +547,7 @@ def plate_deflection(L, t=None):
     I = P.BAY_W * t ** 3 / 12
     w_a = P.BOARD_PRESS_N * b ** 3 / (48 * E * I)
     D = E * t ** 3 / (12 * (1 - nu * nu))
-    pts = [(x - x0, y - y0) for _, x, y in L["board_holes"]]
+    pts = [(x - x0, y - y0) for b, x, y in L["board_holes"] if b.name == "bay"]
     Pi = P.BOARD_PRESS_N / len(pts)
     w_b = 0.0
     for xe, ye in pts:  # deflection at each standoff, take the largest
@@ -667,6 +691,13 @@ def bay_dir(d):
     return (-d[1], -d[0])
 
 
+def mounts_for(L, board):
+    """Standoff positions (front coords) fitted for `board`: the bay's
+    Pi-format set, or the board's own set (boards.in_bay())."""
+    own = [(x, y) for b, x, y in L["board_holes"] if b.name == board.name]
+    return own or [(x, y) for b, x, y in L["board_holes"] if b.name == "bay"]
+
+
 def _front_rect(board, rect, boards, origin=None):
     """Board-coords rect -> front coords on the back plate."""
     x0, y0, x1, y1 = rect
@@ -784,13 +815,13 @@ def board_connector_report(L, boards=None):
     head_r = P.SCREW_HEAD_KEEP_D / 2
     mr = board_mount_r()
     problems, warnings, ok = [], [], []
-    mounts = [(x, y) for bb, x, y in L["board_holes"]]
     for b in boards:
         if b.connectors is None:
             warnings.append(f"{b.name}: DSI/touch connector positions unknown (TODO in boards.py); the 31-pin "
                             f"panel needs an adapter board for it, path not checked")
             continue
         bw, bh = b.outline
+        mounts = mounts_for(L, b)
         for con in b.connectors:
             rect = _front_rect(b, con.rect, boards, L["board_origin"])
             if con.side == "bottom":

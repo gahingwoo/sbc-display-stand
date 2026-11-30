@@ -23,7 +23,9 @@ def main():
     L = S.case_layout()
     PL = SP.pod_layout()
     n_frame = len(L["frame_screws"])
-    n_board = len({(round(x, 3), round(y, 3)) for _, x, y in L["board_holes"]})
+    # every board has 4 holes; the plate has holes for every board's set, but
+    # only the fitted board's standoffs and screws are needed
+    n_board = len(P.BAY_HOLES)
     n_vesa = len(L["vesa_holes"])
     n_dowel = len(L["lap"]["pins"])
     n_key = len(L["keyholes"])
@@ -79,7 +81,9 @@ def main():
          "on the LCM back, \"LCM 座子\" zone, must fit the 5 mm gap (TODO: pick part)"),
         ("6P 0.5 mm adapter board (H2.0 back-lock)", 1, "touch FPC tail → extension; TOUCH_ADAPTER_SIZE TODO"),
         ("6P 0.5 mm FFC extension, %g mm (ASSUMED)" % P.TOUCH_EXT_LEN, 1, "adapter → board touch (FPC3 / J_TOUCH), path 84 mm"),
-        ("Camera module + %g mm CSI FPC (ASSUMED)" % P.CAM_FPC_LEN, "optional", "only with top_clip_camera_only / both"),
+        ("Camera module + CSI FPC: %g mm (ASSUMED); TaishanPi 1M: %g mm" % (P.CAM_FPC_LEN, P.CAM_FPC_LEN_BOARD["taishanpi_1m"]),
+         "optional", "only with top_clip_camera_only / both"),
+        ("39P 0.3 mm FFC breakout (TaishanPi 1M FPC5)", "optional", "1M only: wake lead / 5 V for the pod (TODO: pick part)"),
         ("3-wire lead 5V / GND / WAKE, %g mm (ASSUMED)" % P.WAKE_LEAD_LEN, "optional",
          "pod → 40-pin header (dev board) or TP_BL_EN (driver board)"),
     ]

@@ -243,3 +243,33 @@ of each section. Numbers come from `export.py` output unless noted.
     (`preview_mode_devboard` / `preview_mode_driver`), with only that
     board's FFCs, plugs, camera FFC and wake lead, plus the combined plan →
     reason: each mode can be checked on its own.
+49. **Raspberry Pi data from the Pi 5 drawing** — original: "Pi 3B+/4B/5
+    official drawing", 2.75 mm holes, from memory → problem: no cited file
+    → decision: the Raspberry Pi 5 mechanical drawing RP-008347-DS-1
+    (sha256 recorded in boards.py): 85 × 56, Ø2.7 holes on 58 × 49, 40-pin
+    header centre X 32.5. Header Y, the MIPI connectors and the hole
+    keep-out are drawn but not dimensioned → TODO → reason: owner's rule,
+    only what the official drawing dimensions.
+50. **TaishanPi 1M on its own standoffs** — original: every board on the
+    Pi 58 × 49 pattern, anything else "needs an adapter plate" → problem:
+    the 1M is 45 × 70 with a 35.86 × 60.85 pattern; an adapter plate would
+    lift the board and change every FFC length and check → decision:
+    `boards.in_bay()` turns the 1M 90° into the bay frame at
+    `TSPI1M_BAY_OFFSET` (5.5, 5.5); its four holes go into the plate next to
+    the Pi pattern, and only the fitted board's standoffs are installed.
+    Offset window: Pi-pattern clearance (asserted in boards.py) and the
+    panel's touch FPC run (asserted in stand.touch_run) → reason: same board
+    height, so all existing checks stay valid and run unchanged for the 1M.
+51. **Vents cut, not dropped, around extra standoffs** — original: vents
+    near a collar are dropped → problem: a 1M standoff sits on the end of
+    one vent slot → decision: cut the slot around the standoff (mount
+    radius + WALL), keep pieces ≥ 2 slot widths → reason: keeps the
+    airflow.
+52. **Per-board camera FFC length** — original: one `CAM_FPC_LEN` 80 for
+    all → problem: the 1M's CSI connector is mid-board, it needs 92.7 mm →
+    decision: `CAM_FPC_LEN_BOARD` {"taishanpi_1m": 100} (next stock length,
+    ASSUMED); the shared camera X range is unchanged (145.3–159.8) →
+    reason: the clip and the other boards stay as they are.
+53. **1M wake lead via FPC5** — the 1M has no 40-pin header; GPIO0_A5 /
+    GPIO0_C5 and 5 V are on the 39P expansion FPC5 → the lead goes to a
+    39P breakout (TODO part); routes 122 / 172 mm ≤ 250, checked.

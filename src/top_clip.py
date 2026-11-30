@@ -152,6 +152,12 @@ def camera_paths(L, boards=None):
     return out, warnings
 
 
+def cam_fpc_len(board_name):
+    """Camera FFC length for that board: CAM_FPC_LEN, or a board-specific
+    one (CAM_FPC_LEN_BOARD) where the CSI connector sits far from the top."""
+    return P.CAM_FPC_LEN_BOARD.get(board_name, P.CAM_FPC_LEN)
+
+
 def camera_length(path, x, y_top):
     con, pc, pa, hw, hop = path
     return (math.hypot(pa[0] - pc[0], pa[1] - pc[1]) + math.hypot(x - pa[0], y_top - pa[1]) + hop)
@@ -163,14 +169,16 @@ def clip_layout(L, boards=None):
     y_top = L["outline"][3]
     cw, T = P.CAM_MODULE[0], P.WALL
     paths, warnings = camera_paths(L, boards)
-    mounts = [(x, y) for _, x, y in L["board_holes"]]
     mr = S.board_mount_r()
+    bmap = {b.name: b for b in boards}
+    path_board = {id(pth): bmap[bn] for bn, pl in paths.items() for pth in pl}
     ox0, ox1 = L["outline"][0], L["outline"][2]
 
     def cam_ok(x, path):
-        if camera_length(path, x, y_top) > P.CAM_FPC_LEN:
+        if camera_length(path, x, y_top) > cam_fpc_len(path_board[id(path)].name):
             return False
         con, pc, pa, hw, hop = path
+        mounts = S.mounts_for(L, path_board[id(path)])
         g1, _ = S._band_gap(pc, pa, hw, mounts, mr)
         g2, _ = S._band_gap(pa, (x, y_top), hw, mounts, mr)
         if min(g1, g2) < P.FFC_STANDOFF_CLEARANCE - 1e-9:
@@ -201,7 +209,8 @@ def clip_layout(L, boards=None):
     ranges = [b[1] for b in res["boards"].values() if b]
     if res["boards"] and not all(res["boards"].values()):
         none = [n for n, b in res["boards"].items() if not b]
-        raise AssertionError(f"camera FFC ({P.CAM_FPC_LEN:g} mm) can't reach the top edge for: {', '.join(none)}")
+        raise AssertionError("camera FFC can't reach the top edge for: "
+                             + ", ".join(f"{n} ({cam_fpc_len(n):g} mm)" for n in none))
     if ranges:
         lo, hi = max(r[0] for r in ranges), min(r[1] for r in ranges)
         if lo > hi:

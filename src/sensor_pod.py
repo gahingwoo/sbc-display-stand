@@ -215,13 +215,18 @@ def wake_routes(L_case, clip, boards=None):
             if b.connectors is None:
                 warnings.append(f"{b.name}: 40-pin header position unknown (TODO), wake lead not checked")
                 continue
-            tgt = [c for c in b.connectors if c.kind in ("header40", "bl_en")]
+            tgt = [c for c in b.connectors if c.kind in ("header40", "bl_en", "exp39")]
             if not tgt:
                 continue
             c = tgt[0]
             tx, ty = S.bay_map(L_case["board_origin"], (c.rect[0] + c.rect[2]) / 2, (c.rect[1] + c.rect[3]) / 2)
             length = abs(exit_x - tx) + (y_top - ty) + hop
-            tag = f"{variant} -> {b.name} {c.name} ({'WAKE_GPIO/5V/GND' if c.kind == 'header40' else 'BL_EN'})"
+            what = {"header40": "WAKE_GPIO/5V/GND", "bl_en": "BL_EN",
+                    "exp39": "39P expansion FPC via a breakout: WAKE_GPIO/5V/GND"}[c.kind]
+            tag = f"{variant} -> {b.name} {c.name} ({what})"
+            if c.kind == "exp39" and variant == "sensors_only":
+                warnings.append(f"{b.name}: no 40-pin header; the wake lead needs a 39P 0.3 FPC breakout on "
+                                f"{c.name} (TODO: pick part)")
             issues = []
             if length > P.WAKE_LEAD_LEN:
                 issues.append(f"{length:.0f} mm > WAKE_LEAD_LEN {P.WAKE_LEAD_LEN:g}")
