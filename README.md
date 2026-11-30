@@ -62,6 +62,13 @@ with an error that names the missing parameters.
   are reported. Holes are never moved.
 - `HOLE_MODE = "insert"` gives 3.6 mm holes for M2.5 heat-set inserts.
   `"through"` gives 2.9 mm M2.5 clearance holes (ISO 273 medium).
+  M3 boards use `M3_INSERT_HOLE_D` / `M3_CLEAR_D` (3.4 mm) instead.
+
+| Board | Outline | Holes | Screw | Source |
+|---|---|---|---|---|
+| Raspberry Pi 3B+/4B/5 | 85 × 56 | 58 × 49, 3.5 from edge | M2.5 | official mechanical drawing |
+| TaishanPi 3M (RK3576) | 85 × 57, R3 | 58 × 49, 3.5 from left/bottom edge | M3 (3.2 drill) | LCEDA Pro PCB v1.4 |
+| ESP32-P4 | TODO | TODO | | |
 
 ## Print orientation
 

@@ -14,26 +14,29 @@ clear message instead of silently using a made-up number.
 # ---------------------------------------------------------------------------
 # Display: CC10128007-31C, 10.1" MIPI-DSI, 800x1280, ILI9881C
 # ---------------------------------------------------------------------------
-# Candidate values from "Spec CC10128007-31C" V0.0 (2022-09-29), p.11
-# "Mechanical dimension". Kept as None until confirmed against the physical
-# panel and the JD-101054-V6 case drawing (.dwg). Spec values in comments.
-DISPLAY_W = None  # TODO: measure from drawing  (spec p.11: *143.00 +/-0.2 outline)
-DISPLAY_H = None  # TODO: measure from drawing  (spec p.11: *228.60 +/-0.2 outline)
-DISPLAY_T = None  # TODO: measure from drawing  (spec p.11: *2.6 +/-0.2; spec p.4 says
-                  #       backlight NOT included in the OLB module -> check real stack-up)
-DISPLAY_AA_W = None  # TODO: measure from drawing  (spec p.4/p.11: 135.36 active area)
-DISPLAY_AA_H = None  # TODO: measure from drawing  (spec p.4/p.11: 216.58 active area)
+# Source: "Spec CC10128007-31C" V0.0 (2022-09-29), p.4 and p.11
+# "Mechanical dimension". Values marked * on the drawing are key dimensions.
+# Not yet checked against the physical panel or the JD-101054-V6 case .dwg.
+DISPLAY_W = 143.00  # spec p.11: *143.00 +/-0.2 outline
+DISPLAY_H = 228.60  # spec p.11: *228.60 +/-0.2 outline
+DISPLAY_T = 2.6  # spec p.11: *2.6 +/-0.2. CAUTION: spec p.4 says the backlight is
+                 # NOT included in this OLB module, p.11 shows a 28-LED backlight.
+                 # Measure the real panel + backlight stack before designing the pocket.
+DISPLAY_AA_W = 135.36  # spec p.4/p.11: active area
+DISPLAY_AA_H = 216.58  # spec p.4/p.11: active area
+DISPLAY_AA_LEFT = 3.82  # spec p.11 front view: (3.82 +/-0.4) outline edge -> AA, reference
+DISPLAY_AA_TOP = 3.23  # spec p.11 front view: (3.23 +/-0.4) top edge -> AA, reference
 
 # Display's own mounting holes, list of (x, y) from the panel's lower-left
 # corner, viewed from the back. The spec drawing shows none.
 DISPLAY_HOLES = None  # TODO: measure from drawing
 DISPLAY_HOLE_D = None  # TODO: measure from drawing
 
-# FPC exit, on the short (bottom) edge. Spec p.11, back view: connector
-# reference dims (52.91) from the right edge, (11.48) below the glass.
-FPC_EXIT_X = None  # TODO: measure from drawing  (spec p.11: (52.91), reference dim)
+# FPC exits the short (bottom) edge. Both are reference dims (in brackets)
+# on spec p.11, back view; confirm which FPC feature 52.91 is measured to.
+FPC_EXIT_X_FROM_RIGHT_BACK = 52.91  # spec p.11 back view: right outline edge -> FPC connector
+FPC_TAIL_L = 11.48  # spec p.11 back view: bottom outline edge -> end of FPC tail
 FPC_EXIT_W = None  # TODO: measure from drawing  (31-pin FH26-compatible FPC width)
-FPC_TAIL_L = None  # TODO: measure from drawing  (spec p.11: (11.48), reference dim)
 FPC_MIN_BEND_R = None  # TODO: measure from drawing  (FPC datasheet; minimum bend radius)
 
 # ---------------------------------------------------------------------------
@@ -52,6 +55,9 @@ HOLE_MODE = "insert"  # "insert" (M2.5 heat-set) or "through" (plain clearance h
 INSERT_HOLE_D = 3.6  # brief: M2.5 heat-set insert hole
 INSERT_L = None  # TODO: measure from drawing  (length of the insert you buy; sets boss height)
 M25_CLEAR_D = 2.9  # ISO 273 "medium" clearance hole for M2.5
+# TaishanPi 3M uses M3 holes (see boards.py).
+M3_INSERT_HOLE_D = None  # TODO: measure from drawing  (from the M3 insert's datasheet)
+M3_CLEAR_D = 3.4  # ISO 273 "medium" clearance hole for M3
 MIN_HOLE_SPACING = 6.0  # brief: report holes from different boards closer than this
 
 # Board placement on the back plate: {board name: (x, y)} offset of the

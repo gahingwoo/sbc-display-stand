@@ -46,11 +46,28 @@ RASPBERRY_PI = Board(
     source="Raspberry Pi 3B+/4B/5 official mechanical drawing",
 )
 
+# LCSC TaishanPi 3M (立创·泰山派3M, RK3576).
+# Source: LCEDA Pro project "ProPrj_立创·泰山派3M-RK3576开发板_v1.4.epro2", PCB doc:
+#   board outline (layer 11): rectangle 3346.4567 x 2244.0945 mil = 85.0 x 57.0 mm,
+#                             corner radius 118.1102 mil = 3.0 mm
+#   M1..M4 footprint "m3 125x300" (tags 螺丝孔, M3): via drill 125.9842 mil = 3.2 mm,
+#   centres at 137.7953 / 2421.2598 mil (x) and 137.7953 / 2066.9291 mil (y)
+#   = 3.5 / 61.5 mm and 3.5 / 52.5 mm. Same 58 x 49 pattern as the Raspberry Pi,
+#   but the board is 1 mm taller (57 vs 56), so the top holes sit 4.5 mm from the edge.
+# EasyEDA Pro is y-up, so y = 0 is the bottom edge in top view.
+_MIL = 0.0254
 TAISHANPI_3M = Board(
     name="taishanpi_3m",
-    outline=None,  # TODO: measure from drawing
-    holes=None,  # TODO: measure from drawing
+    outline=(3346.4567 * _MIL, 2244.0945 * _MIL),
+    holes=[
+        (137.7953 * _MIL, 137.7953 * _MIL),
+        (2421.2598 * _MIL, 137.7953 * _MIL),
+        (137.7953 * _MIL, 2066.9291 * _MIL),
+        (2421.2598 * _MIL, 2066.9291 * _MIL),
+    ],
+    hole_size="M3",
     standoff_h=P.STANDOFF_H,
+    source="LCEDA Pro PCB v1.4 (board outline layer + M1..M4)",
 )
 
 ESP32_P4 = Board(
