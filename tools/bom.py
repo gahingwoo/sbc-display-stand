@@ -42,7 +42,8 @@ def main():
         ("stand", "out/stand.stl", 1, "on its side, profile flat; M4 holes as teardrops"),
     ] + ([("board_tray", "out/board_tray.stl", 1, "plate-side face down (as exported); all openings through")]
          if tray else []) + [
-    ] + ([("case_foot (removable feet, for lying flat)", "out/case_foot.stl", len(L["feet"]["feet"]),
+    ] + ([("board_cover (lid over the board)", "out/board_cover.stl", 1, "lid top down, flat")]
+         if L.get("cover") else []) + ([("case_foot (removable feet, for lying flat)", "out/case_foot.stl", len(L["feet"]["feet"]),
            "seat face down (as exported)")] if L.get("feet") else []) + [
         ("Test pieces (print first)", "out/strip_test_c015/c025/c035.stl, out/corner_test_c015/c025/c035.stl",
          "1 each", "flat, as exported"),
@@ -52,8 +53,9 @@ def main():
             ("M2.5 × %d pan / cheese head" % P.TRAY_SCREW_L, n_tray_scr,
              f"board tray + back plate → frame inserts ({engagement(P.TRAY_SCREW_L, P.TRAY_T + P.PLATE_T):.1f} mm "
              "in the insert)"),
-            ("M2.5 × %d" % P.TRAY_BOARD_SCREW_L, n_fit,
-             f"board → M-F standoffs ({engagement(P.TRAY_BOARD_SCREW_L, P.PCB_T):.1f} mm in)"),
+            ("M2.5 × %d" % P.TRAY_BOARD_SCREW_L, 0 if L.get("cover") else n_fit,
+             f"board → M-F standoffs ({engagement(P.TRAY_BOARD_SCREW_L, P.PCB_T):.1f} mm in); "
+             "not needed with the board cover (the lid standoffs' studs hold the board)"),
         ]
         standoff_row = [("M2.5 M-F hex standoff, %g AF × %g mm + %g mm stud (stud ASSUMED)"
                          % (P.STANDOFF_HEX_AF, P.TRAY_STANDOFF_H, P.TRAY_STUD_L), n_fit,
@@ -68,12 +70,20 @@ def main():
                          "across corners ≤ 6.096 (TaishanPi keep-out)")]
     n_board_washers = n_fit if tray else 2 * n_board
     n_feet = len(L["feet"]["feet"]) if L.get("feet") else 0
+    cov = L.get("cover")
+    n_lid = n_fit if cov else 0
+    if cov:
+        n_board_washers = 0  # the board is clamped by the lid standoffs' studs, no board screws
     hw = [
         ("M2.5 × %d pan / cheese head (ISO 7045 / 1207)" % P.FRAME_SCREW_L, n_frame - n_tray_scr,
          f"back plate → frame inserts ({engagement(P.FRAME_SCREW_L, P.PLATE_T):.1f} mm in the insert)"),
     ] + board_rows + [
         ("M2.5 × %d" % P.FOOT_SCREW_L, n_feet, "removable feet → seat inserts (from the foot's free end)"),
-        ("M2.5 washer ISO 7089 (Ø%g × %g)" % (P.WASHER_D, P.WASHER_T), n_frame + n_board_washers + n_feet,
+        ("M2.5 × %d" % P.LID_SCREW_L, n_lid, "board cover lid → lid standoffs"),
+        ("M2.5 M-F hex standoff, %g AF × %g mm + %g mm stud (stud ASSUMED)"
+         % (P.STANDOFF_HEX_AF, cov["standoff_h"] if cov else 0, P.TRAY_STUD_L), n_lid,
+         "lid standoffs, on top of the board: the stud goes through the board's hole into the lower standoff"),
+        ("M2.5 washer ISO 7089 (Ø%g × %g)" % (P.WASHER_D, P.WASHER_T), n_frame + n_board_washers + n_feet + n_lid,
          "under every M2.5 head"),
         ("M4 × %d (ISO 7045)" % P.VESA_SCREW_L, n_vesa, "VESA 75: stand → back plate"),
         ("M4 washer ISO 7089 (Ø%g × %g)" % (P.M4_WASHER_D, P.M4_WASHER_T), 2 * n_vesa, "head side + nut side"),

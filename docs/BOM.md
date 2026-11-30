@@ -15,6 +15,7 @@ supports (`export.py` checks overhangs ≤ 45° and the 220 × 220 bed).
 | back_plate_left / back_plate_right | out/back_plate_left.stl, out/back_plate_right.stl | 1 | inner face down, collars and rib up |
 | stand | out/stand.stl | 1 | on its side, profile flat; M4 holes as teardrops |
 | board_tray | out/board_tray.stl | 1 | plate-side face down (as exported); all openings through |
+| board_cover (lid over the board) | out/board_cover.stl | 1 | lid top down, flat |
 | case_foot (removable feet, for lying flat) | out/case_foot.stl | 4 | seat face down (as exported) |
 | Test pieces (print first) | out/strip_test_c015/c025/c035.stl, out/corner_test_c015/c025/c035.stl | 1 each | flat, as exported |
 
@@ -24,8 +25,10 @@ supports (`export.py` checks overhangs ≤ 45° and the 220 × 220 bed).
 |---|---|---|
 | M2.5 × 6 pan / cheese head (ISO 7045 / 1207) | 9 | back plate → frame inserts (3.1 mm in the insert) |
 | M2.5 × 10 pan / cheese head | 4 | board tray + back plate → frame inserts (2.1 mm in the insert) |
-| M2.5 × 6 | 4 | board → M-F standoffs (3.9 mm in) |
+| M2.5 × 6 | 0 | board → M-F standoffs (3.9 mm in); not needed with the board cover (the lid standoffs' studs hold the board) |
 | M2.5 × 8 | 4 | removable feet → seat inserts (from the foot's free end) |
+| M2.5 × 8 | 4 | board cover lid → lid standoffs |
+| M2.5 M-F hex standoff, 5 AF × 20 mm + 6 mm stud (stud ASSUMED) | 4 | lid standoffs, on top of the board: the stud goes through the board's hole into the lower standoff |
 | M2.5 washer ISO 7089 (Ø6 × 0.5) | 21 | under every M2.5 head |
 | M4 × 16 (ISO 7045) | 4 | VESA 75: stand → back plate |
 | M4 washer ISO 7089 (Ø9 × 0.8) | 8 | head side + nut side |

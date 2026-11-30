@@ -60,6 +60,7 @@ it on the frame's ledge.
 | back plate | Screws to the frame from behind. Has two FPC slots, vents, two wall keyholes, a rail along the top edge for add-ons, and two foot seats. | `back_plate.step`; `back_plate_left/right.stl` |
 | board tray | Carries the board's standoffs. Lies on the back plate and is screwed through it into four frame bosses, so pressing on the board loads the frame. Has two of the foot seats. | `board_tray.step/.stl` |
 | stand | Four-bar side profile on the back plate's VESA 75 pattern (M4 + nuts). Tilts the screen to `TILT_DEG` 70°. | `stand.step/.stl` |
+| board cover | Lid over the board, on a second set of 20 mm standoffs stacked on the board's own (their studs replace the board screws). Vent slots; the left and port sides stay open. | `board_cover.step/.stl` |
 | case_foot | Removable foot, ×4, screwed to a seat on the back plate or the tray. | `case_foot.step/.stl` |
 | assemblies | Case + glass stack; and the whole thing standing on the table. | `display_case_assembly.step`, `full_assembly.step` |
 | test pieces | `strip_test_c015/025/035` measure the glass gap; `corner_test_*` the corner fit; `back_plate_test` the hole pattern. | `.step` + `.stl` |
@@ -113,14 +114,22 @@ the stand side.
 - The stand keeps clear of the board, its cables and the outer-edge plugs.
 
 **Case feet (removable).** Four screw-on feet let the case lie flat on its
-back with the board plugged in. They reach 31.6 mm: the bay envelope (board
-+ `BOARD_TOP_H` 17, ASSUMED) plus 3 mm. Asserted: no board, plug or plug
+back with the board plugged in. They reach 39.4 mm: the board cover's lid plus 3 mm. Asserted: no board, plug or plug
 bend space comes within 3 mm of the table. The case keeps only the seats, M2.5
 inserts in a 5 mm boss on the back plate or in the tray. Each foot is a
-separate 26.6 mm post (`case_foot`, ×4) held by an M2.5 × 8 from its free
+separate 34.4 mm post (`case_foot`, ×4) held by an M2.5 × 8 from its free
 end. Fit them to lie the case flat; take them off to stand it or hang it on
 the wall. `FEET_STYLE` "bumper" adds a seat for a silicone pad over the
 screw head.
+
+**Board cover.** A 4.8 mm lid sits on the board's standoffs: a second M-F
+standoff (20 mm, the shortest common length clearing `BOARD_TOP_H` + 1)
+goes on top of the board, its stud through the board's hole into the lower
+standoff, and the lid screws onto it (M2.5 × 8). A press on the lid goes
+down the standoffs into the tray, not into the board. The lid has holes for
+every board's set and a cut-out at the right keyhole. The left side (stand,
+DSI FFC) and the port sides stay open; per-board side panels are a later
+`io_panel`.
 
 **Wall mounting.** Two keyholes, 150 mm apart (ASSUMED sizes). The screw
 head passes into the gap behind the LCM, and its clearance is asserted.
@@ -152,6 +161,8 @@ Take the feet off first; the 5 mm seats and tray then set the wall gap.
 4. Screw the back plate halves to the frame. Then fit the tray with its four
    M2.5 × 10 screws; these replace four of the M2.5 × 6 screws. Lay the
    touch FPC on the tray and screw in the four standoffs for your board.
+   Put the board on, screw the four 20 mm lid standoffs through its holes,
+   and screw the lid on.
 5. Bolt the stand to the VESA holes (M4 × 16, washers, nuts). To lie the
    case flat instead, take the stand off and screw on the four feet.
 

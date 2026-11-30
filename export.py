@@ -1,6 +1,6 @@
 """Build the CORE parts and write STEP + STL to out/.
 
-Core: frame, back plate, board tray, stand, removable case feet (keyholes on the plate),
+Core: frame, back plate, board tray, board cover, stand, removable case feet (keyholes on the plate),
 test pieces. Optional add-ons (top clip, sensor pod + standalone base, PoE
 mount) are NOT built here: each has its own script in addons/<name>/export.py.
 
@@ -268,6 +268,8 @@ def export_stand(C):
           f"M4 x {P.VESA_SCREW_L} from inside, M4 nut on the stand (the one exception to {P.SCREW})")
     print(f"  tilt {P.TILT_DEG:g} deg; front table contact Y = {r['y_front']:.1f}, rear foot Y = {r['y_foot']:.1f} "
           f"(world Y = backwards)")
+    if r.get("feet_note"):
+        print("  " + r["feet_note"])
     print(f"  only the stand touches the table; every case feature is >= {P.TABLE_CLEARANCE:g} mm above it "
           f"(lowest: {r['case_low']:.2f} mm)")
     print(f"  masses: payload {r['payload_mass']:.0f} g (display {P.MASS_DISPLAY:.0f} g and board "
@@ -351,6 +353,21 @@ def main():
     for line in plug_warnings:
         print("  WARNING", line)
     problems = problems + plug_problems
+
+    if C.get("cover") is not None:
+        import board_cover as BCV
+        print("\n[board cover: lid on the board's standoffs]")
+        for line in L["cover_report"]:
+            print("  " + line)
+        hits = S.interference([C["cover"]], [C["frame"], C["back_asm"]] + C["feet"]
+                              + ([C["tray"]] if C["tray"] is not None else []))
+        lso = [p for b in B.ENABLED_BOARDS for p in BCV.lid_standoffs(L, b)]
+        hits += S.interference(lso, [C["frame"], C["back_asm"]] + C["feet"])
+        print("  lid and lid standoffs vs case: " + ("no interference" if not hits else str(hits)))
+        if hits:
+            problems.append("board cover interferes with the case")
+        write_step(C["cover"], "board_cover")
+        write_stl(BCV.build_cover(L), "board_cover")
 
     if L.get("feet"):
         F = L["feet"]

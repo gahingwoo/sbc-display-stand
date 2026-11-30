@@ -43,6 +43,8 @@ def lowest_behind(L, boards):
     """Lowest z (display coords, most negative) of anything behind the case
     that must not touch the table: [(what, z)]."""
     out = [("bay envelope (board top + BOARD_TOP_H)", -(P.PLATE_T + P.STANDOFF_H + P.PCB_T + P.BOARD_TOP_H))]
+    if L.get("cover"):  # the board cover's lid sits further out than the board
+        out.append(("board cover lid", L["cover"]["z"]["lid_top"]))
     for b in boards:
         for con in (b.connectors or ()):
             if con.kind in P.PLUGS:

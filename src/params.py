@@ -409,3 +409,16 @@ FOOT_SEAT_H = BOSS_H  # derived: back plate seat boss height = the tray thicknes
 FOOT_FLOOR = 2 * WALL  # derived: clamped floor of the foot under the screw head
 FOOT_CB_D = SCREW_HEAD_KEEP_D + 2 * 0.25  # ASSUMED 0.25 per side: counterbore for the head + washer
 FOOT_SCREW_L = 8  # M2.5 through the floor into the seat insert; checked in case_feet.py
+
+# ---------------------------------------------------------------------------
+# Board cover (owner decision, option A): a printed lid over the board bay,
+# standing on the board's own standoffs (a second M-F standoff on top of the
+# board, its stud replacing the board screw). Left side (stand, DSI FFC) and
+# the port sides stay open; per-board side panels are the io_panel hook in
+# boards.py (not made yet). board_cover.py.
+# ---------------------------------------------------------------------------
+BOARD_COVER_ENABLED = True  # owner decision
+LID_GAP_MIN = 1.0  # ASSUMED: lid underside at least this far above the bay envelope (board top + BOARD_TOP_H)
+LID_T = 2 * WALL  # derived: lid thickness (stiff enough between 4 standoffs with vent slots in it)
+LID_MARGIN = 1.0  # ASSUMED: lid reach past the bay edges (not on the stand side)
+LID_SCREW_L = 8  # M2.5 + washer through the lid into the upper standoff; checked in board_cover.py

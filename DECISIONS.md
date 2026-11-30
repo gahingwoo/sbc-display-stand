@@ -511,3 +511,21 @@ of each section. Numbers come from `export.py` output unless noted.
     ports, the previews, the viewer and the README. `RASPBERRY_PI_5` stays.
     The generic warning for boards without a 31P DSI connector stays →
     reason: owner.
+78. **Board cover on the board's standoffs** — original: option A as
+    proposed, a lid on four posts screwed into the board tray → problem:
+    placed by rule around the bay, only three posts fit. The stand takes
+    the left side and the cables going down take the bottom-left, and the
+    bay centre fell outside the three → decision: the lid stands on the
+    board's own standoffs, like most SBC cases. A second M-F standoff
+    (20 mm, the shortest common length ≥ `BOARD_TOP_H` + `LID_GAP_MIN`) goes
+    on top of the board, its stud through the board's hole into the lower
+    standoff, replacing the board screw. The lid (`LID_T` 4.8) screws onto
+    it with M2.5 × 8 (2.7 mm in).
+    - The lid has holes for every board's set, 16 vent slots and a cut-out
+      at the right keyhole. The left and port sides are open.
+    - The feet now clear the lid: 39.4 mm, each foot 34.4 mm.
+    - With the feet left on, the case standing on the stand would rest on
+      a foot (1.8 mm), so the standing check now only reports it: take the
+      feet off to stand.
+    - Reason: four supports, one lid for every board, and the load path
+      lid → standoffs → tray → frame.

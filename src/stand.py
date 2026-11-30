@@ -405,6 +405,10 @@ def case_layout(boards=None, thermal_check=True):
         L["tray"] = board_tray.tray_layout(L)
         board_tray.check_tray(L, boards)
     check_reliefs(L)
+    if P.BOARD_COVER_ENABLED and L.get("tray"):  # lid on the board's standoffs (board_cover.py)
+        import board_cover
+        L["cover"] = board_cover.cover_layout(L, boards)
+        L["cover_report"] = board_cover.check_cover(L)
     if P.FEET_ENABLED:  # feet for lying flat (case_feet.py)
         import case_feet
         L["feet"] = case_feet.feet_layout(L, boards)
@@ -1247,8 +1251,13 @@ def build_display_case(boards=None, extra_holes=()):
         import case_feet
         case_feet.check_foot_screw(L)
         feet = case_feet.feet_in_assembly(L)
+    cover = None
+    if L.get("cover"):  # board cover: the lid (lid standoffs are purchased parts)
+        import board_cover
+        cover = board_cover.cover_to_assembly(board_cover.build_cover(L), L)
     assembly = Compound(label="display_case_assembly",
-                        children=[frame, back_asm, *dummy] + ([tray] if tray else []) + feet)
+                        children=[frame, back_asm, *dummy] + ([tray] if tray else []) + feet
+                        + ([cover] if cover else []))
 
     notes = []
     if P.FIT_CLEARANCE is None:
@@ -1260,7 +1269,7 @@ def build_display_case(boards=None, extra_holes=()):
         "layout": L, "frame": frame, "back_plate": back,
         "split": [frame_l, frame_r, back_l, back_r],
         "assembly": assembly, "dummy": dummy, "back_asm": back_asm, "notes": notes, "tray": tray,
-        "feet": feet,
+        "feet": feet, "cover": cover,
     }
 
 
@@ -1408,7 +1417,8 @@ def build_stand(C=None, extra_masses=None):
     if not L["vesa_holes"]:
         raise ValueError("VESA_ENABLED is False: the stand attaches to the VESA holes")
     tilt = _tilt()
-    case_parts = [tilt * C["frame"], tilt * C["back_asm"]] + ([tilt * C["tray"]] if C.get("tray") else [])
+    case_parts = [tilt * C["frame"], tilt * C["back_asm"]] + ([tilt * C["tray"]] if C.get("tray") else []) \
+        + ([tilt * C["cover"]] if C.get("cover") else [])
     glass = [tilt * d for d in C["dummy"]]
     z_min = min(p.bounding_box(optimal=True).min.Z for p in case_parts)
     dz = -z_min + P.TABLE_CLEARANCE  # only the stand touches the table
@@ -1436,11 +1446,12 @@ def build_stand(C=None, extra_masses=None):
     case_low = min(p.bounding_box(optimal=True).min.Z for p in case_parts + glass)
     if case_low < P.TABLE_CLEARANCE - 1e-6:
         raise AssertionError(f"case is {case_low:.2f} mm above the table (< {P.TABLE_CLEARANCE})")
-    if L.get("feet"):  # the feet must not be what the case stands lowest on
+    feet_note = None
+    if L.get("feet"):  # removable: taken off to stand; report how low they would be if left on
         F = L["feet"]
         foot_low = min(_world_yz(f["y"] - F["r"], F["z_table"], dz)[1] for f in F["feet"])
-        if foot_low < case_low + 1e-3:
-            raise AssertionError(f"standing: a case foot is the lowest point ({foot_low:.2f} mm)")
+        feet_note = (f"standing with the feet left on, the lowest foot is {foot_low:.1f} mm above the table "
+                     f"({'OK' if foot_low >= case_low else 'lower than the case: take the feet off to stand'})")
 
     # stand profile in the world YZ plane, extruded along X
     T = P.STAND_T
@@ -1493,6 +1504,7 @@ def build_stand(C=None, extra_masses=None):
     contacts = _low_points(case_parts + [stand], 0.0)
     hull = _hull(contacts)
     report = {"payload_mass": m_pay, "payload_com": com_pay, "stand_mass": m_stand, "case_low": case_low,
+              "feet_note": feet_note,
               "y_front": y_front, "y_foot": y_foot, "hull": hull, "cases": []}
     for name, its in (("with stand mass", items + [(m_stand, (c.X, c.Y, c.Z))]),
                       ("without stand mass", items)):
