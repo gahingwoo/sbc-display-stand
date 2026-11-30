@@ -16,20 +16,23 @@ class Board:
     name: str
     outline: tuple | None  # (w, h), None = not yet known
     holes: list | None = field(default=None)  # [(x, y), ...], None = not yet known
-    hole_size: str = "M2.5"
+    pcb_hole_d: float | None = None  # the board's own mounting-hole diameter
     standoff_h: float | None = None
     source: str = ""
 
     def check(self):
-        """Raise if this board has unknown dimensions."""
+        """Raise if this board has unknown dimensions or its holes can't take SCREW."""
         P.require(
-            **{f"{self.name}.outline": self.outline, f"{self.name}.holes": self.holes}
+            **{f"{self.name}.outline": self.outline, f"{self.name}.holes": self.holes,
+               f"{self.name}.pcb_hole_d": self.pcb_hole_d}
         )
+        if self.pcb_hole_d <= P.SCREW_D:
+            raise ValueError(f"{self.name}: PCB hole {self.pcb_hole_d} mm is too small for {P.SCREW}")
 
 
 # Raspberry Pi 3B+, 4B and 5 share the same footprint.
 # Source: official Raspberry Pi mechanical drawings: board 85 x 56,
-# holes on a 58 x 49 rectangle, 3.5 in from the board edge, M2.5.
+# holes on a 58 x 49 rectangle, 3.5 in from the board edge, 2.75 holes (M2.5 only).
 _PI_EDGE = 3.5
 _PI_HOLES = [
     (_PI_EDGE, _PI_EDGE),
@@ -42,6 +45,7 @@ RASPBERRY_PI = Board(
     name="raspberry_pi",
     outline=(85.0, 56.0),
     holes=_PI_HOLES,
+    pcb_hole_d=2.75,  # official drawing: 2.75 holes -> M2.5 only
     standoff_h=P.STANDOFF_H,
     source="Raspberry Pi 3B+/4B/5 official mechanical drawing",
 )
@@ -54,7 +58,7 @@ RASPBERRY_PI = Board(
 # PCB doc:
 #   board outline (layer 11): rectangle 3346.4567 x 2244.0945 mil = 85.0 x 57.0 mm,
 #                             corner radius 118.1102 mil = 3.0 mm
-#   M1..M4 footprint "m3 125x300" (tags 螺丝孔, M3): via drill 125.9842 mil = 3.2 mm,
+#   M1..M4 (footprint named "m3 125x300" in the file): via drill 125.9842 mil = 3.2 mm,
 #   centres at 137.7953 / 2421.2598 mil (x) and 137.7953 / 2066.9291 mil (y)
 #   = 3.5 / 61.5 mm and 3.5 / 52.5 mm. Same 58 x 49 pattern as the Raspberry Pi,
 #   but the board is 1 mm taller (57 vs 56), so the top holes sit 4.5 mm from the edge.
@@ -69,9 +73,7 @@ TAISHANPI_3M = Board(
         (137.7953 * _MIL, 2066.9291 * _MIL),
         (2421.2598 * _MIL, 2066.9291 * _MIL),
     ],
-    # The PCB has M3 holes (3.2 drill), but we mount it with M2.5 screws so the
-    # plate uses one screw size for every board. M2.5 passes through 3.2.
-    hole_size="M2.5",
+    pcb_hole_d=125.9842 * _MIL,  # 3.2 mm drill; mounted with SCREW (M2.5) like every board
     standoff_h=P.STANDOFF_H,
     source="LCEDA Pro PCB v1.4 (board outline layer + M1..M4)",
 )
@@ -126,14 +128,14 @@ def placed_holes(boards, plate_w, plate_h):
     return out
 
 
-SHARED_TOL = 0.01  # holes closer than this with the same screw size are one shared hole
+SHARED_TOL = 0.01  # holes closer than this are one shared hole (all boards use SCREW)
 
 
 def clash_report(boards, plate_w, plate_h, min_spacing=P.MIN_HOLE_SPACING):
     """Check holes from different boards. Holes are never moved.
 
     Returns (problems, shared):
-      shared   - holes that coincide (< SHARED_TOL) with the same screw size;
+      shared   - holes that coincide (< SHARED_TOL);
                  cut once and used by both boards.
       problems - any other pair closer than `min_spacing`.
     """
@@ -144,8 +146,8 @@ def clash_report(boards, plate_w, plate_h, min_spacing=P.MIN_HOLE_SPACING):
             continue
         d = hypot(xa - xb, ya - yb)
         pair = f"{ba.name} ({xa:.2f}, {ya:.2f}) vs {bb.name} ({xb:.2f}, {yb:.2f})"
-        if d < SHARED_TOL and ba.hole_size == bb.hole_size:
-            shared.append(f"SHARED: {pair}, {ba.hole_size}")
+        if d < SHARED_TOL:
+            shared.append(f"SHARED: {pair}, {P.SCREW}")
         elif d < min_spacing:
             kind = "CLASH" if d < SHARED_TOL else "TOO CLOSE"
             problems.append(f"{kind}: {pair} -> {d:.2f} mm < {min_spacing} mm")
@@ -157,7 +159,7 @@ def unique_holes(boards, plate_w, plate_h):
     out = []
     for b, x, y in placed_holes(boards, plate_w, plate_h):
         if not any(
-            hypot(x - ox, y - oy) < SHARED_TOL and b.hole_size == ob.hole_size
+            hypot(x - ox, y - oy) < SHARED_TOL
             for ob, ox, oy in out
         ):
             out.append((b, x, y))

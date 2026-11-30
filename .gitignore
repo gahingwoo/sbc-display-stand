@@ -3,3 +3,9 @@ out/
 __pycache__/
 *.pyc
 .DS_Store
+
+# Vendor drawings: never commit (licensing / not ours)
+*.dwg
+*.DWG
+*.dxf
+*.DXF

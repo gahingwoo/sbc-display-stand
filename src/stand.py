@@ -27,21 +27,14 @@ import params as P
 _A = (Align.MIN, Align.MIN, Align.MIN)
 
 
-_HOLE_D = {
-    # hole_size: {HOLE_MODE: params name}
-    "M2.5": {"insert": "INSERT_HOLE_D", "through": "M25_CLEAR_D"},
-    "M3": {"insert": "M3_INSERT_HOLE_D", "through": "M3_CLEAR_D"},
-}
-
-
-def board_hole_d(board):
-    """Plate hole diameter for `board`, from its screw size and HOLE_MODE."""
-    if P.HOLE_MODE not in ("insert", "through"):
-        raise ValueError(f"params.HOLE_MODE must be 'insert' or 'through', got {P.HOLE_MODE!r}")
-    if board.hole_size not in _HOLE_D:
-        raise ValueError(f"{board.name}: no hole diameter for screw size {board.hole_size!r}")
-    name = _HOLE_D[board.hole_size][P.HOLE_MODE]
-    return P.require(**{name: getattr(P, name)})
+def board_hole_d(board=None):
+    """Board-mount hole diameter: insert hole or SCREW clearance (HOLE_MODE).
+    Every board uses the same SCREW, so `board` is only kept for callers."""
+    if P.HOLE_MODE == "insert":
+        return P.INSERT_HOLE_D
+    if P.HOLE_MODE == "through":
+        return P.SCREW_CLEAR_D
+    raise ValueError(f"params.HOLE_MODE must be 'insert' or 'through', got {P.HOLE_MODE!r}")
 
 
 def test_plate_size(boards=None):
@@ -164,7 +157,7 @@ def case_layout(boards=None):
     # Frame screws (insert in frame boss, clearance hole in back plate):
     # the 4 sensor-pocket corners, plus top and bottom screws that tie the
     # staggered halves together.
-    m25 = boss_d(P.INSERT_HOLE_D)
+    sb = boss_d(P.INSERT_HOLE_D)
     px0, py0, px1, py1 = L["pocket_sensor"]
     xb, xf = L["split_back"], L["split_frame"]
     lo, hi = min(xb, xf), max(xb, xf)
@@ -172,14 +165,14 @@ def case_layout(boards=None):
     # axis lies exactly on a pocket wall plane (OCC makes an invalid solid
     # when the drill-point apex touches the wall plane).
     k = P.INSERT_HOLE_D / 4
-    xs = [px0 + k, lo - m25, (lo + hi) / 2, hi + m25, px1 - k]
+    xs = [px0 + k, lo - sb, (lo + hi) / 2, hi + sb, px1 - k]
     L["frame_screws"] = [(x, y) for x in xs for y in (py0 + k, py1 - k)]
-    L["frame_boss_d"] = m25
+    L["frame_boss_d"] = sb
 
     # Features that a split line must not cross: (name, x, radius)
     feats = [(f"{b.name} mount", x, (boss_d(hole_d[b.name]) if P.HOLE_MODE == "insert" else hole_d[b.name]) / 2)
              for b, x, y in L["board_holes"]]
-    feats += [("frame screw boss", x, m25 / 2) for x, y in L["frame_screws"]]
+    feats += [("frame screw boss", x, sb / 2) for x, y in L["frame_screws"]]
     feats += [("vent", x, r) for x, r in L.get("vents_x", [])]  # vents not modelled yet
     L["split_features"] = feats
     check_splits(L)
@@ -228,7 +221,7 @@ def build_back_plate(L):
     t = P.PLATE_T
     plate = _rbox(to_back(x1), y0, to_back(x0), y1, L["outline_r"], 0, t)
     for x, y in L["frame_screws"]:
-        plate -= Pos(to_back(x), y, t / 2) * Cylinder(P.M25_CLEAR_D / 2, t * 3)
+        plate -= Pos(to_back(x), y, t / 2) * Cylinder(P.SCREW_CLEAR_D / 2, t * 3)
     plate = add_board_mounts(plate, [(b, to_back(x), y) for b, x, y in L["board_holes"]], t)
     plate.label = "back_plate"
     return plate
