@@ -14,7 +14,14 @@ What it does
      per part), then packs it with gltfpack (meshopt compression, optional
      simplification).
   4. Writes index.html from tools/viewer_template.html with a manifest
-     (labels, materials, explode vectors, sources).
+     (labels, materials, explode vectors, sources, the screen's corners and
+     the annotation points, all computed from the layout).
+  5. Checks the stand's mesh in the GLB against the build123d solid
+     (triangles, bounding box, volume, cross-section).
+
+    --finish white        the frame colour the page opens with (default dark)
+    --screenshots         out/viewer/screenshots/*.png, with checks
+    --renders             out/viewer/renders/*.png: four 1920 px stills
 
 Board models
   raspberry_pi_5
@@ -101,19 +108,33 @@ PF_VERSION = "6.1.0"  # @patternfly/patternfly (CSS only)
 LIN_DEFL, ANG_DEFL = 0.05, 0.3  # tessellation (mm, rad)
 PI_TRIS = 140_000  # triangle budget of the Pi 5 model after simplification
 FPC_T = 0.15  # ASSUMED: drawn thickness of the panel's FPC tails (visual only)
+# The DSI cable as shown (owner's spec of the stock cable): 31P, 0.3 mm pitch, 9.6 wide, 0.15 thick, 150 mm long.
+DSI_FFC = dict(pins=31, pitch=0.3, width=9.6, t=0.15, stock_len=150.0)
+TOUCH_EXT_T = 0.15  # ASSUMED: drawn thickness of the 6P FFC extension (visual only)
+TOUCH_ADAPTER_DRAWN = (12.0, 8.0, 1.6)  # ASSUMED, a mark only: params.TOUCH_ADAPTER_SIZE is still TODO
+FRAME_FINISH = "dark"  # the frame colour the page opens with: "dark" or "white" (--finish; a switch on the page)
+FINISHES = {  # base colours of the printed case parts per finish (sRGB 0..1); the back plate a little lighter
+    "dark": {"petg_frame": (0.105, 0.11, 0.115), "petg_back": (0.19, 0.195, 0.205), "petg": (0.15, 0.155, 0.165)},
+    "white": {"petg_frame": (0.86, 0.86, 0.84), "petg_back": (0.90, 0.90, 0.89), "petg": (0.80, 0.80, 0.79)},
+}
+RENDER_SIZE = (1920, 1280)
+RENDER_BACKGROUND = "#f4f5f7"  # plain light backdrop of the stills
 MIL = 0.0254
 
 # Material classes: base colour (sRGB 0..1), metalness, roughness, extras.
 CATS = {
-    "petg": dict(color=(0.42, 0.44, 0.46), metalness=0.0, roughness=0.85, zh="PETG 打印件"),
-    "petg_stand": dict(color=(0.33, 0.35, 0.37), metalness=0.0, roughness=0.85, zh="PETG 打印件"),
+    "petg": dict(color=FINISHES[FRAME_FINISH]["petg"], metalness=0.0, roughness=0.9, zh="PETG 打印件"),
+    "petg_frame": dict(color=FINISHES[FRAME_FINISH]["petg_frame"], metalness=0.0, roughness=0.92, zh="PETG 打印件"),
+    "petg_back": dict(color=FINISHES[FRAME_FINISH]["petg_back"], metalness=0.0, roughness=0.9, zh="PETG 打印件"),
+    "petg_stand": dict(color=(0.27, 0.40, 0.46), metalness=0.0, roughness=0.8, zh="PETG 打印件"),  # muted accent
+    "ffc": dict(color=(0.86, 0.86, 0.83), metalness=0.0, roughness=0.45, zh="FFC 排线"),
     "petg_addon": dict(color=(0.52, 0.50, 0.44), metalness=0.0, roughness=0.85, zh="PETG 可选件"),
-    "glass": dict(color=(0.02, 0.02, 0.025), metalness=0.0, roughness=0.06, clearcoat=1.0, zh="玻璃"),
+    "glass": dict(color=(0.015, 0.015, 0.02), metalness=0.0, roughness=0.08, clearcoat=1.0, zh="玻璃"),
     "screen": dict(color=(0.03, 0.05, 0.09), metalness=0.0, roughness=0.04, clearcoat=1.0, zh="显示区"),
     "sensor": dict(color=(0.10, 0.12, 0.14), metalness=0.0, roughness=0.15, clearcoat=0.6, zh="触摸 sensor"),
     "lcm": dict(color=(0.62, 0.64, 0.66), metalness=0.85, roughness=0.4, zh="LCM 背板"),
     "fpc": dict(color=(0.80, 0.50, 0.12), metalness=0.1, roughness=0.5, zh="FPC"),
-    "brass": dict(color=(0.83, 0.66, 0.28), metalness=1.0, roughness=0.3, zh="黄铜"),
+    "brass": dict(color=(0.83, 0.66, 0.28), metalness=1.0, roughness=0.24, zh="黄铜"),
     "pcb": dict(color=(0.05, 0.33, 0.14), metalness=0.0, roughness=0.55, zh="PCB"),
     "pcb_placeholder": dict(color=(0.16, 0.30, 0.42), metalness=0.0, roughness=0.6, zh="占位 PCB"),
     "conn_metal": dict(color=(0.75, 0.76, 0.78), metalness=0.95, roughness=0.3, zh="金属外壳连接器"),
@@ -136,8 +157,6 @@ CATS = {
 # build is skipped with one line.
 # ---------------------------------------------------------------------------
 ADDON_MODULES = {  # key: (directory under the repo root, module, its params module)
-    "top_clip": ("addons/top-clip", "top_clip", "clip_params"),
-    "sensor_pod": ("addons/sensor-pod", "sensor_pod", "pod_params"),
     "poe_mount": ("addons/poe-mount", "poe_mount", "poe_params"),
 }
 
@@ -156,23 +175,9 @@ def load_addons():
     return mods
 
 
-def addon_param(name):
-    """A parameter of an optional module: params.py, else the addon's own params file."""
-    if hasattr(P, name):
-        return getattr(P, name)
-    for _, _, pmod in ADDON_MODULES.values():
-        try:
-            m = importlib.import_module(pmod)
-        except Exception:  # noqa: BLE001
-            continue
-        if hasattr(m, name):
-            return getattr(m, name)
-    raise AttributeError(name)
-
-
 def addon_parts(mods, C):
     """{key: [(id, zh label, cat, part in DISPLAY coords, explode)]}. Mirrors
-    export.py (export_top_clip / export_sensor_pod / export_poe_mount)."""
+    the add-on's own export script (addons/poe-mount/export.py)."""
     L = C["layout"]
     out = {}
 
@@ -184,40 +189,12 @@ def addon_parts(mods, C):
         except Exception as e:  # noqa: BLE001
             print(f"  addon {key}: skipped, build failed ({type(e).__name__}: {e})")
 
-    state = {}
-
-    def clip():
-        TC = mods["top_clip"]
-        v = addon_param("TOP_CLIP_VARIANT")
-        state["T"] = T = TC.clip_layout(L)
-        state["variant"] = v
-        return [("top_clip", f"顶部夹（{v} 变体，可选）", "petg_addon", TC.build_clip(L, T, v), (0, 45, 0))]
-
-    def pod():
-        SPm, TC = mods["sensor_pod"], mods["top_clip"]
-        T, v = state["T"], state["variant"]
-        if v not in ("sensors_only", "both"):
-            raise RuntimeError(f"clip variant {v} has no pod bay")
-        PL = SPm.pod_layout()
-        W = addon_param("POD_OUTLINE")[0]
-        x0, x1 = T["spans"][v]
-        px = x1 - P.WALL - W if v == "sensors_only" else x0 + P.WALL
-        yf1 = L["outline"][3] + addon_param("CLIP_GAP") + P.WALL
-        place = Pos(px, yf1, TC._z_levels(L)["bay_back"] + addon_param("POD_LID_T"))
-        return [("sensor_pod", "传感器舱（可选，装在顶部夹里）", "petg_addon", place * SPm.build_pod(PL), (0, 45, 45)),
-                ("sensor_pod_lid", "传感器舱后盖", "petg_addon", place * SPm.build_lid(PL), (0, 45, -25))]
-
     def poe():
         PM = mods["poe_mount"]
         M = PM.mount_layout(L)
         return [("poe_mount", "PoE 分离器托架（可选）", "petg_addon", PM.build_mount(M), (0, 0, -55)),
                 ("poe_splitter", "PoE 分离器（外购件包络，尺寸 ASSUMED）", "splitter", PM.splitter_dummy(M), (0, 0, -95))]
 
-    attempt("top_clip", clip)
-    if "top_clip" in out:
-        attempt("sensor_pod", pod)
-    elif "sensor_pod" in mods:
-        print("  addon sensor_pod: skipped (it is shown inside the top clip, which is not available)")
     attempt("poe_mount", poe)
     return out
 
@@ -902,7 +879,7 @@ def pack(raw, out, keep_names=True, tri_budget=None):
     return tris, tris2
 
 
-def write_group(name, parts, tmp, manifest, to_world=None, tri_budget=None):
+def write_group(name, parts, tmp, manifest, to_world=None, tri_budget=None, raw_check=None):
     """parts: [(id, zh, cat, shape)] -> out/viewer/<name>.glb, one named mesh each."""
     kids = []
     for pid, zh, cat, shape in parts:
@@ -916,6 +893,8 @@ def write_group(name, parts, tmp, manifest, to_world=None, tri_budget=None):
     _, names = glb_stats(raw)
     missing = [pid for pid, *_ in parts if pid not in names]
     assert not missing, f"{name}: parts without a named node in the GLB: {missing}"
+    if raw_check:
+        raw_check(raw)
     out = OUT / f"{name}.glb"
     t0, t1 = pack(raw, out, keep_names=True, tri_budget=tri_budget)
     manifest["files"][name] = {"file": out.name, "bytes": out.stat().st_size, "triangles": t1,
@@ -952,61 +931,356 @@ def display_extras(L):
 
 
 # ---------------------------------------------------------------------------
+# Cables of the fitted board (display coords): the DSI FFC and the touch
+# extension leave the case by two different slots and are drawn separately.
+# ---------------------------------------------------------------------------
+def ribbon(points, w, t):
+    """A flat cable along a 3D polyline whose segments are horizontal (in the
+    display's XY plane) or vertical (along Z). One box per segment, bends as
+    square corners. Returns (solid, drawn length)."""
+    def flat(a, b):
+        return math.hypot(b[0] - a[0], b[1] - a[1])
+    segs = [(a, b) for a, b in zip(points, points[1:]) if flat(a, b) > 1e-6 or abs(b[2] - a[2]) > 1e-6]
+    angs = [math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) if flat(a, b) > 1e-6 else None for a, b in segs]
+    for i, v in enumerate(angs):  # a vertical leg lies across the run it meets
+        if v is None:
+            near = [x for x in angs[i + 1:] + angs[:i][::-1] if x is not None]
+            angs[i] = near[0] if near else 0.0
+    out, length = None, 0.0
+    for (a, b), ang in zip(segs, angs):
+        mid = Pos((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+        h, dz = flat(a, b), abs(b[2] - a[2])
+        length += h + dz
+        box = Box(h + t, w, t) if h > 1e-6 else Box(t, w, dz + t)
+        piece = mid * Rot(0, 0, ang) * box
+        out = piece if out is None else out + piece
+    return out, length
+
+
+def board_cables(L, board):
+    """[(id, zh, cat, solid in display coords)] for `board`: its DSI FFC and
+    its 6P touch extension, along the paths stand.board_connector_report()
+    checked (L["ffc_paths"]: slot or adapter -> past the board edge ->
+    connector), in 3D:
+      DSI    out of the LCM slot from the LCM's back, flat at the slot collar's
+             top + FPC_MIN_BEND_R above the back plate, then to the connector's
+             level and into it.
+      touch  from the 6P adapter at the end of the panel's touch tail (which
+             lies on the board tray, stand.touch_run), flat on the tray, then
+             to the connector's level and into it."""
+    if "ffc_paths" not in L:
+        S.board_connector_report(L)
+    z_board = -(P.PLATE_T + P.STANDOFF_H)  # the board's bottom face
+    z_lcm_back = L["z_ledge"] - P.SCA_T - P.SENSOR_T - P.OCA_T - P.LCM_T
+    z_dsi = -(L["slot_t"] + P.FPC_MIN_BEND_R)  # collar top + bend radius
+    z_touch = L["z_ledge"] - P.SCA_T - P.SENSOR_T - L["touch_run"]["drop"] - FPC_T  # on the touch tail's end
+    cons = {c.name: c for c in (board.connectors or ())}
+    out = []
+    for bname, cname, (p0, pa, pc), hw, _clear in L.get("ffc_paths", []):
+        con = cons.get(cname)
+        if bname != board.name or con is None:
+            continue
+        ch = con.height if con.height is not None else 1.0  # ASSUMED where boards.py has no connector height
+        z_con = z_board + ch / 2 if con.side == "bottom" else z_board - P.PCB_T - ch / 2
+        if con.kind == "dsi":
+            pts = [(*p0, z_lcm_back), (*p0, z_dsi), (*pa, z_dsi), (*pa, z_con), (*pc, z_con)]
+            solid, n = ribbon(pts, 2 * hw, DSI_FFC["t"])
+            zh = (f"DSI FFC：{DSI_FFC['pins']}P，{DSI_FFC['pitch']:g} mm 间距，宽 {2 * hw:g}，厚 {DSI_FFC['t']:g}。"
+                  f"从 LCM 槽穿出接到 {cname}，画出的走线长 {n:.0f} mm（原装线 {DSI_FFC['stock_len']:g} mm，余量没有画）")
+            out.append((f"dsi_ffc_{bname}", zh, "ffc", solid))
+        elif con.kind == "touch":
+            pts = [(*p0, z_touch), (*pa, z_touch), (*pa, z_con), (*pc, z_con)]
+            solid, n = ribbon(pts, 2 * hw, TOUCH_EXT_T)
+            zh = (f"触摸 6P FFC 延长线：宽 {2 * hw:g}。从板托上的 6P 转接板接到 {cname}，画出的走线长 {n:.0f} mm"
+                  f"（`TOUCH_EXT_LEN` {P.TOUCH_EXT_LEN:g} mm，ASSUMED）")
+            out.append((f"touch_ext_{bname}", zh, "ffc", solid))
+    return out
+
+
+def touch_adapter(L):
+    """The 6P adapter at the end of the touch tail: a mark only (its size is TODO in params)."""
+    x, y = L["touch_run"]["adapter"]
+    w, h, t = TOUCH_ADAPTER_DRAWN
+    z = L["z_ledge"] - P.SCA_T - P.SENSOR_T - L["touch_run"]["drop"] - FPC_T
+    return ("touch_adapter", "触摸 6P 转接板（外购件，尺寸 TODO，这里只是示意）", "pcb_placeholder",
+            S._box(x - w / 2, y - h / 2, x + w / 2, y + h / 2, z - t, z), (0, 0, -18))
+
+
+# ---------------------------------------------------------------------------
+# Annotation points and the lit screen: places from the layout, never by eye
+# ---------------------------------------------------------------------------
+def hotspots(L, to_gl, back):
+    """Four points on the back of the case (display coords -> glTF)."""
+    vx = sum(x for x, _ in L["vesa_holes"]) / len(L["vesa_holes"])
+    vy = sum(y for _, y in L["vesa_holes"]) / len(L["vesa_holes"])
+    centred = abs(vx - P.COVER_W / 2) < 0.5 and abs(vy - P.COVER_H / 2) < 0.5
+    bx0, by0, bx1, by1 = L["bay"]
+    tray = L.get("tray")
+    tx0, ty0, tx1, ty1 = tray["box"] if tray else L["bay"]
+    z_plate = -P.PLATE_T
+    z_board_top = -(P.PLATE_T + P.STANDOFF_H + P.PCB_T)
+    kx, ky = max(L["keyholes"], key=lambda k: abs(k[0] - (bx0 + bx1) / 2))  # the keyhole away from the board
+    boards = "、".join(dict.fromkeys(
+        "泰山派" if b.name.startswith("taishanpi") else "树莓派" if b.name.startswith("raspberry") else "驱动板"
+        for b in B.ENABLED_BOARDS))
+    pts = [
+        ("vesa", f"VESA {P.VESA_PITCH:g}" + (" 居中" if centred else ""),
+         f"支架用 M4 螺丝和螺母装在背板的 VESA {P.VESA_PITCH:g} 孔位上，把屏幕撑成 {P.TILT_DEG:g}°。"
+         + ("孔位在外壳正中。" if centred else ""),
+         (vx, vy, z_plate - P.STAND_T)),
+        ("tray", f"板托：{boards.replace('、', '/')}通用",
+         f"板托上是一个固定的板区，{boards}都装在这里，一次装一块。板子架在铜柱上，离背板 {P.STANDOFF_H:g} mm。",
+         # on the tray, beside the board bay (the board itself would hide a point at the tray's middle)
+         ((bx1 + tx1) / 2 if tx1 - bx1 > bx0 - tx0 else (tx0 + bx0) / 2, (by0 + by1) / 2,
+          z_plate - (P.TRAY_T if tray else 0))),
+        ("usb", "USB 朝下走线", "板子的 USB 和网口朝下，线从板区的下边缘直接往下走。",
+         ((bx0 + bx1) / 2, by0, z_board_top)),
+        ("wall", "可挂墙", f"背板上有两个钥匙孔，间距 {P.KEYHOLE_SPACING:g} mm，可以直接挂在墙上的螺丝上。挂之前取下外壳脚。",
+         (kx, ky, z_plate)),
+    ]
+    return [{"id": i, "label": label, "text": text, "pos": to_gl(p), "normal": back} for i, label, text, p in pts]
+
+
+def screen_quad(L, to_gl):
+    """Corners (bl, br, tr, tl) of the display's active area, just in front of the cover glass."""
+    z = L["z_ledge"] + (P.ADHESIVE_T or 0.0) + P.COVER_T + 0.08
+    x0, x1 = P.DISPLAY_AA_CX - P.DISPLAY_AA_W / 2, P.DISPLAY_AA_CX + P.DISPLAY_AA_W / 2
+    y0, y1 = P.COVER_H / 2 - P.DISPLAY_AA_H / 2, P.COVER_H / 2 + P.DISPLAY_AA_H / 2
+    return {"node": "display_active_area", "width": P.DISPLAY_AA_W, "height": P.DISPLAY_AA_H,
+            "corners": [to_gl(p) for p in ((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z))]}
+
+
+# ---------------------------------------------------------------------------
+# The stand in the GLB against the build123d solid
+# ---------------------------------------------------------------------------
+def glb_node_triangles(glb, name):
+    """World-space triangles (n, 3, 3), in world mm Z-up, of the node `name` in an uncompressed GLB."""
+    g = pygltflib.GLTF2().load(str(glb))
+    blob = g.binary_blob()
+    ctype = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}
+
+    def acc(i):
+        a = g.accessors[i]
+        bv = g.bufferViews[a.bufferView]
+        n = {"SCALAR": 1, "VEC3": 3}[a.type]
+        assert not bv.byteStride or bv.byteStride == n * np.dtype(ctype[a.componentType]).itemsize
+        return np.frombuffer(blob, ctype[a.componentType], a.count * n,
+                             (bv.byteOffset or 0) + (a.byteOffset or 0)).reshape(a.count, n)
+
+    def local(node):
+        if node.matrix:
+            return np.array(node.matrix, float).reshape(4, 4).T
+        m = np.eye(4)
+        if node.rotation:
+            x, y, z, w = node.rotation
+            m[:3, :3] = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                         [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                         [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
+        if node.scale:
+            m[:3, :3] = m[:3, :3] * np.array(node.scale, float)
+        if node.translation:
+            m[:3, 3] = node.translation
+        return m
+
+    tris = []
+
+    def walk(i, parent, inside):
+        node = g.nodes[i]
+        m = parent @ local(node)
+        inside = inside or node.name == name
+        if inside and node.mesh is not None:
+            for prim in g.meshes[node.mesh].primitives:
+                v = acc(prim.attributes.POSITION).astype(float)
+                v = (m @ np.c_[v, np.ones(len(v))].T).T[:, :3] * 1000.0  # metres -> mm
+                v = np.c_[v[:, 0], -v[:, 2], v[:, 1]]  # glTF Y-up -> world Z-up
+                idx = acc(prim.indices).reshape(-1, 3) if prim.indices is not None else np.arange(len(v)).reshape(-1, 3)
+                tris.append(v[idx])
+        for c in node.children or []:
+            walk(c, m, inside)
+    for root in g.scenes[g.scene or 0].nodes:
+        walk(root, np.eye(4), False)
+    return np.concatenate(tris)
+
+
+def check_stand_mesh(raw_glb, stand, L):
+    """The stand as exported (triangles of the node "stand" in the GLB)
+    against the solid from stand.build_stand(): bounding box, volume, and the
+    cross-section at the middle of its width (the four-bar side profile).
+    Raises if they differ; returns the numbers for the manifest."""
+    t = glb_node_triangles(raw_glb, "stand")
+    a, b, c = t[:, 0], t[:, 1], t[:, 2]
+    vol = abs(np.einsum("ij,ij->i", a, np.cross(b, c)).sum()) / 6.0
+    lo, hi = t.reshape(-1, 3).min(0), t.reshape(-1, 3).max(0)
+    bb = stand.bounding_box()
+    want_lo, want_hi = np.array([bb.min.X, bb.min.Y, bb.min.Z]), np.array([bb.max.X, bb.max.Y, bb.max.Z])
+    # section at X = xm: every triangle the plane cuts gives one segment, turned so the material is on its left
+    sx0, _, sx1, _ = L["stand_rect"]
+    xm = (sx0 + sx1) / 2
+    n = np.cross(b - a, c - a)
+    area2, pts = 0.0, []
+    for tri, nn in zip(t, n):
+        d = tri[:, 0] - xm
+        if d.min() >= 0 or d.max() <= 0:
+            continue
+        cut = []
+        for i in range(3):
+            p, q, dp, dq = tri[i], tri[(i + 1) % 3], d[i], d[(i + 1) % 3]
+            if (dp < 0) != (dq < 0):
+                cut.append(p + (q - p) * dp / (dp - dq))
+        if len(cut) != 2:
+            continue
+        p, q = cut[0][1:], cut[1][1:]
+        if (q[0] - p[0]) * nn[2] - (q[1] - p[1]) * nn[1] < 0:  # direction = normal turned a quarter in the plane
+            p, q = q, p
+        area2 += p[0] * q[1] - p[1] * q[0]
+        pts += [tuple(p), tuple(q)]
+    section = abs(area2) / 2
+    slab = 0.2
+    want_section = (stand & S._box(xm - slab / 2, bb.min.Y - 1, xm + slab / 2, bb.max.Y + 1, bb.min.Z - 1,
+                                   bb.max.Z + 1)).volume / slab
+    # convex hull of the section = the profile's outline; what is not material is the opening between the bars
+    pts = sorted(set((round(y, 3), round(z, 3)) for y, z in pts))
+
+    def half(seq):
+        h = []
+        for p in seq:
+            while len(h) >= 2 and (h[-1][0] - h[-2][0]) * (p[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (p[0] - h[-2][0]) <= 0:
+                h.pop()
+            h.append(p)
+        return h[:-1]
+    hull = half(pts) + half(pts[::-1])
+    outline = abs(sum(p[0] * q[1] - p[1] * q[0] for p, q in zip(hull, hull[1:] + hull[:1]))) / 2
+    res = {"triangles": int(len(t)), "volume_glb": round(float(vol), 1), "volume_solid": round(stand.volume, 1),
+           "bbox_glb": [round(float(v), 2) for v in hi - lo], "bbox_solid": [round(float(v), 2) for v in want_hi - want_lo],
+           "section_glb": round(float(section), 1), "section_solid": round(want_section, 1),
+           "section_outline": round(float(outline), 1), "open_share": round(1 - section / outline, 3),
+           "width": round(sx1 - sx0, 1)}
+    print(f"  stand in the GLB: {res['triangles']} triangles; bbox {res['bbox_glb']} (solid {res['bbox_solid']}); "
+          f"volume {res['volume_glb']} mm^3 (solid {res['volume_solid']})")
+    print(f"    section at mid width: {res['section_glb']} mm^2 of material (solid {res['section_solid']}) in an outline of "
+          f"{res['section_outline']} mm^2: {res['open_share'] * 100:.0f} % of the side profile is open; "
+          f"the profile is extruded {res['width']} mm along X, so from straight behind only the rear bar's face shows")
+    assert np.allclose(lo, want_lo, atol=0.2) and np.allclose(hi, want_hi, atol=0.2), "stand: GLB bounding box != solid"
+    assert abs(vol - stand.volume) < 0.01 * stand.volume, "stand: GLB volume != solid"
+    assert abs(section - want_section) < 0.02 * want_section, "stand: GLB cross-section != solid"
+    assert res["open_share"] > 0.3, "stand: the side profile is not an open frame"
+    return res
+
+
+# ---------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--screenshots", action="store_true",
                     help="also render out/viewer/screenshots/*.png (needs `pip install playwright` and Google Chrome)")
     ap.add_argument("--screenshots-only", action="store_true", help="only the screenshots, from the existing page")
+    ap.add_argument("--renders", action="store_true",
+                    help=f"also write out/viewer/renders/*.png: four {RENDER_SIZE[0]} px stills on a plain background")
+    ap.add_argument("--renders-only", action="store_true", help="only the stills, from the existing page")
+    ap.add_argument("--page-only", action="store_true",
+                    help="only index.html, from the template and the manifest.json of the last full build")
+    ap.add_argument("--finish", choices=sorted(FINISHES), default=FRAME_FINISH,
+                    help="frame colour the page opens with (the page has a switch for it)")
     args = ap.parse_args()
     t_start = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
-    if not args.screenshots_only:
+    if args.page_only:
+        write_page(json.loads((OUT / "manifest.json").read_text(encoding="utf-8")))
+    elif not (args.screenshots_only or args.renders_only):
+        for cat, colour in FINISHES[args.finish].items():
+            CATS[cat]["color"] = colour
         with tempfile.TemporaryDirectory(prefix="sbc-viewer-") as d:  # uncompressed GLBs
-            build(Path(d), t_start)
+            build(Path(d), t_start, args.finish)
     if args.screenshots or args.screenshots_only:
         screenshots()
+    if args.renders or args.renders_only:
+        renders(args.finish)
 
 
 VIEWPORTS = {"desktop": (1440, 900), "phone": (375, 812)}
 SHOTS = [  # (name, state for window.viewer.set); each is taken per theme and per viewport
-    ("iso", dict(view="iso", board="taishanpi_3m", addons=[], explode=0)),
-    ("back", dict(view="back", board="raspberry_pi_5", addons=[], explode=0)),
+    ("hero", dict(view="hero", board="taishanpi_3m", addons=[], explode=0, finish="dark")),
+    ("hero_white", dict(view="hero", board="taishanpi_3m", addons=[], explode=0, finish="white")),
+    ("back", dict(view="back", board="taishanpi_3m", addons=[], explode=0, finish="dark")),
+    ("back_pi5", dict(view="back", board="raspberry_pi_5", addons=[], explode=0)),
     ("exploded", dict(view="rear", board="taishanpi_3m", addons=[], explode=1)),
     ("back_1m", dict(view="back", board="taishanpi_1m", addons=[], explode=0)),
-    ("addons", dict(view="rear", board="driver_board", addons=["top_clip", "sensor_pod", "poe_mount"], explode=0)),
+    ("addons", dict(view="rear", board="driver_board", addons=["poe_mount"], explode=0)),
 ]
+RENDERS = [  # (file, state): the stills of --renders
+    ("1_front_screen_on", dict(view="front", board="taishanpi_3m", addons=[], explode=0)),
+    ("2_three_quarter", dict(view="hero", board="taishanpi_3m", addons=[], explode=0)),
+    ("3_back_taishanpi_3m", dict(view="back", board="taishanpi_3m", addons=[], explode=0)),
+    ("4_exploded", dict(view="rear", board="taishanpi_3m", addons=[], explode=1)),
+]
+CHROME_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
 
 
-def screenshots():
-    """Headless Google Chrome (through playwright) on a local http.server:
-    light and dark, desktop and phone width. Also checks, per theme and
-    width: no console errors, no horizontal overflow, the theme class, the
-    switch (clicked on its label) and the hover tooltip."""
+def _serve():
     import functools
     import http.server
     import threading
-    from playwright.sync_api import sync_playwright
 
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(OUT)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{srv.server_address[1]}/index.html"
+    return srv, f"http://127.0.0.1:{srv.server_address[1]}/index.html"
+
+
+def renders(finish=FRAME_FINISH):
+    """Four stills of the model alone on a plain light background, RENDER_SIZE
+    pixels, drawn by the page itself (window.viewer.snapshot) in headless
+    Google Chrome -> out/viewer/renders/."""
+    from playwright.sync_api import sync_playwright
+    srv, url = _serve()
+    out = OUT / "renders"
+    out.mkdir(exist_ok=True)
+    w, h = RENDER_SIZE
+    print("[renders]")
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(channel="chrome", headless=True, args=CHROME_ARGS)
+            page = browser.new_context(viewport={"width": 1280, "height": 900}, color_scheme="light").new_page()
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(url)
+            page.wait_for_function("window.viewer && window.viewer.ready", timeout=120_000)
+            for name, st in RENDERS:
+                data = page.evaluate("s => window.viewer.snapshot(s)",
+                                     dict(st, finish=finish, w=w, h=h, background=RENDER_BACKGROUND))
+                path = out / f"{name}.png"
+                path.write_bytes(base64.b64decode(data.split(",", 1)[1]))
+                print(f"  {path.relative_to(ROOT)}: {w} x {h}, {path.stat().st_size / 1024:.0f} KiB")
+            browser.close()
+            if errors:
+                raise SystemExit(f"renders: page errors {errors}")
+    finally:
+        srv.shutdown()
+
+
+def screenshots():
+    """Headless Google Chrome (through playwright) on a local http.server:
+    light and dark, desktop and phone width. Also checks, per theme and
+    width: no console errors, no horizontal overflow, the theme class, the
+    PatternFly's fonts, the idle turn and what stops it, the wheel (page
+    scroll unless Ctrl is held or the model was clicked), an annotation point,
+    a switch in an expandable card (clicked on its label) and the hover tooltip."""
+    from playwright.sync_api import sync_playwright
+    srv, url = _serve()
     shots = OUT / "screenshots"
     shots.mkdir(exist_ok=True)
     print("[screenshots]")
     problems = []
+    dist = "window.viewer.camera.position.distanceTo(window.viewer.controls.target)"
     try:
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(channel="chrome", headless=True,
-                                         args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader",
-                                               "--ignore-gpu-blocklist"])
+            browser = pw.chromium.launch(channel="chrome", headless=True, args=CHROME_ARGS)
             for theme in ("light", "dark"):
                 for vp, (w, h) in VIEWPORTS.items():
                     tag = f"{vp}-{theme}"
                     ctx = browser.new_context(viewport={"width": w, "height": h}, color_scheme=theme,
-                                              device_scale_factor=2 if w < 600 else 1)
+                                              device_scale_factor=2 if w < 600 else 1, has_touch=w < 600)
                     # the page takes its theme from localStorage.theme, then from the system setting
                     ctx.add_init_script(f"try {{ localStorage.setItem('theme', '{theme}') }} catch (e) {{}}")
                     page = ctx.new_page()
@@ -1015,37 +1289,117 @@ def screenshots():
                     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
                     page.goto(url)
                     page.wait_for_function("window.viewer && window.viewer.ready", timeout=120_000)
+                    # the opening state: the default view, turning slowly
+                    az = "Math.atan2(window.viewer.camera.position.x - window.viewer.controls.target.x, " \
+                         "window.viewer.camera.position.z - window.viewer.controls.target.z)"
+                    a0 = page.evaluate(az)
+                    try:  # software GL can take seconds over its first frames
+                        page.wait_for_function(f"Math.abs({az} - {a0}) > 1e-4", timeout=10_000)
+                        turning = True
+                    except Exception:  # noqa: BLE001
+                        turning = False
                     page.screenshot(path=str(shots / f"{tag}-00_page_top.png"))
+                    box = page.locator("#stage").bounding_box()
+                    cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] * 0.55
+                    wheel_page = wheel_ctrl = wheel_click = None
+                    if vp == "desktop":
+                        # wheel over the model: the page scrolls, the camera stays; with Ctrl, or after a click, it zooms
+                        page.set_viewport_size({"width": w, "height": 500})
+                        box2 = page.locator("#stage").bounding_box()
+                        page.mouse.move(box2["x"] + box2["width"] / 2, box2["y"] + 200)
+                        d0 = page.evaluate(dist)
+                        page.mouse.wheel(0, 240)
+                        page.wait_for_timeout(300)
+                        wheel_page = (page.evaluate("document.getElementById('main-content').scrollTop") > 0
+                                      and abs(page.evaluate(dist) - d0) < 1e-9)
+                        page.evaluate("document.getElementById('main-content').scrollTop = 0")
+                        page.set_viewport_size({"width": w, "height": h})
+                        page.mouse.move(cx, cy)
+                        page.keyboard.down("Control")
+                        page.mouse.wheel(0, 240)
+                        page.keyboard.up("Control")
+                        page.wait_for_timeout(300)
+                        wheel_ctrl = abs(page.evaluate(dist) - d0) > 1e-6
+                        d1 = page.evaluate(dist)
+                        page.mouse.click(cx, cy)
+                        page.mouse.wheel(0, -240)
+                        page.wait_for_timeout(300)
+                        wheel_click = page.evaluate("window.viewer.zoomOn") and abs(page.evaluate(dist) - d1) > 1e-6
+                        page.screenshot(path=str(shots / f"{tag}-00b_zoom_hint.png"))
+                        page.mouse.move(2, 2)
+                    else:
+                        page.touchscreen.tap(cx, cy)
+                    page.wait_for_timeout(200)
+                    stopped = not page.evaluate("window.viewer.controls.autoRotate")
                     for i, (name, st) in enumerate(SHOTS, 1):
                         page.evaluate("s => window.viewer.set(s)", st)
-                        page.evaluate("document.getElementById('model-card').scrollIntoView({block: 'start'})")
+                        page.evaluate("document.getElementById('hero').scrollIntoView({block: 'start'})")
                         page.wait_for_timeout(700)
                         page.screenshot(path=str(shots / f"{tag}-{i:02d}_{name}.png"))
-                    page.evaluate("document.getElementById('sources').scrollIntoView({block: 'end'})")
+                    n = len(SHOTS)
+                    # an annotation point: seen from behind, click one, read its note
+                    page.evaluate("s => window.viewer.set(s)", dict(view="back", board="taishanpi_3m", addons=[],
+                                                                   explode=0, finish="dark"))
                     page.wait_for_timeout(300)
-                    page.screenshot(path=str(shots / f"{tag}-{len(SHOTS) + 1:02d}_sources.png"))
-                    # checks
-                    facts = page.evaluate("""() => {
-                        const m = document.getElementById('main-content'), de = document.documentElement;
-                        return {dark: de.classList.contains('pf-v6-theme-dark'),
-                                overflow: Math.max(de.scrollWidth - de.clientWidth, m.scrollWidth - m.clientWidth),
-                                card: getComputedStyle(document.querySelector('.pf-v6-c-card')).backgroundColor,
-                                sw: getComputedStyle(document.querySelector('.pf-v6-c-switch__toggle')).width}; }""")
-                    if facts["dark"] != (theme == "dark"):
-                        problems.append(f"{tag}: theme class wrong")
-                    if facts["overflow"] > 0:
-                        problems.append(f"{tag}: horizontal overflow {facts['overflow']} px")
-                    page.evaluate("s => window.viewer.set(s)", dict(board="taishanpi_3m", addons=[], explode=0,
-                                                                   view="rear"))
-                    page.evaluate("document.getElementById('controls').scrollIntoView({block: 'end'})")
+                    seen = page.evaluate("window.viewer.spots.filter(s => s.shown).length")
+                    note = ""
+                    if seen:
+                        page.locator(".hotspot:not(.away)").first.click()
+                        page.wait_for_timeout(200)
+                        note = page.evaluate("document.getElementById('note').hidden ? '' : "
+                                             "document.getElementById('note-title').textContent")
+                        page.screenshot(path=str(shots / f"{tag}-{n + 1:02d}_hotspot.png"))
+                    front_seen = page.evaluate("""async () => { await window.viewer.set({view: 'front'});
+                        return window.viewer.spots.filter(s => s.shown).length; }""")
+                    # the folded sections: open both, click a switch on its label
+                    page.evaluate("s => window.viewer.set(s)", dict(view="rear"))
+                    page.click("#fold-addons-toggle")
+                    page.click("#fold-sources-toggle")
+                    page.click("#fold-board-toggle")
+                    page.evaluate("document.getElementById('fold-addons').scrollIntoView({block: 'start'})")
+                    listed = page.evaluate("document.getElementById('downloads').hidden ? -1 : "
+                                           "document.querySelectorAll('#download-list a[download]').length")
+                    have = (OUT / "downloads" / "downloads.json").is_file()
+                    if have != (listed > 0):
+                        problems.append(f"{tag}: downloads.json {'present' if have else 'absent'} but the card lists {listed}")
+                    if have:
+                        page.evaluate("document.getElementById('downloads').scrollIntoView({block: 'end'})")
+                        page.wait_for_timeout(200)
+                        page.screenshot(path=str(shots / f"{tag}-{n + 4:02d}_downloads.png"))
+                        page.evaluate("document.getElementById('fold-addons').scrollIntoView({block: 'start'})")
+                    page.wait_for_timeout(300)
+                    page.screenshot(path=str(shots / f"{tag}-{n + 2:02d}_details.png"))
                     page.click("label[for=addon-poe_mount]")  # a switch is clicked on its label
                     page.wait_for_timeout(400)
                     if not page.evaluate("window.viewer.state.addons.has('poe_mount')"):
                         problems.append(f"{tag}: clicking the PoE switch label did nothing")
                     page.click("label[for=addon-poe_mount]")
+                    facts = page.evaluate("""() => {
+                        const m = document.getElementById('main-content'), de = document.documentElement;
+                        return {dark: de.classList.contains('pf-v6-theme-dark'),
+                                overflow: Math.max(de.scrollWidth - de.clientWidth, m.scrollWidth - m.clientWidth),
+                                fonts: [...new Set([...document.fonts].filter(f => f.status === 'loaded')
+                                                   .map(f => f.family.replace(/"/g, '')))].sort(),
+                                title: getComputedStyle(document.querySelector('.pf-v6-c-title')).fontFamily,
+                                card: getComputedStyle(document.querySelector('.pf-v6-c-card')).backgroundColor}; }""")
+                    if not {"RedHatDisplay", "RedHatText"} <= {f.replace(" ", "") for f in facts["fonts"]}:
+                        problems.append(f"{tag}: PatternFly's Red Hat fonts did not load (loaded: {facts['fonts']})")
+                    if facts["dark"] != (theme == "dark"):
+                        problems.append(f"{tag}: theme class wrong")
+                    if facts["overflow"] > 0:
+                        problems.append(f"{tag}: horizontal overflow {facts['overflow']} px")
+                    if not turning:
+                        problems.append(f"{tag}: the model does not turn while idle")
+                    if not stopped:
+                        problems.append(f"{tag}: the idle turn did not stop on a click / tap")
+                    if vp == "desktop" and not (wheel_page and wheel_ctrl and wheel_click):
+                        problems.append(f"{tag}: wheel (page scroll {wheel_page}, Ctrl zoom {wheel_ctrl}, "
+                                        f"zoom after a click {wheel_click})")
+                    if not seen or not note:
+                        problems.append(f"{tag}: annotation points from behind: {seen} shown, note '{note}'")
                     tips = set()
                     if vp == "desktop":  # hover needs a mouse
-                        page.evaluate("document.getElementById('model-card').scrollIntoView({block: 'start'})")
+                        page.evaluate("document.getElementById('hero').scrollIntoView({block: 'start'})")
                         box = page.locator("#stage").bounding_box()
                         for fx in (0.3, 0.4, 0.5, 0.6, 0.7):
                             for fy in (0.3, 0.45, 0.6, 0.75):
@@ -1056,13 +1410,14 @@ def screenshots():
                                 if t:
                                     tips.add(t)
                                     if len(tips) == 3:
-                                        page.screenshot(path=str(shots / f"{tag}-{len(SHOTS) + 2:02d}_tooltip.png"))
+                                        page.screenshot(path=str(shots / f"{tag}-{n + 3:02d}_tooltip.png"))
                         if not tips:
                             problems.append(f"{tag}: no hover tooltip")
                     if errors:
                         problems.append(f"{tag}: console errors {errors}")
-                    print(f"  {tag}: {len(SHOTS) + 2} shots, card background {facts['card']}, switch track "
-                          f"{facts['sw']}, overflow {facts['overflow']} px, {len(tips)} tooltips")
+                    print(f"  {tag}: fonts {facts['fonts']}, overflow {facts['overflow']} px, idle turn {turning}, stops {stopped}, wheel "
+                          f"{(wheel_page, wheel_ctrl, wheel_click)}, annotation points {seen} from behind / "
+                          f"{front_seen} from the front, note '{note}', {len(tips)} tooltips")
                     ctx.close()
             browser.close()
     finally:
@@ -1073,7 +1428,16 @@ def screenshots():
         raise SystemExit("screenshot checks failed")
 
 
-def build(tmp, t_start):
+def write_page(manifest):
+    """out/viewer/index.html from the template and a manifest."""
+    html = TEMPLATE.read_text(encoding="utf-8")
+    html = html.replace("__THREE_VERSION__", THREE_VERSION).replace("__PF_VERSION__", PF_VERSION)
+    html = html.replace("__MANIFEST__", json.dumps(manifest, ensure_ascii=False, separators=(",", ":"))
+                        .replace("</", "<\\/"))
+    (OUT / "index.html").write_text(html, encoding="utf-8")
+
+
+def build(tmp, t_start, finish=FRAME_FINISH):
     print("[case + stand]")
     C = S.build_display_case()
     R = S.build_stand(C)
@@ -1084,29 +1448,35 @@ def build(tmp, t_start):
     def explode(d):  # display-coords offset (mm) -> glTF offset (m)
         return gl_vec(Rw @ np.array(d, float))
 
-    manifest = {"nodes": {}, "files": {}, "explode": {}, "boards": [], "addons": [], "cats": CATS}
+    manifest = {"nodes": {}, "files": {}, "explode": {}, "boards": [], "addons": [], "cats": CATS,
+                "finishes": FINISHES, "finish": finish, "checks": {}}
+
+    def to_gl(p):  # display-coords point (mm) -> glTF point (m)
+        return gl_vec((Mw @ np.array([*p, 1.0]))[:3])
 
     # --- core ---------------------------------------------------------------
     frame_l, frame_r, back_l, back_r = C["split"]
     zh_dummy = {"cover_glass": (f"盖板玻璃 {P.COVER_W} × {P.COVER_H} × {P.COVER_T}（[DWG]）", "glass", (0, 0, 75)),
                 "touch_sensor": (f"触摸 sensor {P.SENSOR_W} × {P.SENSOR_H} × {P.SENSOR_T}（[DWG]）", "sensor", (0, 0, 50)),
                 "lcm": (f"LCM {P.LCM_W} × {P.LCM_H} × {P.LCM_T}（[DWG]/[SPEC]）", "lcm", (0, 0, 25))}
-    core = [("frame_left", "边框 左半（PETG）", "petg", frame_l, (-30, 0, 0)),
-            ("frame_right", "边框 右半（PETG）", "petg", frame_r, (30, 0, 0)),
-            (back_l.label, "背板 左半（PETG）", "petg", S.back_plate_to_assembly(back_l), (-30, 0, -40)),
-            (back_r.label, "背板 右半（PETG）", "petg", S.back_plate_to_assembly(back_r), (30, 0, -40))]
+    core = [("frame_left", "边框 左半（PETG）", "petg_frame", frame_l, (-30, 0, 0)),
+            ("frame_right", "边框 右半（PETG）", "petg_frame", frame_r, (30, 0, 0)),
+            (back_l.label, "背板 左半（PETG）", "petg_back", S.back_plate_to_assembly(back_l), (-30, 0, -40)),
+            (back_r.label, "背板 右半（PETG）", "petg_back", S.back_plate_to_assembly(back_r), (30, 0, -40))]
     if C.get("tray") is not None:
         core.append(("board_tray", "板托（PETG，拧在边框铜螺母上）", "petg", C["tray"], (0, 0, -75)))
     for d in C["dummy"]:
         zh, cat, ex = zh_dummy[d.label]
         core.append((d.label, zh, cat, d, ex))
     core += display_extras(L)
+    core.append(touch_adapter(L))
     for pid, _, _, _, ex in core:
         manifest["explode"][pid] = explode(ex)
     parts = [(pid, zh, cat, W(shape)) for pid, zh, cat, shape, _ in core]
     parts.append(("stand", "支架（PETG，VESA 75 / M4）", "petg_stand", R["stand"]))
     manifest["explode"]["stand"] = explode((0, 0, -190))
-    write_group("core", parts, tmp, manifest)
+    write_group("core", parts, tmp, manifest,
+                raw_check=lambda raw: manifest["checks"].update(stand=check_stand_mesh(raw, R["stand"], L)))
 
     # --- standoffs: one set per hole pattern --------------------------------
     D = bay_to_display(L)
@@ -1188,6 +1558,19 @@ def build(tmp, t_start):
                 "驱动板还没设计：boards.DRIVER_BOARD 的外形、孔位和接口约束位置（docs/driver-board-constraints.md），"
                 "接口尺寸均为 ASSUMED")
 
+    # --- cables: the DSI FFC and the touch extension of every board, in one file; the page shows the
+    #     fitted board's pair and moves it with the board ----------------------------------------------
+    manifest["cables"], cable_parts = {}, []
+    for b in B.ENABLED_BOARDS:
+        got = board_cables(L, b)
+        if got:
+            manifest["cables"][b.name] = [pid for pid, *_ in got]
+            cable_parts += got
+            for pid, *_ in got:
+                manifest["explode"][pid] = board_ex
+    if cable_parts:
+        write_group("cables", cable_parts, tmp, manifest, to_world=W)
+
     # --- removable case feet (core part, fitted only to lie the case flat) ---
     if C.get("feet"):
         fp = [(f.label, f"外壳脚 {i + 1}（可拆，PETG；平放时装上）", "petg", f, (0, 0, -60))
@@ -1200,7 +1583,7 @@ def build(tmp, t_start):
 
     # --- optional modules ---------------------------------------------------
     print("[optional modules]")
-    zh_addon = {"top_clip": "顶部夹", "sensor_pod": "传感器舱", "poe_mount": "PoE 位"}
+    zh_addon = {"poe_mount": "PoE 位"}
     built = addon_parts(load_addons(), C)
     for key in ADDON_MODULES:
         if key not in built:
@@ -1209,8 +1592,7 @@ def build(tmp, t_start):
         for pid, _, _, _, ex in ps:
             manifest["explode"][pid] = explode(ex)
         write_group(f"addon_{key}", [(a, b_, c, s) for a, b_, c, s, _ in ps], tmp, manifest, to_world=W)
-        manifest["addons"].append({"id": key, "label": zh_addon[key], "file": f"addon_{key}",
-                                   "needs": "top_clip" if key == "sensor_pod" else None})
+        manifest["addons"].append({"id": key, "label": zh_addon[key], "file": f"addon_{key}", "needs": None})
 
     # --- page ---------------------------------------------------------------
     bb = R["assembly"].bounding_box()
@@ -1220,14 +1602,29 @@ def build(tmp, t_start):
         "front": gl_vec(Rw @ np.array([0, 0, 1000.0])),  # unit vector out of the glass
         "up": gl_vec(Rw @ np.array([0, 1000.0, 0])),  # the display's own +Y
         "tilt_deg": P.TILT_DEG}
+    manifest["board"] = B.selected().name if hasattr(B, "selected") else manifest["boards"][0]["id"]  # params.BOARD
+    manifest["screen"] = screen_quad(L, to_gl)
+    manifest["hotspots"] = hotspots(L, to_gl, gl_vec(Rw @ np.array([0, 0, -1000.0])))
+    st = manifest["checks"]["stand"]
+    manifest["notes"] = [  # engineering notes, shown folded at the foot of the page
+        ["外壳、板托、支架", "build123d 装配体直接导出（src/stand.py 的 build_display_case 和 build_stand），每个零件一个网格。"],
+        ["屏幕", "按 params.py 里 DWG 和规格书的尺寸建模：盖板玻璃、触摸 sensor、LCM、FPC 区和触摸 FPC 尾巴。"
+               "屏幕上的画面是页面自己画的通用看板示意，不是任何产品的界面。"],
+        ["排线", f"DSI FFC（{DSI_FFC['pins']}P，{DSI_FFC['pitch']:g} mm 间距，宽 {DSI_FFC['width']:g}，厚 {DSI_FFC['t']:g}，"
+               f"原装线长 {DSI_FFC['stock_len']:g} mm）从背板的 LCM 槽穿出；触摸 FPC 从底部的触摸槽出来，平铺在板托上到 6P 转接板，"
+               "再用 6P 延长线接到板子。两条线都按 stand.board_connector_report 检查过的走线画，折弯画成直角，只画当前这块板的。"
+               + ("".join(f"{b['label']}没有可画的走线（boards.py 里没有它的 DSI / 触摸座位置）。"
+                          for b in manifest["boards"] if b["id"] not in manifest["cables"]))],
+        ["支架网格核对", f"GLB 里的支架和 build123d 实体一致：{st['triangles']} 个三角形，体积 {st['volume_glb']:g} mm³"
+                   f"（实体 {st['volume_solid']:g}），包围盒 {' × '.join(f'{v:g}' for v in st['bbox_glb'])} mm，"
+                   f"宽度中点的截面 {st['section_glb']:g} mm²（实体 {st['section_solid']:g}）。它是四杆侧面轮廓沿 X 拉伸 "
+                   f"{st['width']:g} mm 的零件，侧面轮廓有 {st['open_share'] * 100:.0f}% 是空的；从正后方只能看到后杆的整面，所以像一块板。"],
+        ["颜色", "边框、背板、板托和支架的颜色只是展示用的配色，不代表某种具体的耗材。"],
+    ]
     manifest["build"] = {"three": THREE_VERSION, "gltfpack": GLTFPACK_VERSION, "patternfly": PF_VERSION,
                          "date": time.strftime("%Y-%m-%d"), "standoff_h": so_h,
                          "tray": C.get("tray") is not None}
-    html = TEMPLATE.read_text(encoding="utf-8")
-    html = html.replace("__THREE_VERSION__", THREE_VERSION).replace("__PF_VERSION__", PF_VERSION)
-    html = html.replace("__MANIFEST__", json.dumps(manifest, ensure_ascii=False, separators=(",", ":"))
-                        .replace("</", "<\\/"))
-    (OUT / "index.html").write_text(html, encoding="utf-8")
+    write_page(manifest)
     lic = REF / "rpi5" / "step" / "LICENSE.txt"  # the Pi 5 STEP's MIT licence ships next to its model
     if lic.exists():
         shutil.copy2(lic, OUT / "LICENSE-raspberry-pi-5-step.txt")
@@ -1257,6 +1654,7 @@ python3 -m http.server -d out/viewer        # 然后打开 http://localhost:8000
 直接双击 `index.html`（file://）时浏览器会拦截模型的 fetch，所以要用上面的本地服务器。
 three.js 和 PatternFly 6 的 CSS 从 cdn.jsdelivr.net 加载（版本写死），打开时需要联网。
 加 `--screenshots` 会用无头 Chrome 截图到 `out/viewer/screenshots/`（浅色/深色 × 桌面/手机宽度）。
+加 `--renders` 导出 4 张 1920 宽的静态图到 `out/viewer/renders/`（正面亮屏、斜视、背面、爆炸图，浅色纯色背景）。
 
 树莓派 5 的模型来自 Raspberry Pi Ltd 官方 STEP（MIT 许可，见 manifest.json 里的 pi5_step）；
 泰山派 3M / 1M 是按厂商 PCB 工程生成的简化包络模型
