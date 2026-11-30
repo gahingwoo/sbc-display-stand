@@ -243,3 +243,60 @@ of each section. Numbers come from `export.py` output unless noted.
     (`preview_mode_devboard` / `preview_mode_driver`), with only that
     board's FFCs, plugs, camera FFC and wake lead, plus the combined plan →
     reason: each mode can be checked on its own.
+
+## PoE splitter mount (optional)
+
+49. **PoE power** — original: none → problem: a wall or kiosk display wants
+    one cable → decision: an optional cradle (`poe_mount`) for a small
+    802.3af PoE → USB-C splitter on the back plate's outer face,
+    `POE_MOUNT_ENABLED` off by default; the part is always exported and
+    checked with the switch on for that section only → reason: like the top
+    clip, the default case body does not change.
+50. **Splitter outline** — original: n/a → problem: no drawing of a
+    particular splitter → decision: `POE_SPLITTER` 30 × 86 × 25, the upper
+    envelope of compact PoE → USB-C dongle listings (Adafruit 4552,
+    a generic 80 × 27 × 22 unit, Waveshare POE-SPLITTER-TYPE-C), ASSUMED →
+    reason: a cradle drawn for the largest one takes the smaller ones; the
+    ties take up the difference.
+51. **Holding it** — original: glue or a snap → problem: a snap needs the
+    real outline, glue is not allowed → decision: a U cradle (floor, side
+    walls half the body height, 3 mm end lips) and 2 cable ties through
+    tunnels across the floor, open to the plate with a 45° roof → reason:
+    no glue, tolerant of the ASSUMED outline, prints floor down without
+    supports. The bottom lip takes the unplugging pull, the top lip the
+    RJ45 insertion push; both stay below the centred plug openings
+    (asserted).
+52. **Fixing the cradle** — original: always-present holes → problem: the
+    default back plate must not change → decision: 4 M2.5 × 8 screws from
+    inside into heat-set inserts in through-holes in the 6 mm floor (insert
+    flush with the floor top), holes in the back plate only when enabled →
+    reason: the same screw head as the board screws (2.75 mm to the LCM),
+    3.1 mm in the insert; asserted inside the LCM pocket, off frame bosses,
+    VESA heads, keyhole travel and the split.
+53. **Where** — original: left of the stand (x < 78) → problem: the RJ45
+    plug (25 + 10 mm bend space) points at the table, and the cable above
+    must cross the case in the 6 mm band between the keyholes and the top
+    frame screw heads → decision: one WALL right of the left short-edge
+    frame screw head (x 9.1–44.9) and as high as the left keyhole allows
+    (top 130.4, one WALL below its head hole) → reason: the RJ45 space then
+    ends 3.18 mm above the table (min 2, asserted standing), and the cradle
+    keeps one WALL from every keep-out (asserted).
+54. **USB-C exit** — original: a straight USB-C plug (`PLUGS["usb_c"]`,
+    22 mm) → problem: with it the cradle must sit 12 mm lower and the RJ45
+    space would end 8 mm below the table → decision: the cradle assumes a
+    10 mm exit (an integral pigtail's strain relief or a right-angle plug
+    head); export prints the straight-plug figure → reason: the plate is
+    not tall enough for both plugs straight.
+55. **USB-C route** — original: n/a → problem: the board's power input
+    sits on the bay's outer edge (driver board J_USBC, plug facing +x) →
+    decision: up out of the splitter (12.7 mm straight), along y 150.19
+    (centre of the band above the keyholes and below the top screw heads,
+    below the top clip's snap arm), past the case edge to the plug's
+    bend-space end, down to it: 327 mm ≤ `POE_USBC_CABLE_LEN` 500 (ASSUMED),
+    at least 1 mm (`FFC_STANDOFF_CLEARANCE`) from the stand, bay, plugs,
+    slots, collars, the touch run, the bay's FFC bands, keyholes, vents,
+    screw heads and the rail (asserted) → reason: the bay, its FFCs and the
+    bottom touch collar leave no other way. TaishanPi 3M / Raspberry Pi
+    power input: TODO (warning). On the driver board the splitter takes
+    J_USBC (power only), so video comes in over mini HDMI. In dev-board mode
+    the optional camera FFC also crosses this band (not checked: no target).

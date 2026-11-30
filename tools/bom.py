@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 import params as P  # noqa: E402
+import poe_mount as PM  # noqa: E402
 import sensor_pod as SP  # noqa: E402
 import stand as S  # noqa: E402
 
@@ -22,6 +23,9 @@ def engagement(screw_l, grip):
 def main():
     L = S.case_layout()
     PL = SP.pod_layout()
+    PO = PM.mount_layout(L)  # optional PoE splitter cradle (counts independent of POE_MOUNT_ENABLED)
+    n_poe = len(PO["screws"])
+    n_tie = len(PO["tunnels"])
     n_frame = len(L["frame_screws"])
     n_board = len({(round(x, 3), round(y, 3)) for _, x, y in L["board_holes"]})
     n_vesa = len(L["vesa_holes"])
@@ -48,6 +52,8 @@ def main():
         ("top_clip_* (optional, pick one: camera_only / sensors_only / both / blank)",
          "out/top_clip_<variant>.stl", 1, "on its side, X up (as exported)"),
         ("sensor_pod_standalone (optional, instead of a clip)", "out/sensor_pod_standalone.stl", 1, "foot down"),
+        ("poe_mount (optional PoE splitter cradle; set POE_MOUNT_ENABLED for the back plate holes)",
+         "out/poe_mount.stl", 1, "plate side down, as exported"),
         ("Test pieces (print first)", "out/strip_test_c015/c025/c035.stl, out/corner_test_c015/c025/c035.stl",
          "1 each", "flat, as exported"),
     ]
@@ -69,6 +75,9 @@ def main():
         ("M2.5 F-F hex standoff, %g AF × %g mm" % (P.STANDOFF_HEX_AF, P.STANDOFF_H), n_board,
          "across corners ≤ 6.096 (TaishanPi keep-out)"),
         ("Dowel pin ISO 2338, Ø%g × %g (ASSUMED)" % (P.DOWEL_D, P.DOWEL_L), n_dowel, "frame lap joint"),
+        ("M2.5 × %d (optional PoE cradle)" % P.POE_SCREW_L, n_poe,
+         "from inside the case → cradle inserts (+ %d washers, %d inserts)" % (n_poe, n_poe)),
+        ("Cable tie %g mm wide (ASSUMED, optional PoE cradle)" % P.POE_TIE[0], n_tie, "splitter → cradle"),
         ("Wall screw for keyholes (head ≤ Ø%g, shank ≤ Ø%g)" % (P.KEYHOLE_HEAD_D, P.KEYHOLE_SLOT_W), n_key,
          "only for wall mounting; +1 for the standalone pod"),
     ]
@@ -80,6 +89,8 @@ def main():
         ("6P 0.5 mm adapter board (H2.0 back-lock)", 1, "touch FPC tail → extension; TOUCH_ADAPTER_SIZE TODO"),
         ("6P 0.5 mm FFC extension, %g mm (ASSUMED)" % P.TOUCH_EXT_LEN, 1, "adapter → board touch (FPC3 / J_TOUCH), path 84 mm"),
         ("Camera module + %g mm CSI FPC (ASSUMED)" % P.CAM_FPC_LEN, "optional", "only with top_clip_camera_only / both"),
+        ("USB-C cable, power only, %g mm (ASSUMED, optional PoE)" % P.POE_USBC_CABLE_LEN, "optional",
+         "splitter → board USB-C power input; splitter end: pigtail or right-angle plug (straight plug doesn't fit)"),
         ("3-wire lead 5V / GND / WAKE, %g mm (ASSUMED)" % P.WAKE_LEAD_LEN, "optional",
          "pod → 40-pin header (dev board) or TP_BL_EN (driver board)"),
     ]
@@ -88,6 +99,8 @@ def main():
         ("Board: TaishanPi 3M, or the driver board, or Raspberry Pi (+ adapter)", 1, "one of"),
         ("Sensor pod: ESP32-C3 SuperMini (or C6), 2 × Qwiic modules, LD2410C-class mmWave", "optional",
          "docs/sensor-module.md"),
+        ("PoE splitter 802.3af → USB-C 5 V, ≤ %g × %g × %g (ASSUMED class), RJ45 jack" % P.POE_SPLITTER,
+         "optional", "on the PoE cradle, RJ45 down; driver board: video then over mini HDMI"),
         ("VHB-type compliant tape for the glass", "–", "ADHESIVE_T TODO; see thermal note"),
         ("Threadlocker (medium)", "–", "inside screws on F-F standoffs"),
     ]

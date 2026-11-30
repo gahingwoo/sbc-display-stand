@@ -17,6 +17,7 @@ supports (`export.py` checks overhangs ≤ 45° and the 220 × 220 bed).
 | sensor_pod_lid | out/sensor_pod_lid.stl | 1 | flat |
 | top_clip_* (optional, pick one: camera_only / sensors_only / both / blank) | out/top_clip_<variant>.stl | 1 | on its side, X up (as exported) |
 | sensor_pod_standalone (optional, instead of a clip) | out/sensor_pod_standalone.stl | 1 | foot down |
+| poe_mount (optional PoE splitter cradle; set POE_MOUNT_ENABLED for the back plate holes) | out/poe_mount.stl | 1 | plate side down, as exported |
 | Test pieces (print first) | out/strip_test_c015/c025/c035.stl, out/corner_test_c015/c025/c035.stl | 1 each | flat, as exported |
 
 ## Screws, nuts, inserts, standoffs
@@ -35,6 +36,8 @@ supports (`export.py` checks overhangs ≤ 45° and the 220 × 220 bed).
 | M2.5 heat-set insert, 4 long, hole Ø3.6 | 25 | frame 13 + pod Qwiic bosses 8 + pod lid 4 |
 | M2.5 F-F hex standoff, 5 AF × 10 mm | 4 | across corners ≤ 6.096 (TaishanPi keep-out) |
 | Dowel pin ISO 2338, Ø2 × 4 (ASSUMED) | 2 | frame lap joint |
+| M2.5 × 8 (optional PoE cradle) | 4 | from inside the case → cradle inserts (+ 4 washers, 4 inserts) |
+| Cable tie 3.6 mm wide (ASSUMED, optional PoE cradle) | 2 | splitter → cradle |
 | Wall screw for keyholes (head ≤ Ø8, shank ≤ Ø4.5) | 2 | only for wall mounting; +1 for the standalone pod |
 
 ## FFC, adapters, leads
@@ -46,6 +49,7 @@ supports (`export.py` checks overhangs ≤ 45° and the 220 × 220 bed).
 | 6P 0.5 mm adapter board (H2.0 back-lock) | 1 | touch FPC tail → extension; TOUCH_ADAPTER_SIZE TODO |
 | 6P 0.5 mm FFC extension, 100 mm (ASSUMED) | 1 | adapter → board touch (FPC3 / J_TOUCH), path 84 mm |
 | Camera module + 80 mm CSI FPC (ASSUMED) | optional | only with top_clip_camera_only / both |
+| USB-C cable, power only, 500 mm (ASSUMED, optional PoE) | optional | splitter → board USB-C power input; splitter end: pigtail or right-angle plug (straight plug doesn't fit) |
 | 3-wire lead 5V / GND / WAKE, 250 mm (ASSUMED) | optional | pod → 40-pin header (dev board) or TP_BL_EN (driver board) |
 
 ## Electronics and consumables
@@ -55,6 +59,7 @@ supports (`export.py` checks overhangs ≤ 45° and the 220 × 220 bed).
 | Display: JD-10054-V1-6pin (cover glass + touch + LCM) | 1 | see README Display |
 | Board: TaishanPi 3M, or the driver board, or Raspberry Pi (+ adapter) | 1 | one of |
 | Sensor pod: ESP32-C3 SuperMini (or C6), 2 × Qwiic modules, LD2410C-class mmWave | optional | docs/sensor-module.md |
+| PoE splitter 802.3af → USB-C 5 V, ≤ 30 × 86 × 25 (ASSUMED class), RJ45 jack | optional | on the PoE cradle, RJ45 down; driver board: video then over mini HDMI |
 | VHB-type compliant tape for the glass | – | ADHESIVE_T TODO; see thermal note |
 | Threadlocker (medium) | – | inside screws on F-F standoffs |
 

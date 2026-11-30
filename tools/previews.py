@@ -1,6 +1,6 @@
 """Write preview drawings of the current model to out/:
 
-  preview_case_plan.svg       - back plate, FRONT view x-ray, all supported boards
+  preview_case_plan.svg       - back plate, FRONT view x-ray, all supported boards, optional PoE cradle
   preview_mode_devboard.svg   - mode 1, dev board (TaishanPi 3M): FFCs, camera FFC, wake lead
   preview_mode_driver.svg     - mode 2, portable monitor (driver board): FFCs, plugs, wake -> BL_EN
   preview_side.svg            - section of the full assembly on the table, through the stand
@@ -20,6 +20,7 @@ from build123d import Box, Edge, ExportSVG, LineType, Pos  # noqa: E402
 
 import boards as B  # noqa: E402
 import params as P  # noqa: E402
+import poe_mount as PM  # noqa: E402
 import sensor_pod as SP  # noqa: E402
 import stand as S  # noqa: E402
 import top_clip as TC  # noqa: E402
@@ -28,7 +29,7 @@ OUT = ROOT / "out"
 COL = {"taishanpi_3m": "#1f77b4", "raspberry_pi": "#c0392b", "driver_board": "#8e44ad"}
 
 
-def plan(L, T, boards, name, title, camera=True, plugs=True):
+def plan(L, T, boards, name, title, camera=True, plugs=True, poe=False):
     Lp = dict(L)
     Lp.pop("ffc_paths", None)
     pr, wa, ok = S.board_connector_report(Lp, boards)
@@ -63,17 +64,25 @@ def plan(L, T, boards, name, title, camera=True, plugs=True):
         return f'<polygon points="{pts}" {at(kw)}/>'
 
     wp, ww, wo = SP.wake_routes(L, T, boards)
+    pp, pw, po = [], [], []
+    if poe:  # optional PoE splitter cradle (drawn whether or not POE_MOUNT_ENABLED is set)
+        M = PM.mount_layout(L)
+        pp, pw, po = PM.usbc_routes(Lp, M, boards)
     lines = ([("#c00", "FAILED  " + p) for p in pr] + [("#2e7d32", "OK      " + p) for p in ok]
              + [("#b8860b", "WARNING " + p) for p in wa]
              + [("#c00", "FAILED  wake " + p) for p in wp] + [("#e67e22", "OK      wake " + p) for p in wo]
              + [("#b8860b", "WARNING " + p) for p in ww
-                if "WAKE_GPIO" not in p or any(c.kind == "header40" for b in boards for c in (b.connectors or ()))])
+                if "WAKE_GPIO" not in p or any(c.kind == "header40" for b in boards for c in (b.connectors or ()))]
+             + [("#c00", "FAILED  PoE USB-C " + p) for p in pp] + [("#00838f", "OK      PoE USB-C " + p) for p in po]
+             + [("#b8860b", "WARNING PoE " + p) for p in pw])
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{max(W * k + 2 * m + 200, 1700):.0f}" height="{H * k + 110 + 18 * len(lines):.0f}" '
          'font-family="Helvetica,Arial,sans-serif" font-size="13"><rect width="100%" height="100%" fill="white"/>',
          f'<text x="{m}" y="28" font-size="18" font-weight="bold">{title}</text>',
          f'<text x="{m}" y="50" fill="#555" font-size="11">FRONT view x-ray. Grey = frame bosses, gold hex = M2.5 '
          'standoffs, blue = FFC slots + collars, purple = stand / VESA 75 (M4), green = FFC paths, '
-         'orange = wake lead, dashed boxes above = top clip spans.</text>',
+         'orange = wake lead, dashed boxes above = top clip spans'
+         + (', teal = optional PoE splitter cradle + USB-C cable, dashed teal = RJ45 plug space' if poe else '')
+         + '.</text>',
          R((x0, y0, x1, y1), fill="#eef1f5", stroke="#222", stroke_width=1.5, rx=L["outline_r"] * k),
          R(L["pocket_lcm"], fill="none", stroke="#999", stroke_dasharray="6,3")]
     for c in L["collars"].values():
@@ -134,6 +143,22 @@ def plan(L, T, boards, name, title, camera=True, plugs=True):
             if c.kind in ("header40", "bl_en"):
                 tx, ty = S.bay_map(L["board_origin"], (c.rect[0] + c.rect[2]) / 2, (c.rect[1] + c.rect[3]) / 2)
                 o.append(poly([(ex, y1 + 2), (ex, y1 - 2), (tx, y1 - 2), (tx, ty)], stroke="#e67e22", stroke_width=2))
+    if poe:
+        o.append(R(M["footprint"], fill="#b2ebf2", stroke="#00838f", stroke_width=1.3))
+        o.append(R(M["body"], fill="none", stroke="#006064", stroke_dasharray="4,2"))
+        for r_ in (M["rj45"], M["exit"]):
+            o.append(R((r_[0], r_[1], r_[3], r_[4]), fill="none", stroke="#00838f", stroke_dasharray="5,3"))
+        for x, y in M["screws"]:
+            o.append(Cc(x, y, P.INSERT_HOLE_D / 2, fill="white", stroke="#006064"))
+        for yt in M["tunnels"]:
+            o.append(R((M["footprint"][0], yt - M["tie_slot"][0] / 2, M["footprint"][2], yt + M["tie_slot"][0] / 2),
+                       fill="#006064", opacity="0.25"))
+        b_ = M["footprint"]
+        o.append(f'<text x="{X(b_[0]) + 3:.0f}" y="{Y(b_[3]) - 4:.0f}" font-size="11" fill="#00838f">PoE splitter '
+                 '(RJ45 down)</text>')
+        for bn, cn, pts, length, clear in M.get("routes", []):
+            o.append(poly(pts, stroke="#00838f" if clear else "#c00", stroke_width=f"{P.POE_USBC_CABLE_D * k:.1f}",
+                          stroke_opacity="0.5", stroke_linejoin="round"))
     yy = Y(y0) + 30
     for i, (col, txt) in enumerate(lines):
         o.append(f'<text x="{m}" y="{yy + i * 18:.0f}" fill="{col}" font-size="11">{txt}</text>')
@@ -188,7 +213,7 @@ if __name__ == "__main__":
     R = S.build_stand()
     L = R["case"]["layout"]
     T = TC.clip_layout(L)
-    plan(L, T, B.ENABLED_BOARDS, "preview_case_plan.svg", "Display case: all supported boards")
+    plan(L, T, B.ENABLED_BOARDS, "preview_case_plan.svg", "Display case: all supported boards", poe=True)
     plan(L, T, [B.TAISHANPI_3M], "preview_mode_devboard.svg", "Mode 1: development board (TaishanPi 3M)",
          plugs=False)
     plan(L, T, [B.DRIVER_BOARD], "preview_mode_driver.svg", "Mode 2: portable monitor (driver board)",
