@@ -67,7 +67,7 @@ RASPBERRY_PI = Board(
     holes=_PI_HOLES,
     pcb_hole_d=2.75,  # official drawing: 2.75 holes -> M2.5 only
     keepout_d=None,  # TODO: measure from drawing  (keep-out around the mounting holes)
-    connectors=None,  # TODO: measure from drawing  (DSI connector position differs
+    connectors=None,  # TODO: measure from drawing  (DSI / CSI connector positions differ
                       # between Pi 3B+/4B/5; not dimensioned on the drawings we have)
     standoff_h=P.STANDOFF_H,
     source="Raspberry Pi 3B+/4B/5 official mechanical drawing",
@@ -126,6 +126,18 @@ TAISHANPI_3M = Board(
         Connector("FPC3", "touch", (4.541 - 4.409, 28.379 - 3.701, 4.541 + 1.501, 28.379 + 3.701),
                   "bottom", "LCEDA PCB v1.4 FPC3 + datasheet C262262", height=2.0, entry="-x",
                   ffc_w=(6 + 1) * 0.5),  # datasheet FFC width (N+1)*0.5 = 3.5
+        # CSI cameras: FPC4 (MIPI_DPHY_CSI1) and FPC5 (CSI2/CSI3), XUNPU
+        # FPC-05F-30PH20 (LCSC C2856808), 30P 0.5 mm, H 2 mm, bottom layer,
+        # angle 0 (tools/lceda_board.py <.epro2> FPC4 FPC5). Shape outline
+        # x +/-381.9, y -161.9..65.0 mil, mirrored in Y on the bottom side.
+        # Fitting nails at y 53.9 (> centre), signal pads at 51.3: by the
+        # same nail-side rule as FPC2 the FFC enters from +y. The XUNPU
+        # datasheet is not checked: entry ASSUMED. FFC width (N+1)*0.5 = 15.5
+        # (standard for 0.5 mm FFC, ASSUMED).
+        Connector("FPC4", "csi", (48.441 - 9.700, 52.579 - 1.651, 48.441 + 9.700, 52.579 + 4.112),
+                  "bottom", "LCEDA PCB v1.4 FPC4", height=2.0, entry="+y", ffc_w=(30 + 1) * 0.5),
+        Connector("FPC5", "csi", (28.229 - 9.700, 52.622 - 1.651, 28.229 + 9.700, 52.622 + 4.112),
+                  "bottom", "LCEDA PCB v1.4 FPC5", height=2.0, entry="+y", ffc_w=(30 + 1) * 0.5),
     ),
     standoff_h=P.STANDOFF_H,
     source="LCEDA Pro PCB v1.4 (board outline layer + M1..M4)",

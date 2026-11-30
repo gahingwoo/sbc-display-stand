@@ -165,3 +165,37 @@ of each section. Numbers come from `export.py` output unless noted.
     wake input in monitor mode → decision: a 3.3 V backlight-enable input pad
     on the driver board (ASSUMED position) → reason: the pod's WAKE line can
     turn the backlight on without any host.
+
+## Phase 4: top module clip
+
+34. **Camera position** — original: camera behind the glass → problem: the
+    cover glass covers the whole front and its border is opaque ink →
+    decision: an optional clip on the top edge, outside the glass → reason:
+    the camera looks out directly; the clip comes off.
+35. **Board height** — original: bay centred vertically → problem: with an
+    80 mm camera FFC, TaishanPi FPC5 needed ~87 mm to the top edge →
+    decision: bay as high as the keyholes allow (one WALL below the keyhole
+    head travel), 8.3 mm higher → reason: FPC5 now needs 77.3 mm; the camera
+    X range is 145.3–159.8. The touch extension grows to 84 mm (≤ 100).
+36. **Snap arm** — original: one full-length arm → problem: the arm sits
+    behind the back plate and would hit the top row of frame screw heads,
+    and the "both" clip (88 mm) is longer than any gap between them →
+    decision: arm segments only in the gaps, also skipping the camera FFC
+    band; a catch rail on the back plate's outer face along the top edge
+    → reason: snaps anywhere along the top; strain 1.5·2.4·1/12² = 2.5 %
+    < 4 % (asserted).
+37. **Rail always on the back plate** — original: only when the clip is
+    enabled → problem: the case body would change with an option → decision:
+    the rail (WALL × CLIP_HOOK) is always there → reason: one body; the rail
+    is small.
+38. **Printing the clip** — original: upright → problem: the C-channel and
+    the pockets would overhang → decision: on its side (cross-section on the
+    bed); pockets open at a clip end; ends facing −X cut at 45°; teardrop
+    lens hole; in "both" the pod bay opens at −X with a 45° far wall →
+    reason: no supports, no overhang (asserted).
+39. **CSI connectors** — original: none → problem: needed for the camera
+    reach → decision: TaishanPi FPC4 / FPC5 read from the PCB (bottom side,
+    XUNPU FPC-05F-30PH20); entry +y by the same fitting-nail rule → reason:
+    reproducible with `tools/lceda_board.py`; XUNPU datasheet not checked,
+    so the entry is ASSUMED. Raspberry Pi CSI: TODO (warning). Driver board:
+    no CSI, so only sensors_only or blank.

@@ -26,6 +26,7 @@ from build123d import export_step, export_stl, import_step  # noqa: E402
 import boards as B  # noqa: E402
 import params as P  # noqa: E402
 import stand as S  # noqa: E402
+import top_clip as TC  # noqa: E402
 
 OUT = Path(__file__).parent / "out"
 
@@ -264,6 +265,39 @@ def export_stand(C):
     return R
 
 
+def export_top_clip(C):
+    """Optional top module clip: all four variants are exported (separate,
+    optional parts); TOP_CLIP_ENABLED only puts one into the full assembly."""
+    print(f"\n[top module clip (optional, TOP_CLIP_ENABLED = {P.TOP_CLIP_ENABLED})]")
+    L = C["layout"]
+    T = TC.clip_layout(L)
+    eps, calc = T["strain"]
+    print(f"  snap arm: cantilever, t {P.CLIP_ARM_T:g}, undercut {P.CLIP_HOOK:g}, free length {P.CLIP_ARM_L:g}: {calc}")
+    if T["cam_range"]:
+        lo, hi = T["cam_range"]
+        for bname, b in T["boards"].items():
+            path = b[0]
+            print(f"  camera FFC ({P.CAM_FPC_LEN:g} mm) from {bname} {path[0].name}: camera X allowed "
+                  f"{lo:.1f}..{hi:.1f}, chosen {T['cam_x']:.1f} ({TC.camera_length(path, T['cam_x'], L['outline'][3]):.1f} mm)")
+    for w in T["warnings"]:
+        print("  WARNING", w)
+    print("  driver board mode has no CSI: use sensors_only or blank")
+    print(f"  front lip stays {T['lip_on_ink']:.1f} mm above the visible area (on the ink border)")
+    case = [C["frame"], C["back_asm"]] + C["dummy"]
+    for v in P.TOP_CLIP_VARIANTS:
+        part = TC.build_clip(L, T, v)
+        hits = S.interference([part], case)
+        x0, x1 = T["spans"][v]
+        print(f"  {v}: X {x0:.1f}..{x1:.1f}, snap arm segments "
+              + ", ".join(f"{a:.1f}..{b:.1f}" for a, b in T["segments"][v])
+              + "; interference: " + ("none" if not hits else "; ".join(f"{a} x {b} {vv:.2f}" for a, b, vv in hits)))
+        if hits:
+            raise RuntimeError(f"top clip {v} interferes with the case")
+        write_step(part, part.label)
+        write_stl(TC.clip_to_print(part), part.label)
+    return T
+
+
 def main():
     strict = "--strict" in sys.argv
     OUT.mkdir(exist_ok=True)
@@ -288,6 +322,7 @@ def main():
         print("  WARNING", line)
 
     R = export_stand(C)
+    export_top_clip(C)
 
     print("\n[back plate deflection: board pressed with BOARD_PRESS_N]")
     d = S.plate_deflection(L)

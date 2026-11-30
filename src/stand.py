@@ -219,7 +219,11 @@ def case_layout(boards=None, thermal_check=True):
         bx0 = sr[0] - P.WALL - P.BAY_H
     else:
         raise ValueError(f"BOARD_SIDE must be 'right' or 'left', got {P.BOARD_SIDE!r}")
-    by0 = P.COVER_H / 2 - P.BAY_W / 2
+    # Vertically: as high as the wall-mount keyholes allow (one WALL below the
+    # keyhole head travel), so camera FFCs reach the top edge; else centred.
+    kr0 = P.KEYHOLE_HEAD_D / 2
+    keyhole_y0 = L["pocket_lcm"][3] - kr0 - P.KEYHOLE_SLOT_L - P.WALL - kr0  # head travel bottom
+    by0 = min(keyhole_y0 - P.WALL, L["pocket_lcm"][3] - kr0) - P.BAY_W
     L["board_origin"] = {"x0": bx0, "y0": by0, "side": P.BOARD_SIDE}
     L["bay"] = (bx0, by0, bx0 + P.BAY_H, by0 + P.BAY_W)
     L["board_x"] = (L["bay"][0], L["bay"][2])
@@ -1079,6 +1083,10 @@ def build_back_plate(L):
         plate -= _ef_chamfer(to_back(x), y, board_hole_d(b) / 2, 0)
     for a_, b_, c_, d_ in L["vents"]:
         plate -= _rbox(to_back(c_), b_, to_back(a_), d_, P.VENT_SLOT_W / 2 - 0.01, -1, t + 1)
+    # catch rail for the optional top module clip, along the top edge (outer face)
+    ry1 = L["outline"][3]
+    rx0, rx1 = L["outline"][0] + L["outline_r"], L["outline"][2] - L["outline_r"]
+    plate += _box(to_back(rx1), ry1 - P.RAIL_W, to_back(rx0), ry1, t, t + P.CLIP_HOOK)
     kr, sw = P.KEYHOLE_HEAD_D / 2, P.KEYHOLE_SLOT_W / 2
     for x, y in L["keyholes"]:
         plate -= Pos(to_back(x), y, t / 2) * Cylinder(kr, t * 3)

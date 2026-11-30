@@ -115,6 +115,23 @@ thin for a pin with WALL around it. It gets a pad in the gap layer behind
 the LCM, outside the LCM's projection, like the frame bosses. The 45° ramp
 prints without supports.
 
+### Top module clip (optional)
+
+A separate PETG part clips onto the case's top edge, outside the glass:
+the cover glass covers the whole front and its border is opaque, so a
+camera can't sit behind it. There are four variants, exported as
+`top_clip_camera_only`, `_sensors_only`, `_both` and `_blank`.
+`TOP_CLIP_ENABLED` (off by default) only puts one into the full assembly.
+
+- A cantilever snap arm catches under a rail along the back plate's top
+  edge. Its strain is computed and asserted: 2.5 % < 4 %.
+- The arm segments skip the frame screw heads and the camera FFC.
+- The camera FFC (`CAM_FPC_LEN` 80 mm) from TaishanPi FPC5 sets where the
+  camera may sit: X 145.3–159.8 (asserted).
+- Raspberry Pi CSI: TODO. **Driver board mode has no CSI: use
+  `sensors_only` or `blank`.**
+- The module outlines (`CAM_MODULE`, `POD_OUTLINE`) are ASSUMED.
+
 ### Wall mounting
 
 Two keyholes in the back plate (`KEYHOLE_*`, ASSUMED sizes, 150 mm apart).
