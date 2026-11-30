@@ -795,7 +795,7 @@
   },
   "cables": {
    "file": "cables.glb",
-   "bytes": 9908,
+   "bytes": 9912,
    "triangles": 354,
    "triangles_raw": 400,
    "parts": 8
@@ -1128,9 +1128,9 @@
   },
   "ffc": {
    "color": [
-    0.86,
-    0.86,
-    0.83
+    0.16,
+    0.42,
+    0.78
    ],
    "metalness": 0.0,
    "roughness": 0.45,
@@ -1197,11 +1197,11 @@
   },
   "fpc": {
    "color": [
-    0.8,
-    0.5,
-    0.12
+    0.16,
+    0.42,
+    0.78
    ],
-   "metalness": 0.1,
+   "metalness": 0.0,
    "roughness": 0.5,
    "zh": "FPC",
    "en": "FPC"
