@@ -12,11 +12,22 @@ import params as P
 
 
 @dataclass(frozen=True)
+class Connector:
+    """A connector on a board, board coords (top view, mm)."""
+    name: str
+    kind: str  # "dsi" or "touch"
+    rect: tuple  # (x0, y0, x1, y1) body footprint
+    side: str  # "top" or "bottom" (bottom faces the back plate)
+    source: str = ""
+
+
+@dataclass(frozen=True)
 class Board:
     name: str
     outline: tuple | None  # (w, h), None = not yet known
     holes: list | None = field(default=None)  # [(x, y), ...], None = not yet known
     pcb_hole_d: float | None = None  # the board's own mounting-hole diameter
+    connectors: tuple | None = None  # (Connector, ...); None = not yet known
     standoff_h: float | None = None
     source: str = ""
 
@@ -46,6 +57,8 @@ RASPBERRY_PI = Board(
     outline=(85.0, 56.0),
     holes=_PI_HOLES,
     pcb_hole_d=2.75,  # official drawing: 2.75 holes -> M2.5 only
+    connectors=None,  # TODO: measure from drawing  (DSI connector position differs
+                      # between Pi 3B+/4B/5; not dimensioned on the drawings we have)
     standoff_h=P.STANDOFF_H,
     source="Raspberry Pi 3B+/4B/5 official mechanical drawing",
 )
@@ -74,6 +87,20 @@ TAISHANPI_3M = Board(
         (2421.2598 * _MIL, 2066.9291 * _MIL),
     ],
     pcb_hole_d=125.9842 * _MIL,  # 3.2 mm drill; mounted with SCREW (M2.5) like every board
+    # Same PCB file (python3 tools/lceda_board.py <.epro2> FPC2 FPC3):
+    #   FPC2 "FPC-SMD_P0.30-31P_FGS-XJ-H1.0", bottom layer, angle 0, centre
+    #     (486.38, 2100.24) mil = (12.354, 53.346) mm; shape outline x +/-216.6,
+    #     y -76.9..62.9 mil. Pins: MIPI_DPHY_DSI_TX_D0..D3/CLK, LED+/-, RESET,
+    #     VCC_3V3 = pin-for-pin the display's 31-pin FPC ([SPEC] p.6-7).
+    #   FPC3 "FPC-SMD_AFC01-S06FCC-00" (6P), bottom layer, angle 90, centre
+    #     (4.541, 28.379) mm; shape x +/-145.7, y -173.6..59.1 mil. The x extent
+    #     below is the union of both bottom-side mirror conventions (conservative).
+    connectors=(
+        Connector("FPC2", "dsi", (12.354 - 5.502, 53.346 - 1.953, 12.354 + 5.502, 53.346 + 1.598),
+                  "bottom", "LCEDA PCB v1.4, FPC2"),
+        Connector("FPC3", "touch", (4.541 - 4.409, 28.379 - 3.701, 4.541 + 4.409, 28.379 + 3.701),
+                  "bottom", "LCEDA PCB v1.4, FPC3"),
+    ),
     standoff_h=P.STANDOFF_H,
     source="LCEDA Pro PCB v1.4 (board outline layer + M1..M4)",
 )

@@ -5,8 +5,11 @@ PCB design file instead of trusting a copy.
 
     python3 tools/lceda_board.py PROJECT.epro2 [DESIGNATOR ...]
 
-Default designators: M1 M2 M3 M4. Standard library only. Units in the file
-are mil (canvas unit); printed in mil and mm.
+Default designators: M1 M2 M3 M4 (mounting holes). Also used for the
+display connectors: ... PROJECT.epro2 FPC2 FPC3
+
+Standard library only. Units in the file are mil (canvas unit); printed in
+mil and mm.
 """
 
 import collections
@@ -54,14 +57,29 @@ def main(path, designators):
         if m["type"] == "ATTR" and p.get("parentId"):
             attrs[p["parentId"]][p.get("key")] = p.get("value")
 
+    titles, shapes = {}, collections.defaultdict(list)
+    for doc, m, p in recs:
+        if doc and doc.get("docType") == "FOOTPRINT" and p:
+            if m["type"] == "META":
+                titles[doc["uuid"]] = p.get("title")
+            if m["type"] == "POLY" and p.get("layerId") in (3, 13, 48):
+                nums = [v for v in p.get("path", []) if isinstance(v, (int, float))]
+                shapes[doc["uuid"]] += list(zip(nums[0::2], nums[1::2]))
+
     fps = set()
     for cid, c in comps.items():
         des = str(attrs[cid].get("Designator", ""))
         if des in designators:
             fp = attrs[cid].get("Footprint")
             fps.add(fp)
-            print("%s: (%.4f, %.4f) mil = (%.3f, %.3f) mm, footprint %s"
-                  % (des, c["x"], c["y"], c["x"] * MIL, c["y"] * MIL, fp))
+            print("%s: (%.4f, %.4f) mil = (%.3f, %.3f) mm, angle %s, layer %s (1 top, 2 bottom), "
+                  "footprint %s %r" % (des, c["x"], c["y"], c["x"] * MIL, c["y"] * MIL,
+                                       c.get("angle"), c.get("layerId"), fp, titles.get(fp)))
+            pts = shapes.get(fp)
+            if pts:
+                xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+                print("  footprint shape outline: x %.1f..%.1f, y %.1f..%.1f mil (footprint coords)"
+                      % (min(xs), max(xs), min(ys), max(ys)))
 
     for doc, m, p in recs:
         if doc and doc.get("uuid") in fps and m["type"] in ("VIA", "META"):

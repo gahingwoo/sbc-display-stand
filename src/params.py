@@ -84,7 +84,10 @@ FPC_EXIT_Y = (LCM_FPC_ZONE[1] + LCM_FPC_ZONE[3]) / 2  # [DWG] 102.956: zone cent
 # inside LCM_FPC_ZONE (75.00..130.92).
 FPC_EXIT_X_FROM_RIGHT_BACK = 52.91
 FPC_TAIL_L = 11.48
-FPC_MIN_BEND_R = None  # TODO: measure from drawing  (not on the DWG or the spec; FPC datasheet)
+FPC_MIN_BEND_R = 3.0  # ASSUMED: not on the DWG or the spec. Conservative value for a
+                      # static bend of a typical 0.1-0.3 mm FPC (~10x thickness).
+                      # To be verified at assembly (README "待验证").
+FPC_SLOT_MARGIN = 1.0  # brief: slot = FPC width + this on each side
 
 # Touch FPC (6-pin, 0.5 pitch, H2.0 back-lock connector): leaves the bottom
 # long edge, near the right in front view.
@@ -92,6 +95,9 @@ TOUCH_FPC_W = 26.00  # [DWG] back view: stiffener end width (0.2 steel + conduct
 TOUCH_FPC_RIGHT = 25.17  # [DWG] front view: cover right edge -> FPC right edge
 TOUCH_FPC_TAIL = 66.27  # [DWG] front view: cover bottom edge -> FPC end
 TOUCH_FPC_STIFF_L = 32.50  # [DWG] back view: stiffener length
+# [DWG] layer FPC, outline polyline 38.179 x 71.037, back view x 1932.726..1970.905
+# -> front X range of the touch FPC at its widest (the bonded end):
+TOUCH_FPC_X = (189.690, 227.869)
 
 # ---------------------------------------------------------------------------
 # Printing / structure
@@ -112,6 +118,7 @@ INSERT_LENGTH = 4.0  # brief: heat-set insert length
 BOSS_H = INSERT_LENGTH + 1.0  # brief: boss height = insert length + 1
 # Boss outer diameter: insert hole + one WALL each side (derived): stand.boss_d().
 SCREW_CLEAR_D = 2.9  # ISO 273 "medium" clearance hole for M2.5
+SCREW_HEAD_D = 5.0  # ISO 7045 M2.5 pan head, dk max: keep-out on the back plate's outer face
 if SCREW != "M2.5":
     raise ValueError("SCREW_D / INSERT_HOLE_D / SCREW_CLEAR_D are M2.5 values; update them with SCREW")
 
@@ -145,6 +152,8 @@ LCM_BOSS_CLEARANCE = 1.0  # brief
 # fits outside the LCM projection. Sizes reuse existing values (derived).
 RIB_W = WALL
 RIB_H = BOSS_H
+# Long edges: add frame bosses until neighbouring screws are at most this far apart.
+LONG_EDGE_MAX_SPAN = 80.0  # brief
 
 # Corner test block: the frame's lower-left corner (glass recess corner +
 # one insert boss), one per clearance. Each version sets BOTH FIT_CLEARANCE

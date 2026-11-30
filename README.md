@@ -50,6 +50,28 @@ from the glass edge, so no boss fits there, and the back plate gets a
 `RIB_W` × `RIB_H` rib along that edge instead. `export.py` prints the
 longest unsupported span on every back plate edge.
 
+Long edges get extra frame bosses until neighbouring screws are at most
+`LONG_EDGE_MAX_SPAN` (80 mm) apart. Bosses stay clear of the FPC slots and
+their collars.
+
+### FPC slots
+
+The back plate has two through-slots: one over the LCM connector zone
+(`LCM_FPC_ZONE`, from the DWG) and one for the touch FPC behind the LCM's
+bottom edge. Each slot is the FPC width plus `FPC_SLOT_MARGIN` (1 mm) on
+each side. Plan corners and both mouth edges are rounded with
+`FPC_MIN_BEND_R`. A collar thickens the plate to 2 R around each slot so the
+rounds fit. The bed-side mouth is an R round down to 45°, then a 45° line,
+so there's no overhang. `check_fpc_slots()` asserts that no rib overlaps
+the FPC zone or a slot, that no screw head or frame boss sits in a slot's
+way, and that every slot stays on the plate.
+
+`board_connector_report()` checks every board's display connectors. No
+board boss may sit under a bottom-side connector, and the straight path
+from the slot to the connector must be clear of bosses, screw heads, ribs
+and the other collar. `export.py` writes all files first, then exits 1 if
+this check fails.
+
 ## Layout
 
 | Path | Contents |
@@ -109,6 +131,22 @@ with an error that names the missing parameters.
 | Raspberry Pi 3B+/4B/5 | 85 × 56 | 58 × 49, 3.5 from edge, Ø2.75 | M2.5 | official mechanical drawing |
 | TaishanPi 3M (RK3576) | 85 × 57, R3 | 58 × 49, 3.5 from left/bottom edge | M2.5 (PCB drill 3.2 mm) | LCEDA Pro PCB v1.4 |
 | ESP32-P4 | TODO | TODO | | |
+
+## 待验证 / To verify
+
+Assumed or upper-bound values, to be checked on real parts:
+
+- `FPC_MIN_BEND_R = 3.0` mm is **ASSUMED**. It's not on the DWG or in the
+  spec: it's a conservative static bend for a typical 0.1–0.3 mm FPC
+  (about 10× its thickness). Check it at assembly.
+- `FPC_EXIT_W = 55.919` is an upper bound: the DWG "LCM 座子" zone (FPC +
+  connector). The bare FPC isn't drawn.
+- `GLASS_CLEARANCE`: print `strip_test_c015/c025/c035` and test-fit the glass.
+- `FIT_CLEARANCE`: still None. The pocket is the drawing's max-material
+  size; test with `corner_test_*`.
+- `ADHESIVE_T`: unknown. The glass stands proud by the adhesive thickness.
+- Raspberry Pi DSI / touch connector positions: unknown (TODO in `boards.py`).
+- TaishanPi 3M FPC3 extent: the union of both bottom-side mirror conventions.
 
 ## Print orientation
 

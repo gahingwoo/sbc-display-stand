@@ -127,6 +127,9 @@ def export_display_case():
     for side, (kind, info) in L["short_edges"].items():
         print(f"  {side} short edge: " + (f"mid boss at x = {info:.2f}" if kind == "boss"
               else f"no boss fits ({info}); back plate rib {P.RIB_W} x {P.RIB_H} mm"))
+    for k, s in L["slots"].items():
+        print(f"  {k} FPC slot: {s[2] - s[0]:.2f} x {s[3] - s[1]:.2f} mm at ({s[0]:.2f}, {s[1]:.2f}), "
+              f"mouth/corner radius {P.FPC_MIN_BEND_R} (ASSUMED), collar to {L['slot_t']:.1f} mm")
     for edge, (pos, span) in L["edge_spans"].items():
         print(f"  back plate {edge} edge: screws at {', '.join(f'{p:.1f}' for p in pos)}; "
               f"max unsupported span {span:.1f} mm" + (" (rib)" if edge == "right" and L["ribs"] else ""))
@@ -148,11 +151,13 @@ def export_display_case():
     for n in C["notes"]:
         print("  note:", n)
 
+    C["export_layout"] = L
     write_step(C["frame"], "frame")
     write_step(C["back_plate"], "back_plate")
     write_step(C["assembly"], "display_case_assembly")
     for part in C["split"]:
         write_stl(part, part.label)
+    return L
 
 
 def export_corner_tests():
@@ -163,12 +168,28 @@ def export_corner_tests():
         write_stl(part, part.label)
 
 
+def recess_width_y(part, z_min):
+    """Measured glass-recess width across Y: distance between the two inner
+    Y-facing walls that sit above z_min (the base). Geometry, not params."""
+    from build123d import GeomType
+    walls = sorted(f.center().Y for f in part.faces()
+                   if f.geom_type == GeomType.PLANE and abs(abs(f.normal_at().Y) - 1) < 1e-6
+                   and f.bounding_box().min.Z >= z_min - 1e-6)
+    if len(walls) != 2:
+        raise RuntimeError(f"{part.label}: expected 2 recess walls above z={z_min}, found {len(walls)}")
+    return walls[1] - walls[0]
+
+
 def export_strip_tests():
     print("\n[strip test: glass short edge, recess layer + base]")
     for c, part in S.build_strip_tests():
-        inner = P.COVER_H + 2 * c
-        print(f"  GLASS_CLEARANCE {c:.2f}: recess {inner:.2f} mm across for {P.COVER_H} mm glass "
-              f"(max glass {P.COVER_H + P.COVER_TOL:.2f}), base {P.STRIP_TEST_BASE_T} + recess {P.COVER_T}")
+        width = recess_width_y(part, P.STRIP_TEST_BASE_T)
+        gap = (width - P.COVER_H) / 2
+        if abs(gap - c) > 1e-6:
+            raise RuntimeError(f"{part.label}: measured gap {gap:.4f} != GLASS_CLEARANCE {c}")
+        print(f"  GLASS_CLEARANCE {c:.2f}: measured recess {width:.3f} mm across, {gap:.3f} per side "
+              f"for {P.COVER_H} mm glass (max {P.COVER_H + P.COVER_TOL:.2f}); "
+              f"base {P.STRIP_TEST_BASE_T} + recess {P.COVER_T}")
         write_step(part, part.label)
         write_stl(part, part.label)
 
@@ -180,9 +201,20 @@ def main():
 
     print("Enabled boards:", ", ".join(b.name for b in B.ENABLED_BOARDS))
     export_test_plate()
-    export_display_case()
+    L = export_display_case()
     export_corner_tests()
     export_strip_tests()
+
+    # Board connectors: checked after the files are written so the parts can
+    # be inspected, but a failure makes the whole run fail (exit 1).
+    print("\n[board connectors: bosses under connectors, path from FPC slot]")
+    problems, blocked_boards, ok = S.board_connector_report(L)
+    for line in ok:
+        print("  OK     ", line)
+    for line in problems:
+        print("  FAILED ", line)
+    for line in blocked_boards:
+        print("  BLOCKED", line)
 
     for label, fn in (("stand", S.build_stand), ("tip-over check", S.tip_over_check)):
         print(f"\n[{label}]")
@@ -193,7 +225,10 @@ def main():
             blocked.append(label)
 
     print("\nDone." + (f" Blocked: {', '.join(blocked)}" if blocked else ""))
-    if strict and blocked:
+    if problems:
+        print(f"FAILED: {len(problems)} board connector problem(s), see above.")
+        sys.exit(1)
+    if strict and (blocked or blocked_boards):
         sys.exit(1)
 
 

@@ -17,9 +17,11 @@ Print orientations (no supports, no overhangs):
   back plate  - inner face down, board bosses up.
 """
 
+import math
 from math import cos, radians
 
-from build123d import Align, Box, Compound, Cone, Cylinder, Pos, RectangleRounded, Rot, extrude
+from build123d import (Align, Box, Compound, Cone, Cylinder, Face, Line, Pos, RectangleRounded, Rot,
+                       ThreePointArc, Vector, Wire, extrude, sweep)
 
 import boards as B
 import params as P
@@ -174,6 +176,50 @@ def case_layout(boards=None):
     L["frame_screws"] = [(x, y) for x in xs for y in (yb, yt)]
     L["frame_boss_d"] = sb
 
+    # FPC slots in the back plate (front coords). Width = FPC width +
+    # FPC_SLOT_MARGIN per side. Plan corners and both mouth edges are rounded
+    # with FPC_MIN_BEND_R, so the plate is thickened to 2 R by a collar there.
+    R, mg = P.FPC_MIN_BEND_R, P.FPC_SLOT_MARGIN
+    zx0, zy0, zx1, zy1 = P.LCM_FPC_ZONE
+    L["slots"] = {
+        # LCM FPC: over the "LCM 座子" zone; stops at the LCM pocket wall,
+        # beyond which the frame wall sits on the plate
+        "lcm": (zx0 - mg, zy0 - mg, min(zx1 + mg, L["pocket_lcm"][2]), zy1 + mg),
+        # touch FPC: drops behind the LCM's bottom edge, next to the frame wall;
+        # 2 R + margins long so both mouth rounds fit
+        "touch": (P.TOUCH_FPC_X[0] - mg, py0, P.TOUCH_FPC_X[1] + mg, py0 + 2 * R + 2 * mg),
+    }
+    L["slot_t"] = max(P.PLATE_T, 2 * R)
+    L["collar_w"] = R + P.WALL
+    L["collars"] = {k: _grow(v, L["collar_w"]) for k, v in L["slots"].items()}
+
+    # Long edges: add bosses until neighbouring screws are <= LONG_EDGE_MAX_SPAN
+    # apart. A spot is blocked if the frame boss would sit over an FPC slot or
+    # the screw head (back plate outer face) would sit on a slot collar.
+    head_r = P.SCREW_HEAD_D / 2
+
+    def blocked(x, y):
+        return any(_rect_dist(x, y, L["slots"][k]) < sb / 2 or _rect_dist(x, y, L["collars"][k]) < head_r
+                   for k in L["slots"])
+
+    for y in (yb, yt):
+        while True:
+            row = sorted(x for x, yy in L["frame_screws"] if yy == y)
+            g, a, b = max((b - a, a, b) for a, b in zip(row, row[1:]))
+            if g <= P.LONG_EDGE_MAX_SPAN:
+                break
+            mid, found = (a + b) / 2, None
+            for i in range(int((b - a) / 0.2)):
+                for x in (mid - i * 0.1, mid + i * 0.1):
+                    if max(x - a, b - x) <= P.LONG_EDGE_MAX_SPAN and not blocked(x, y):
+                        found = x
+                        break
+                if found is not None:
+                    break
+            if found is None:
+                raise AssertionError(f"long edge y={y:.2f}: no free boss spot between x {a:.2f} and {b:.2f}")
+            L["frame_screws"].append((found, y))
+
     # Short edges: try one boss at mid-height, outside the LCM projection.
     # Where none fits (check_frame_bosses fails), the back plate gets a rib.
     lx0, _, lx1, _ = L["pocket_lcm"]
@@ -200,12 +246,121 @@ def case_layout(boards=None):
              for b, x, y in L["board_holes"]]
     feats += [("frame screw boss", x, sb / 2) for x, y in L["frame_screws"]]
     feats += [("rib", (a + c) / 2, (c - a) / 2) for a, b, c, d in L["ribs"]]
+    feats += [(f"{k} FPC slot + collar", (a + c) / 2, (c - a) / 2) for k, (a, b, c, d) in L["collars"].items()]
     feats += [("vent", x, r) for x, r in L.get("vents_x", [])]  # vents not modelled yet
     L["split_features"] = feats
     check_splits(L)
     check_frame_bosses(L)
+    check_fpc_slots(L)
     L["edge_spans"] = edge_spans(L)
     return L
+
+
+def _overlap(a, b):
+    """Do two (x0, y0, x1, y1) rectangles overlap (touching does not count)?"""
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def check_fpc_slots(L):
+    """Assert the FPC slots are buildable and nothing sits in their way:
+    - ribs do not overlap LCM_FPC_ZONE or any slot (plan view);
+    - each slot is at least 2 R in both directions (plan corners radius R);
+    - each slot's mouth round (slot grown by R) stays inside the plate and
+      clear of every frame screw head;
+    - no frame boss sits over a slot (it would block the FPC in the frame)."""
+    R = P.FPC_MIN_BEND_R
+    head_r = P.SCREW_HEAD_D / 2
+    bad = []
+    for rib in L["ribs"]:
+        if _overlap(rib, P.LCM_FPC_ZONE):
+            bad.append(f"rib {rib} overlaps LCM_FPC_ZONE")
+        for k, s in L["slots"].items():
+            if _overlap(rib, s):
+                bad.append(f"rib {rib} overlaps {k} FPC slot")
+    ox0, oy0, ox1, oy1 = L["outline"]
+    for k, s in L["slots"].items():
+        if min(s[2] - s[0], s[3] - s[1]) < 2 * R - 1e-9:
+            bad.append(f"{k} slot {s} smaller than 2 R = {2 * R}")
+        g = _grow(s, R)
+        if g[0] < ox0 or g[1] < oy0 or g[2] > ox1 or g[3] > oy1:
+            bad.append(f"{k} slot mouth round {g} leaves the plate outline")
+        for x, y in L["frame_screws"]:
+            if _rect_dist(x, y, g) < head_r - 1e-9:
+                bad.append(f"{k} slot mouth round hits screw head at ({x:.2f}, {y:.2f})")
+            if _rect_dist(x, y, s) < L["frame_boss_d"] / 2 - 1e-9:
+                bad.append(f"frame boss at ({x:.2f}, {y:.2f}) over the {k} FPC slot")
+    if bad:
+        raise AssertionError("FPC slot check:\n  " + "\n  ".join(bad))
+
+
+def _front_rect(board, rect, boards):
+    """Board-coords rect -> front coords on the back plate (board seen from behind)."""
+    ox, oy = B.group_placement(board, boards, P.COVER_W, P.COVER_H)
+    x0, y0, x1, y1 = rect
+    return (to_back(ox + x1), oy + y0, to_back(ox + x0), oy + y1)
+
+
+def board_connector_report(L, boards=None, step=0.25):
+    """Check every enabled board's display connectors.
+
+    For each connector: (1) no board boss under a bottom-side connector;
+    (2) a straight band, as wide as the connector's long side, from the
+    matching FPC slot centre to the connector centre is free of board bosses,
+    frame screw heads, ribs and the other slot's collar.
+    Returns (problems, blocked): problems = real clashes, blocked = boards
+    whose connector data is still None."""
+    boards = boards if boards is not None else B.ENABLED_BOARDS
+    head_r = P.SCREW_HEAD_D / 2
+    problems, blocked, ok = [], [], []
+    for b in boards:
+        if b.connectors is None:
+            blocked.append(f"{b.name}: connector positions unknown (TODO in boards.py)")
+            continue
+        bosses = [(x, y) for bb, x, y in L["board_holes"]]
+        rb = boss_d(P.INSERT_HOLE_D) / 2 if P.HOLE_MODE == "insert" else 0
+        for con in b.connectors:
+            rect = _front_rect(b, con.rect, boards)
+            if con.side == "bottom":
+                for x, y in bosses:
+                    d = _rect_dist(x, y, rect)
+                    if d < rb:
+                        problems.append(f"{b.name} {con.name}: board boss at ({x:.2f}, {y:.2f}) "
+                                        f"overlaps the bottom-side connector by {rb - d:.2f} mm")
+            slot_key = "lcm" if con.kind == "dsi" else "touch"
+            s = L["slots"][slot_key]
+            p0 = ((s[0] + s[2]) / 2, (s[1] + s[3]) / 2)
+            p1 = ((rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2)
+            hw = max(rect[2] - rect[0], rect[3] - rect[1]) / 2
+            circles = [("board boss", x, y, rb) for x, y in bosses]
+            circles += [("frame screw head", x, y, head_r) for x, y in L["frame_screws"]]
+            rects = [("rib", r) for r in L["ribs"]]
+            rects += [(f"{k} slot collar", c) for k, c in L["collars"].items() if k != slot_key]
+            n = max(2, int(math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / step))
+            hits = {}
+            for i in range(n + 1):
+                px = p0[0] + (p1[0] - p0[0]) * i / n
+                py = p0[1] + (p1[1] - p0[1]) * i / n
+                for name, cx, cy, r in circles:
+                    if math.hypot(px - cx, py - cy) < r + hw:
+                        hits[f"{name} at ({cx:.2f}, {cy:.2f})"] = 1
+                for name, r in rects:
+                    if _rect_dist(px, py, r) < hw:
+                        hits[name] = 1
+            if hits:
+                problems.append(f"{b.name} {con.name} ({con.kind}): path from {slot_key} slot "
+                                f"({p0[0]:.1f}, {p0[1]:.1f}) to connector ({p1[0]:.1f}, {p1[1]:.1f}), "
+                                f"{2 * hw:.1f} wide, blocked by: " + "; ".join(hits))
+            else:
+                ok.append(f"{b.name} {con.name} ({con.kind}): path from {slot_key} slot clear, "
+                          f"{math.hypot(p1[0] - p0[0], p1[1] - p0[1]):.1f} mm")
+    return problems, blocked, ok
+
+
+def check_board_connectors(L, boards=None):
+    """Assert version of board_connector_report() (blocked boards also fail)."""
+    problems, blocked, _ = board_connector_report(L, boards)
+    if problems or blocked:
+        raise AssertionError("Board connector check:\n  " + "\n  ".join(problems + ["BLOCKED: " + x for x in blocked]))
 
 
 def edge_spans(L):
@@ -315,9 +470,57 @@ def build_back_plate(L):
         plate -= Pos(to_back(x), y, t / 2) * Cylinder(P.SCREW_CLEAR_D / 2, t * 3)
     for x0, y0, x1, y1 in L["ribs"]:
         plate += _box(to_back(x1), y0, to_back(x0), y1, t, t + P.RIB_H)
+    # FPC slot collars (outer face, up in print), clipped to the plate outline
+    # and kept clear of the frame screw heads
+    R, T = P.FPC_MIN_BEND_R, L["slot_t"]
+    ox0, oy0, ox1, oy1 = L["outline"]  # (the rib loop above reuses x0..y1)
+    outline = _rbox(to_back(ox1), oy0, to_back(ox0), oy1, L["outline_r"], t, T)
+    for k, (a, b, c, d) in L["collars"].items():
+        collar = _rbox(to_back(c), b, to_back(a), d, L["collar_w"] + R, t, T) & outline
+        for x, y in L["frame_screws"]:
+            collar -= Pos(to_back(x), y, t) * Cylinder(P.SCREW_HEAD_D / 2, T,
+                                                       align=(Align.CENTER, Align.CENTER, Align.MIN))
+        plate += collar
+    for k, (a, b, c, d) in L["slots"].items():
+        plate -= _slot_cutter((to_back(c), b, to_back(a), d), R, T)
     plate = add_board_mounts(plate, [(b, to_back(x), y) for b, x, y in L["board_holes"]], t)
     plate.label = "back_plate"
     return plate
+
+
+def _slot_cutter(rect, R, T, d=0.5):
+    """Through-slot with plan corners R and rounded mouths, as a cutting tool.
+
+    Cross-section across the slot wall (h outward from the wall, z up, print
+    orientation): top mouth = quarter round R; bottom (bed-side) mouth = R
+    round down to 45 degrees, then a 45-degree line to the bed, so no face
+    overhangs more than 45 degrees. Needs a plate (+ collar) of T >= 2 R."""
+    x0, y0, x1, y1 = rect
+    sk = Pos((x0 + x1) / 2, (y0 + y1) / 2, 0) * RectangleRounded(x1 - x0, y1 - y0, R)
+    path = sk.wires()[0]
+    p0, t0 = path.position_at(0), path.tangent_at(0)
+    n = t0.cross(Vector(0, 0, 1)).normalized()
+    c = Vector((x0 + x1) / 2, (y0 + y1) / 2, 0)
+    if (p0 + n * 0.5 - c).length < (p0 - c).length:
+        n = -n  # point away from the slot centre
+    z = Vector(0, 0, 1)
+
+    def p3(h, zz):
+        return p0 + n * h + z * zz
+
+    def on(cx, cz, ang):
+        return (cx + R * math.cos(math.radians(ang)), cz + R * math.sin(math.radians(ang)))
+
+    c225 = on(R, R, 225)
+    hb = c225[0] + c225[1]  # where the 45-degree line meets the bed
+    edges = [Line(p3(-d, -d), p3(hb + d, -d)), Line(p3(hb + d, -d), p3(*c225)),
+             ThreePointArc(p3(*c225), p3(*on(R, R, 202.5)), p3(0, R))]
+    if T - 2 * R > 1e-9:
+        edges.append(Line(p3(0, R), p3(0, T - R)))
+    edges += [ThreePointArc(p3(0, T - R), p3(*on(R, T - R, 135)), p3(R, T)),
+              Line(p3(R, T), p3(R, T + d)), Line(p3(R, T + d), p3(-d, T + d)),
+              Line(p3(-d, T + d), p3(-d, -d))]
+    return _rbox(x0, y0, x1, y1, R, -1, T + 1) + sweep(Face(Wire(edges)), path=path)
 
 
 def back_plate_to_assembly(part):
@@ -367,7 +570,7 @@ def build_display_case(boards=None):
         notes.append("FIT_CLEARANCE is None: sensor/LCM pocket = drawing max-material size, no print clearance.")
     if P.ADHESIVE_T is None:
         notes.append("ADHESIVE_T is None: recess depth = glass only; the glass stands proud by the adhesive thickness.")
-    notes.append("Touch FPC and LCM FPC pass-throughs not cut yet (FPC_MIN_BEND_R is None; exit zone known: LCM_FPC_ZONE).")
+    notes.append(f"FPC slots use FPC_MIN_BEND_R = {P.FPC_MIN_BEND_R} mm (ASSUMED, verify at assembly).")
     notes.append("Vents not cut yet (VENT_* are None).")
     return {
         "layout": L, "frame": frame, "back_plate": back,
