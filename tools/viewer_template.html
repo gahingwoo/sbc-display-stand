@@ -174,7 +174,10 @@
                     </div>
                   </div>
                 </div>
-                <div class="pf-v6-c-card__footer" id="hint" aria-live="polite"></div>
+                <div class="pf-v6-c-card__footer">
+                  <ul class="pf-v6-c-list pf-m-inline" id="legend" aria-label="背面标注"></ul>
+                  <div id="hint" aria-live="polite"></div>
+                </div>
               </div>
             </div>
 
@@ -397,7 +400,7 @@ function catMaterial(cat) {
   const c = M.cats[cat];
   const m = new THREE.MeshPhysicalMaterial({
     color: srgb(c.color), metalness: c.metalness, roughness: c.roughness,
-    clearcoat: c.clearcoat || 0, clearcoatRoughness: 0.08, envMapIntensity: c.clearcoat ? 0.22 : 1,   // glass: a slight reflection
+    clearcoat: (c.clearcoat || 0) * 0.3, clearcoatRoughness: 0.5, envMapIntensity: c.clearcoat ? 0.12 : 1, specularIntensity: c.clearcoat ? 0.15 : 1,   // glass: a faint soft sheen, no band, stays black
   });
   (matsByCat[cat] = matsByCat[cat] || []).push(m);
   return m;
@@ -647,26 +650,42 @@ const VIEWS = {
 VIEWS.iso = VIEWS.hero;            // older links
 const fill = () => (camera.aspect < 1 ? 0.88 : 0.7);   // the model's share of the picture; more on an upright phone
 let fly = null;
-// Camera position on direction `d` that fits what is shown into fill() of the viewport, and the point it looks at.
-function framing(d) {
-  const c = viewBox.getCenter(new THREE.Vector3());
+// Field of view per preset: the straight front view uses a long lens (12 deg), so the top and bottom edges
+// keep the same width; the others a normal one.
+const VIEW_FOV = { front: 12 };
+const BASE_FOV = 30;
+// Camera position on direction `d` that puts what is shown in the middle of the picture at fill() of it,
+// and the point it looks at. Iterates with the real (perspective) projection: centre, then distance.
+function framing(d, fov) {
+  if (fov != null && camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  const keep = { p: camera.position.clone(), q: camera.quaternion.clone() };
   const z = d.clone().normalize();
-  const x = new THREE.Vector3().crossVectors(Y, z).normalize(), y = new THREE.Vector3().crossVectors(z, x);
-  const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * fill(), th = tv * camera.aspect;
-  // centre the picture on what is seen from this side, then back off until it fits
-  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  for (const q of fitPoints) {
-    const px = q.dot(x), py = q.dot(y);
-    x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+  const target = viewBox.getCenter(new THREE.Vector3());
+  const size = viewBox.getSize(new THREE.Vector3()).length();
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  let dist = size / 2 / (t * fill());
+  const ndc = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
+  for (let i = 0; i < 12; i++) {
+    camera.position.copy(target).addScaledVector(z, dist);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const q of fitPoints) {
+      ndc.copy(q).project(camera);
+      x0 = Math.min(x0, ndc.x); x1 = Math.max(x1, ndc.x); y0 = Math.min(y0, ndc.y); y1 = Math.max(y1, ndc.y);
+    }
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const span = Math.max((x1 - x0) / 2, (y1 - y0) / 2);       // NDC half-extent, 1 = the whole picture
+    right.setFromMatrixColumn(camera.matrixWorld, 0);
+    up.setFromMatrixColumn(camera.matrixWorld, 1);
+    const hh = t * dist, hw = hh * camera.aspect;
+    target.addScaledVector(right, cx * hw).addScaledVector(up, cy * hh);   // move the middle of the picture onto it
+    if (Math.abs(cx) < 0.002 && Math.abs(cy) < 0.002 && Math.abs(span - fill()) < 0.004) break;
+    dist *= span / fill();                                    // then back off / close in to fill() of the picture
   }
-  c.addScaledVector(x, (x0 + x1) / 2 - c.dot(x)).addScaledVector(y, (y0 + y1) / 2 - c.dot(y));
-  let dist = 0;
-  const p = new THREE.Vector3();
-  for (const q of fitPoints) {
-    p.copy(q).sub(c);
-    dist = Math.max(dist, Math.abs(p.dot(x)) / th + p.dot(z), Math.abs(p.dot(y)) / tv + p.dot(z));
-  }
-  return { pos: c.clone().addScaledVector(z, dist), target: c };
+  const pos = target.clone().addScaledVector(z, dist);
+  camera.position.copy(keep.p); camera.quaternion.copy(keep.q);
+  return { pos, target };
 }
 function markView(name) {
   for (const el of $("views").querySelectorAll("button")) {
@@ -678,12 +697,12 @@ function setView(name, instant) {
   if (name === "iso") name = "hero";
   state.view = name;
   markView(name);
-  const f = framing(VIEWS[name]());
+  const f = framing(VIEWS[name](), VIEW_FOV[name] || BASE_FOV);
   if (instant) { camera.position.copy(f.pos); controls.target.copy(f.target); fly = null; return; }
   fly = { from: camera.position.clone(), to: f.pos, t0: performance.now(), tgt: controls.target.clone(), tgtTo: f.target };
 }
 function reframe() {   // same direction, new distance (the exploded model is bigger)
-  const f = framing(camera.position.clone().sub(controls.target));
+  const f = framing(camera.position.clone().sub(controls.target), camera.fov);
   camera.position.copy(f.pos); controls.target.copy(f.target); fly = null;
 }
 
@@ -767,9 +786,37 @@ const spots = M.hotspots.map((h, i) => {
   el.setAttribute("aria-label", h.label);
   el.setAttribute("aria-expanded", "false");
   el.addEventListener("click", (ev) => { ev.stopPropagation(); stopTurning(); openNote(i); });
+  el.addEventListener("pointerenter", () => spotTip(i));
+  el.addEventListener("pointerleave", hideTip);
+  el.addEventListener("focus", () => spotTip(i));
+  el.addEventListener("blur", hideTip);
   stage.append(el);
   return { h, el, pos: new THREE.Vector3(...h.pos), normal: new THREE.Vector3(...h.normal).normalize(), x: 0, y: 0, shown: false };
 });
+// the point's name over it while hovered (same tooltip as the parts)
+function spotTip(i) {
+  const s = spots[i];
+  $("tip-text").textContent = (i + 1) + "  " + s.h.label;
+  tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight, sw = stage.clientWidth;
+  const left = Math.max(4, Math.min(s.x - w / 2, sw - w - 4));
+  tip.classList.add("pf-m-top"); tip.classList.remove("pf-m-bottom");
+  tip.style.transform = "translate(" + left + "px," + Math.max(4, s.y - 22 - h) + "px)";
+}
+// legend under the model: each point's number and name; a click opens its note (turns to the back first)
+function renderLegend() {
+  const el = $("legend");
+  if (!el) return;
+  el.innerHTML = spots.map((s, i) => "<li class=\"pf-v6-c-list__item\"><button class=\"pf-v6-c-button pf-m-link pf-m-inline\" " +
+    "type=\"button\" data-spot=\"" + i + "\"><span class=\"pf-v6-c-button__text\">" + (i + 1) + " " + esc(s.h.label) +
+    "</span></button></li>").join("");
+  for (const b of el.querySelectorAll("button")) b.addEventListener("click", () => {
+    const i = Number(b.dataset.spot);
+    stopTurning();
+    if (!spots[i].shown) { setView("back", true); controls.update(); placeSpots(); }
+    openNote(i);
+  });
+}
 let openSpot = -1;
 function closeNote() {
   if (openSpot < 0) return;
@@ -798,6 +845,7 @@ function openNote(i) {
   placeNote();
 }
 $("note-close").addEventListener("click", closeNote);
+renderLegend();
 const v3 = new THREE.Vector3();
 function placeSpots() {
   const w = stage.clientWidth, h = stage.clientHeight;
@@ -937,7 +985,7 @@ window.viewer = {
     document.documentElement.classList.remove("pf-v6-theme-dark");
     applySceneTheme();                                   // light-theme lighting, whatever the page shows
     scene.background = s.background ? new THREE.Color(s.background) : null;
-    renderer.setPixelRatio(1);
+    renderer.setPixelRatio(s.scale || 1);                  // the page's deviceScaleFactor for sharp stills
     renderer.setSize(s.w, s.h, false);
     camera.aspect = s.w / s.h;
     camera.updateProjectionMatrix();

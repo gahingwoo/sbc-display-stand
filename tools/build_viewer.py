@@ -114,8 +114,10 @@ TOUCH_EXT_T = 0.15  # ASSUMED: drawn thickness of the 6P FFC extension (visual o
 TOUCH_ADAPTER_DRAWN = (12.0, 8.0, 1.6)  # ASSUMED, a mark only: params.TOUCH_ADAPTER_SIZE is still TODO
 FRAME_FINISH = "dark"  # the frame colour the page opens with: "dark" or "white" (--finish; a switch on the page)
 FINISHES = {  # base colours of the printed case parts per finish (sRGB 0..1); the back plate a little lighter
-    "dark": {"petg_frame": (0.105, 0.11, 0.115), "petg_back": (0.19, 0.195, 0.205), "petg": (0.15, 0.155, 0.165)},
-    "white": {"petg_frame": (0.86, 0.86, 0.84), "petg_back": (0.90, 0.90, 0.89), "petg": (0.80, 0.80, 0.79)},
+    "dark": {"petg_frame": (0.105, 0.11, 0.115), "petg_back": (0.19, 0.195, 0.205), "petg": (0.15, 0.155, 0.165),
+             "petg_stand": (0.105, 0.11, 0.115)},
+    "white": {"petg_frame": (0.86, 0.86, 0.84), "petg_back": (0.90, 0.90, 0.89), "petg": (0.88, 0.88, 0.865),
+              "petg_stand": (0.86, 0.86, 0.84)},
 }
 RENDER_SIZE = (1920, 1280)
 RENDER_BACKGROUND = "#f4f5f7"  # plain light backdrop of the stills
@@ -126,12 +128,14 @@ CATS = {
     "petg": dict(color=FINISHES[FRAME_FINISH]["petg"], metalness=0.0, roughness=0.9, zh="PETG 打印件"),
     "petg_frame": dict(color=FINISHES[FRAME_FINISH]["petg_frame"], metalness=0.0, roughness=0.92, zh="PETG 打印件"),
     "petg_back": dict(color=FINISHES[FRAME_FINISH]["petg_back"], metalness=0.0, roughness=0.9, zh="PETG 打印件"),
-    "petg_stand": dict(color=(0.27, 0.40, 0.46), metalness=0.0, roughness=0.8, zh="PETG 打印件"),  # muted accent
+    "petg_stand": dict(color=FINISHES[FRAME_FINISH]["petg_stand"], metalness=0.0, roughness=0.92,
+                       zh="PETG 打印件"),  # same matte PETG as the case
     "ffc": dict(color=(0.86, 0.86, 0.83), metalness=0.0, roughness=0.45, zh="FFC 排线"),
     "petg_addon": dict(color=(0.52, 0.50, 0.44), metalness=0.0, roughness=0.85, zh="PETG 可选件"),
-    "glass": dict(color=(0.015, 0.015, 0.02), metalness=0.0, roughness=0.08, clearcoat=1.0, zh="玻璃"),
-    "screen": dict(color=(0.03, 0.05, 0.09), metalness=0.0, roughness=0.04, clearcoat=1.0, zh="显示区"),
-    "sensor": dict(color=(0.10, 0.12, 0.14), metalness=0.0, roughness=0.15, clearcoat=0.6, zh="触摸 sensor"),
+    # glass: a soft, blurred sheen only (a sharp clear coat mirrored the studio as a bright band)
+    "glass": dict(color=(0.015, 0.015, 0.02), metalness=0.0, roughness=0.45, clearcoat=0.25, zh="玻璃"),
+    "screen": dict(color=(0.03, 0.05, 0.09), metalness=0.0, roughness=0.45, clearcoat=0.2, zh="显示区"),
+    "sensor": dict(color=(0.10, 0.12, 0.14), metalness=0.0, roughness=0.5, clearcoat=0.15, zh="触摸 sensor"),
     "lcm": dict(color=(0.62, 0.64, 0.66), metalness=0.85, roughness=0.4, zh="LCM 背板"),
     "fpc": dict(color=(0.80, 0.50, 0.12), metalness=0.1, roughness=0.5, zh="FPC"),
     "brass": dict(color=(0.83, 0.66, 0.28), metalness=1.0, roughness=0.24, zh="黄铜"),
@@ -1212,11 +1216,12 @@ SHOTS = [  # (name, state for window.viewer.set); each is taken per theme and pe
     ("addons", dict(view="rear", board="driver_board", addons=["poe_mount"], explode=0)),
 ]
 RENDERS = [  # (file, state): the stills of --renders
-    ("1_front_screen_on", dict(view="front", board="taishanpi_3m", addons=[], explode=0)),
-    ("2_three_quarter", dict(view="hero", board="taishanpi_3m", addons=[], explode=0)),
-    ("3_back_taishanpi_3m", dict(view="back", board="taishanpi_3m", addons=[], explode=0)),
-    ("4_exploded", dict(view="rear", board="taishanpi_3m", addons=[], explode=1)),
+    ("viewer_1_three_quarter_screen_on", dict(view="hero", board="taishanpi_3m", addons=[], explode=0)),
+    ("viewer_2_front", dict(view="front", board="taishanpi_3m", addons=[], explode=0)),
+    ("viewer_3_back_taishanpi_3m", dict(view="back", board="taishanpi_3m", addons=[], explode=0)),
+    ("viewer_4_exploded", dict(view="rear", board="taishanpi_3m", addons=[], explode=1)),
 ]
+RENDER_SCALE = 2  # deviceScaleFactor of the stills: RENDER_SIZE x 2 pixels
 CHROME_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
 
 
@@ -1239,24 +1244,27 @@ def renders(finish=FRAME_FINISH):
     Google Chrome -> out/viewer/renders/."""
     from playwright.sync_api import sync_playwright
     srv, url = _serve()
-    out = OUT / "renders"
-    out.mkdir(exist_ok=True)
+    out = ROOT / "out" / "renders"   # next to the Blender stills (tools/render.py)
+    out.mkdir(parents=True, exist_ok=True)
     w, h = RENDER_SIZE
     print("[renders]")
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel="chrome", headless=True, args=CHROME_ARGS)
-            page = browser.new_context(viewport={"width": 1280, "height": 900}, color_scheme="light").new_page()
+            page = browser.new_context(viewport={"width": 1280, "height": 900}, color_scheme="light",
+                                       device_scale_factor=RENDER_SCALE).new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(url)
             page.wait_for_function("window.viewer && window.viewer.ready", timeout=120_000)
             for name, st in RENDERS:
                 data = page.evaluate("s => window.viewer.snapshot(s)",
-                                     dict(st, finish=finish, w=w, h=h, background=RENDER_BACKGROUND))
-                path = out / f"{name}.png"
+                                     dict(st, finish=finish, w=w, h=h, scale=RENDER_SCALE,
+                                          background=RENDER_BACKGROUND))
+                path = out / f"{name}_{finish}.png"
                 path.write_bytes(base64.b64decode(data.split(",", 1)[1]))
-                print(f"  {path.relative_to(ROOT)}: {w} x {h}, {path.stat().st_size / 1024:.0f} KiB")
+                print(f"  {path.relative_to(ROOT)}: {w * RENDER_SCALE} x {h * RENDER_SCALE}, "
+                      f"{path.stat().st_size / 1024:.0f} KiB")
             browser.close()
             if errors:
                 raise SystemExit(f"renders: page errors {errors}")
