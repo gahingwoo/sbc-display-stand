@@ -1,0 +1,17 @@
+{
+ "date": "2026-11-30",
+ "commit": "bd05ef6",
+ "files": [
+  {
+   "name": "sbc-display-stand-print.zip",
+   "bytes": 1561689,
+   "what": "print"
+  },
+  {
+   "name": "sbc-display-stand-step.zip",
+   "bytes": 3363354,
+   "what": "step"
+  }
+ ],
+ "missing": []
+}
