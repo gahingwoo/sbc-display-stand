@@ -10,7 +10,10 @@
   Models: GLB files next to this page, exported from the build123d assembly (meshopt-compressed).
   Raspberry Pi 5 model: Raspberry Pi Ltd's official STEP file (MIT licence, Copyright (c) 2026 Raspberry Pi Ltd),
   https://datasheets.raspberrypi.com/rpi5/RaspberryPi5-step.zip
-  Libraries (versions pinned, cdn.jsdelivr.net): PatternFly __PF_VERSION__ (CSS only), three.js __THREE_VERSION__.
+  The picture on the screen is drawn by this page on a canvas (a generic home dashboard, no product's UI).
+  Markup: PatternFly 6 components as in the patternfly.org HTML examples (page, masthead, toolbar, toggle group,
+  slider, switch, card, expandable card, description list, popover, tooltip, alert).
+  Libraries (versions pinned, cdn.jsdelivr.net): PatternFly __PF_VERSION__ (CSS and its Red Hat fonts), three.js __THREE_VERSION__.
 -->
 <script>
   // Theme before first paint. PatternFly's dark theme is the class pf-v6-theme-dark on <html>.
@@ -24,29 +27,31 @@
 </script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@patternfly/patternfly@__PF_VERSION__/patternfly.min.css">
 <style>
-  /* Page-specific rules only; everything else is PatternFly. */
-  /* No sidebar on this page: PatternFly reserves its column from xl up unless its width variable is zero. */
-  .pf-v6-c-page {
-    --pf-v6-c-page__sidebar--xl--Width: 0rem;
-    /* grey page under the cards: the main container takes the page's secondary background too */
-    --pf-v6-c-page__main-container--BackgroundColor: var(--pf-t--global--background--color--secondary--default);
-  }
-  /* Cockpit idiom: regular-weight headings (PatternFly variables, not new rules). */
-  .pf-v6-c-title { --pf-v6-c-title--m-2xl--FontWeight: var(--pf-t--global--font--weight--body--default); }
-  .pf-v6-c-card { --pf-v6-c-card__title-text--FontWeight: var(--pf-t--global--font--weight--body--default); }
+  /* Only what PatternFly has no component for: the 3D stage and where things sit on it.
+     Colours and spacing are PatternFly tokens throughout. */
+  .pf-v6-c-page { --pf-v6-c-page__sidebar--xl--Width: 0rem; }   /* no sidebar on this page */
+  .pf-v6-c-masthead { --pf-v6-c-masthead__logo--Width: auto; }  /* the brand is text, not a logo image */
+  .pf-v6-c-masthead__logo { color: inherit; text-decoration: none; }
   #stage {
-    position: relative; height: clamp(20rem, 68vh, 46rem); min-width: 0; overflow: hidden;
-    background-color: var(--pf-t--global--background--color--primary--default);
-    border-radius: var(--pf-t--global--border--radius--small);
+    position: relative; height: clamp(22rem, 64vh, 52rem); min-width: 0; overflow: hidden;
+    background-color: var(--pf-t--global--background--color--secondary--default);
+    border-radius: var(--pf-t--global--border--radius--medium);
   }
-  #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; outline-offset: -2px; }
-  #ground-probe { display: none; color: var(--pf-t--global--background--color--secondary--default); }
-  #tip { position: absolute; z-index: 2; pointer-events: none; inset-block-start: 0; inset-inline-start: 0; }
-  #tip[hidden], #notice[hidden] { display: none; }
-  #explode { width: 100%; accent-color: var(--pf-t--global--color--brand--default); }
-  .view-buttons .pf-v6-c-button { flex: 1 1 4.5rem; }
+  #stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; outline-offset: -2px; }
+  #stage.zoom-on canvas { touch-action: none; }
+  #tip, #note { position: absolute; z-index: 2; inset-block-start: 0; inset-inline-start: 0; }
+  #tip { pointer-events: none; }
+  #note { z-index: 4; --pf-v6-c-popover--MinWidth: min(16rem, calc(100% - 1rem)); --pf-v6-c-popover--MaxWidth: min(22rem, calc(100% - 1rem)); }
+  #tip[hidden], #note[hidden], #notice[hidden], .pf-v6-c-card__expandable-content[hidden] { display: none; }
+  /* annotation points: a PatternFly badge in a plain button, placed from the model data (manifest.hotspots) */
+  .hotspot { position: absolute; z-index: 1; inset-block-start: 0; inset-inline-start: 0; translate: -50% -50%; }
+  .hotspot.away { visibility: hidden; }
+  #explode-slider { min-width: 8rem; }
+  .pf-v6-c-toggle-group__text { white-space: nowrap; }
+  #toolbar .pf-v6-c-toolbar__item { min-width: 0; max-width: 100%; }
+  #board { overflow-x: auto; scrollbar-width: none; }   /* a long row of boards slides sideways on a narrow screen */
   .pf-v6-c-description-list__text { overflow-wrap: anywhere; }
-  @media (max-width: 47.99rem) { #stage { height: min(62vh, 92vw); } }
+  @media (max-width: 47.99rem) { #stage { height: min(60vh, 100vw); } }
 </style>
 <script type="importmap">
 { "imports": {
@@ -57,140 +62,180 @@
 </head>
 <body>
 <div class="pf-v6-c-page">
-  <div class="pf-v6-c-page__main-container" tabindex="-1">
-    <main class="pf-v6-c-page__main" tabindex="-1" id="main-content">
-      <section class="pf-v6-c-page__main-section pf-m-secondary">
-        <div class="pf-v6-c-page__main-body">
-          <div class="pf-v6-l-flex pf-m-justify-content-space-between pf-m-align-items-center">
-            <div>
-              <h1 class="pf-v6-c-title pf-m-2xl">10.1 寸触摸屏外壳和支架</h1>
-            </div>
-            <div>
-              <button class="pf-v6-c-button pf-m-secondary" type="button" id="theme">
-                <span class="pf-v6-c-button__text">深色主题</span>
-              </button>
+  <header class="pf-v6-c-masthead">
+    <div class="pf-v6-c-masthead__main">
+      <div class="pf-v6-c-masthead__brand">
+        <a class="pf-v6-c-masthead__logo" href="./">
+          <span class="pf-v6-c-title pf-m-lg">10.1 寸触摸屏外壳和支架</span>
+        </a>
+      </div>
+    </div>
+    <div class="pf-v6-c-masthead__content">
+      <div class="pf-v6-c-toolbar pf-m-static" id="masthead-toolbar">
+        <div class="pf-v6-c-toolbar__content">
+          <div class="pf-v6-c-toolbar__content-section">
+            <div class="pf-v6-c-toolbar__group pf-m-align-end">
+              <div class="pf-v6-c-toolbar__item">
+                <div class="pf-v6-c-toggle-group pf-m-compact" role="group" aria-label="主题" id="theme">
+                  <div class="pf-v6-c-toggle-group__item">
+                    <button class="pf-v6-c-toggle-group__button" type="button" data-theme="light"><span class="pf-v6-c-toggle-group__text">浅色</span></button>
+                  </div>
+                  <div class="pf-v6-c-toggle-group__item">
+                    <button class="pf-v6-c-toggle-group__button" type="button" data-theme="dark"><span class="pf-v6-c-toggle-group__text">深色</span></button>
+                  </div>
+                </div>
+              </div>
+              <div class="pf-v6-c-toolbar__item">
+                <a class="pf-v6-c-button pf-m-link" href="https://github.com/gahingwoo/sbc-display-stand"><span class="pf-v6-c-button__text">GitHub</span></a>
+              </div>
             </div>
           </div>
         </div>
-      </section>
-
-      <section class="pf-v6-c-page__main-section pf-m-secondary">
+      </div>
+    </div>
+  </header>
+  <div class="pf-v6-c-page__main-container" tabindex="-1">
+    <main class="pf-v6-c-page__main" tabindex="-1" id="main-content">
+      <section class="pf-v6-c-page__main-section pf-m-no-padding pf-m-padding-on-md">
         <div class="pf-v6-c-page__main-body">
           <div class="pf-v6-l-grid pf-m-gutter">
 
-            <div class="pf-v6-l-grid__item pf-m-12-col pf-m-4-col-on-lg">
-              <div class="pf-v6-c-card" id="controls">
-                <div class="pf-v6-c-card__title">
-                  <h2 class="pf-v6-c-card__title-text">控制</h2>
+            <div class="pf-v6-l-grid__item pf-m-12-col">
+              <div class="pf-v6-c-alert pf-m-warning pf-m-inline" id="notice" hidden>
+                <div class="pf-v6-c-alert__icon">
+                  <svg class="pf-v6-svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" role="img" width="1em" height="1em"><path d="M8 1 15.5 14.5h-15zM7.2 6v4.2h1.6V6zm0 5.4V13h1.6v-1.6z"></path></svg>
                 </div>
-                <div class="pf-v6-c-card__body">
-                  <form class="pf-v6-c-form" novalidate onsubmit="return false">
-
-                    <div class="pf-v6-c-form__group" role="group" aria-labelledby="views-label">
-                      <div class="pf-v6-c-form__group-label">
-                        <span class="pf-v6-c-form__label" id="views-label">
-                          <span class="pf-v6-c-form__label-text">视角</span>
-                        </span>
-                      </div>
-                      <div class="pf-v6-c-form__group-control">
-                        <div class="pf-v6-l-flex pf-m-gap-sm view-buttons" id="views">
-                          <button class="pf-v6-c-button pf-m-secondary" type="button" data-view="front"><span class="pf-v6-c-button__text">正面</span></button>
-                          <button class="pf-v6-c-button pf-m-secondary" type="button" data-view="back"><span class="pf-v6-c-button__text">背面</span></button>
-                          <button class="pf-v6-c-button pf-m-secondary" type="button" data-view="side"><span class="pf-v6-c-button__text">侧面</span></button>
-                          <button class="pf-v6-c-button pf-m-secondary" type="button" data-view="iso"><span class="pf-v6-c-button__text">斜视</span></button>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="pf-v6-c-form__group">
-                      <div class="pf-v6-c-form__group-label">
-                        <label class="pf-v6-c-form__label" for="explode">
-                          <span class="pf-v6-c-form__label-text">爆炸视图</span>
-                        </label>
-                      </div>
-                      <div class="pf-v6-c-form__group-control">
-                        <input type="range" id="explode" min="0" max="100" step="1" value="0" aria-describedby="explode-out">
-                        <div class="pf-v6-c-form__helper-text">
-                          <div class="pf-v6-c-helper-text">
-                            <div class="pf-v6-c-helper-text__item">
-                              <span class="pf-v6-c-helper-text__item-text" id="explode-out">零件分开 0%</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="pf-v6-c-form__group">
-                      <div class="pf-v6-c-form__group-label">
-                        <label class="pf-v6-c-form__label" for="board">
-                          <span class="pf-v6-c-form__label-text">安装模式</span>
-                        </label>
-                      </div>
-                      <div class="pf-v6-c-form__group-control">
-                        <span class="pf-v6-c-form-control">
-                          <select id="board" name="board" aria-describedby="board-kind"></select>
-                          <span class="pf-v6-c-form-control__utilities">
-                            <span class="pf-v6-c-form-control__toggle-icon">
-                              <svg class="pf-v6-svg" viewBox="0 0 320 512" fill="currentColor" aria-hidden="true" role="img" width="1em" height="1em"><path d="M31.3 192h257.3c17.8 0 26.7 21.5 14.1 34.1L174.1 354.8c-7.8 7.8-20.5 7.8-28.3 0L17.2 226.1C4.6 213.5 13.5 192 31.3 192z"></path></svg>
-                            </span>
-                          </span>
-                        </span>
-                        <div class="pf-v6-c-form__helper-text">
-                          <div class="pf-v6-c-helper-text">
-                            <div class="pf-v6-c-helper-text__item">
-                              <span class="pf-v6-c-helper-text__item-text" id="board-kind"></span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="pf-v6-c-form__group" role="group" aria-labelledby="addons-label">
-                      <div class="pf-v6-c-form__group-label">
-                        <span class="pf-v6-c-form__label" id="addons-label">
-                          <span class="pf-v6-c-form__label-text">可选模块</span>
-                        </span>
-                      </div>
-                      <div class="pf-v6-c-form__group-control pf-m-stack" id="addons"></div>
-                    </div>
-
-                  </form>
-                </div>
+                <p class="pf-v6-c-alert__title"><span class="pf-v6-screen-reader">警告：</span>模型没有加载</p>
+                <div class="pf-v6-c-alert__description"><p id="notice-text"></p></div>
               </div>
-            </div>
-
-            <div class="pf-v6-l-grid__item pf-m-12-col pf-m-8-col-on-lg">
-              <div class="pf-v6-c-card" id="model-card">
-                <div class="pf-v6-c-card__title">
-                  <h2 class="pf-v6-c-card__title-text">模型</h2>
+              <div class="pf-v6-c-card" id="hero">
+                <div class="pf-v6-c-card__header">
+                  <div class="pf-v6-c-card__header-main">
+                    <div class="pf-v6-c-toolbar pf-m-static" id="toolbar">
+                      <div class="pf-v6-c-toolbar__content">
+                        <div class="pf-v6-c-toolbar__content-section pf-m-align-items-center">
+                          <div class="pf-v6-c-toolbar__item">
+                            <div class="pf-v6-c-toggle-group" role="group" aria-label="视角" id="views">
+                              <div class="pf-v6-c-toggle-group__item"><button class="pf-v6-c-toggle-group__button" type="button" data-view="hero"><span class="pf-v6-c-toggle-group__text">斜视</span></button></div>
+                              <div class="pf-v6-c-toggle-group__item"><button class="pf-v6-c-toggle-group__button" type="button" data-view="front"><span class="pf-v6-c-toggle-group__text">正面</span></button></div>
+                              <div class="pf-v6-c-toggle-group__item"><button class="pf-v6-c-toggle-group__button" type="button" data-view="back"><span class="pf-v6-c-toggle-group__text">背面</span></button></div>
+                              <div class="pf-v6-c-toggle-group__item"><button class="pf-v6-c-toggle-group__button" type="button" data-view="side"><span class="pf-v6-c-toggle-group__text">侧面</span></button></div>
+                            </div>
+                          </div>
+                          <div class="pf-v6-c-toolbar__item">
+                            <div class="pf-v6-c-toggle-group" role="group" aria-label="安装模式" id="board"></div>
+                          </div>
+                          <div class="pf-v6-c-toolbar__group pf-m-align-items-center">
+                            <div class="pf-v6-c-toolbar__item pf-m-label" id="explode-label">爆炸</div>
+                            <div class="pf-v6-c-toolbar__item">
+                              <div class="pf-v6-c-slider" id="explode-slider" style="--pf-v6-c-slider--value: 0%;">
+                                <div class="pf-v6-c-slider__main">
+                                  <div class="pf-v6-c-slider__rail">
+                                    <div class="pf-v6-c-slider__rail-track"></div>
+                                  </div>
+                                  <div class="pf-v6-c-slider__thumb" id="explode" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="explode-label" tabindex="0"></div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="pf-v6-c-toolbar__item">
+                            <label class="pf-v6-c-switch" for="finish">
+                              <input class="pf-v6-c-switch__input" type="checkbox" role="switch" id="finish">
+                              <span class="pf-v6-c-switch__toggle"></span>
+                              <span class="pf-v6-c-switch__label">白色边框</span>
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
                 <div class="pf-v6-c-card__body">
-                  <div class="pf-v6-c-alert pf-m-warning pf-m-inline" id="notice" hidden>
-                    <div class="pf-v6-c-alert__icon">
-                      <svg class="pf-v6-svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" role="img" width="1em" height="1em"><path d="M8 1 15.5 14.5h-15zM7.2 6v4.2h1.6V6zm0 5.4V13h1.6v-1.6z"></path></svg>
-                    </div>
-                    <p class="pf-v6-c-alert__title"><span class="pf-v6-screen-reader">警告：</span>模型没有加载</p>
-                    <div class="pf-v6-c-alert__description"><p id="notice-text"></p></div>
-                  </div>
                   <div id="stage">
                     <div class="pf-v6-c-tooltip pf-m-bottom" role="tooltip" id="tip" hidden>
                       <div class="pf-v6-c-tooltip__arrow"></div>
                       <div class="pf-v6-c-tooltip__content" id="tip-text"></div>
                     </div>
-                    <span id="ground-probe"></span>
+                    <div class="pf-v6-c-popover pf-m-bottom" role="dialog" aria-labelledby="note-title" aria-describedby="note-text" id="note" hidden>
+                      <div class="pf-v6-c-popover__arrow"></div>
+                      <div class="pf-v6-c-popover__content">
+                        <div class="pf-v6-c-popover__close">
+                          <button class="pf-v6-c-button pf-m-plain" type="button" aria-label="关闭" id="note-close">
+                            <span class="pf-v6-c-button__icon"><svg class="pf-v6-svg" viewBox="0 0 352 512" fill="currentColor" aria-hidden="true" role="img" width="1em" height="1em"><path d="M242.72 256l100.07-100.07c12.28-12.28 12.28-32.19 0-44.48l-22.24-22.24c-12.28-12.28-32.19-12.28-44.48 0L176 189.28 75.93 89.21c-12.28-12.28-32.19-12.28-44.48 0L9.21 111.45c-12.28 12.28-12.28 32.19 0 44.48L109.28 256 9.21 356.07c-12.28 12.28-12.28 32.19 0 44.48l22.24 22.24c12.28 12.28 32.2 12.28 44.48 0L176 322.72l100.07 100.07c12.28 12.28 32.2 12.28 44.48 0l22.24-22.24c12.28-12.28 12.28-32.19 0-44.48L242.72 256z"></path></svg></span>
+                          </button>
+                        </div>
+                        <header class="pf-v6-c-popover__header">
+                          <div class="pf-v6-c-popover__title">
+                            <h3 class="pf-v6-c-popover__title-text" id="note-title"></h3>
+                          </div>
+                        </header>
+                        <div class="pf-v6-c-popover__body" id="note-text"></div>
+                      </div>
+                    </div>
                   </div>
                 </div>
-                <div class="pf-v6-c-card__footer" id="status">正在加载模型</div>
+                <div class="pf-v6-c-card__footer" id="hint" aria-live="polite"></div>
               </div>
             </div>
 
             <div class="pf-v6-l-grid__item pf-m-12-col">
-              <div class="pf-v6-c-card" id="sources">
-                <div class="pf-v6-c-card__title">
-                  <h2 class="pf-v6-c-card__title-text">模型来源</h2>
+              <div class="pf-v6-c-card fold" id="fold-addons">
+                <div class="pf-v6-c-card__header">
+                  <div class="pf-v6-c-card__header-toggle">
+                    <button class="pf-v6-c-button pf-m-plain" type="button" id="fold-addons-toggle" aria-expanded="false" aria-labelledby="fold-addons-title fold-addons-toggle">
+                      <span class="pf-v6-c-button__icon"><span class="pf-v6-c-card__header-toggle-icon"><svg class="pf-v6-svg" viewBox="0 0 256 512" fill="currentColor" aria-hidden="true" role="img" width="1em" height="1em"><path d="M224.3 273l-136 136c-9.4 9.4-24.6 9.4-33.9 0l-22.6-22.6c-9.4-9.4-9.4-24.6 0-33.9l96.4-96.4-96.4-96.4c-9.4-9.4-9.4-24.6 0-33.9L54.3 103c9.4-9.4 24.6-9.4 33.9 0l136 136c9.5 9.4 9.5 24.6.1 34z"></path></svg></span></span>
+                    </button>
+                  </div>
+                  <div class="pf-v6-c-card__header-main">
+                    <div class="pf-v6-c-card__title"><h2 class="pf-v6-c-card__title-text" id="fold-addons-title">可选件</h2></div>
+                  </div>
                 </div>
-                <div class="pf-v6-c-card__body">
-                  <dl class="pf-v6-c-description-list pf-m-horizontal-on-md" id="source-list"></dl>
+                <div class="pf-v6-c-card__expandable-content" hidden>
+                  <div class="pf-v6-c-card__body">
+                    <form class="pf-v6-c-form" novalidate onsubmit="return false">
+                      <div class="pf-v6-c-form__group" role="group" aria-labelledby="fold-addons-title">
+                        <div class="pf-v6-c-form__group-control pf-m-stack" id="addons"></div>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="pf-v6-l-grid__item pf-m-12-col">
+              <div class="pf-v6-c-card fold" id="fold-board">
+                <div class="pf-v6-c-card__header">
+                  <div class="pf-v6-c-card__header-toggle">
+                    <button class="pf-v6-c-button pf-m-plain" type="button" id="fold-board-toggle" aria-expanded="false" aria-labelledby="fold-board-title fold-board-toggle">
+                      <span class="pf-v6-c-button__icon"><span class="pf-v6-c-card__header-toggle-icon"><svg class="pf-v6-svg" viewBox="0 0 256 512" fill="currentColor" aria-hidden="true" role="img" width="1em" height="1em"><path d="M224.3 273l-136 136c-9.4 9.4-24.6 9.4-33.9 0l-22.6-22.6c-9.4-9.4-9.4-24.6 0-33.9l96.4-96.4-96.4-96.4c-9.4-9.4-9.4-24.6 0-33.9L54.3 103c9.4-9.4 24.6-9.4 33.9 0l136 136c9.5 9.4 9.5 24.6.1 34z"></path></svg></span></span>
+                    </button>
+                  </div>
+                  <div class="pf-v6-c-card__header-main">
+                    <div class="pf-v6-c-card__title"><h2 class="pf-v6-c-card__title-text" id="fold-board-title">主板模型</h2></div>
+                  </div>
+                </div>
+                <div class="pf-v6-c-card__expandable-content" hidden>
+                  <div class="pf-v6-c-card__body">
+                    <dl class="pf-v6-c-description-list pf-m-horizontal-on-md" id="board-list"></dl>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="pf-v6-l-grid__item pf-m-12-col">
+              <div class="pf-v6-c-card fold" id="fold-sources">
+                <div class="pf-v6-c-card__header">
+                  <div class="pf-v6-c-card__header-toggle">
+                    <button class="pf-v6-c-button pf-m-plain" type="button" id="fold-sources-toggle" aria-expanded="false" aria-labelledby="fold-sources-title fold-sources-toggle">
+                      <span class="pf-v6-c-button__icon"><span class="pf-v6-c-card__header-toggle-icon"><svg class="pf-v6-svg" viewBox="0 0 256 512" fill="currentColor" aria-hidden="true" role="img" width="1em" height="1em"><path d="M224.3 273l-136 136c-9.4 9.4-24.6 9.4-33.9 0l-22.6-22.6c-9.4-9.4-9.4-24.6 0-33.9l96.4-96.4-96.4-96.4c-9.4-9.4-9.4-24.6 0-33.9L54.3 103c9.4-9.4 24.6-9.4 33.9 0l136 136c9.5 9.4 9.5 24.6.1 34z"></path></svg></span></span>
+                    </button>
+                  </div>
+                  <div class="pf-v6-c-card__header-main">
+                    <div class="pf-v6-c-card__title"><h2 class="pf-v6-c-card__title-text" id="fold-sources-title">工程说明</h2></div>
+                  </div>
+                </div>
+                <div class="pf-v6-c-card__expandable-content" hidden>
+                  <div class="pf-v6-c-card__body">
+                    <dl class="pf-v6-c-description-list pf-m-horizontal-on-md" id="source-list"></dl>
+                  </div>
                 </div>
               </div>
             </div>
@@ -213,7 +258,6 @@
         "页面脚本没有启动。直接双击打开（file://）时浏览器会拦截模块和模型的加载：在仓库根目录运行 " +
         "python3 -m http.server -d out/viewer，然后打开 http://localhost:8000/ 。three.js 从 cdn.jsdelivr.net 加载，需要联网。";
       document.getElementById("notice").hidden = false;
-      document.getElementById("status").textContent = "未加载";
     }, 4000);
   });
 </script>
@@ -228,13 +272,21 @@ window.__started = true;
 const M = window.MANIFEST;
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#x27;" }[c]));
-const stage = $("stage"), tip = $("tip"), statusEl = $("status");
-const IDLE = "拖动旋转，滚轮或双指缩放，右键或双指平移。悬停或点按零件显示名称。";
+const stage = $("stage"), tip = $("tip"), hintEl = $("hint"), note = $("note");
+const touchFirst = matchMedia("(pointer: coarse)").matches;
+const HINT_IDLE = touchFirst ? "左右拖动旋转，上下滑动滚动页面。点一下模型后可以双指缩放。"
+  : "拖动旋转。点一下模型，或按住 Ctrl / ⌘，再用滚轮缩放。";
+const HINT_ZOOM = touchFirst ? "现在可以双指缩放、任意方向拖动；点模型外面恢复滚动页面。"
+  : "滚轮现在缩放模型；指针移出模型后恢复滚动页面。";
+const HINT_LOAD = "正在加载模型";
 
 function showNotice(text) { $("notice-text").textContent = text; $("notice").hidden = false; }
 const SERVE = "直接双击打开（file://）时浏览器会拦截模型的加载：在仓库根目录运行 " +
   "python3 -m http.server -d out/viewer，然后打开 http://localhost:8000/ 。";
 if (location.protocol === "file:") showNotice(SERVE);
+
+// a PatternFly toggle-group button, selected or not
+function select(el, on) { el.classList.toggle("pf-m-selected", on); el.setAttribute("aria-pressed", String(on)); }
 
 // ---------------------------------------------------------------- state
 const hash = new URLSearchParams(location.hash.slice(1));
@@ -242,12 +294,14 @@ const state = {
   board: M.boards.some((b) => b.id === hash.get("board")) ? hash.get("board") : M.boards[0].id,
   addons: new Set((hash.get("addons") || "").split(",").filter((a) => M.addons.some((x) => x.id === a))),
   explode: Math.min(1, Math.max(0, parseFloat(hash.get("explode") || "0") || 0)),
-  view: hash.get("view") || "iso",
+  view: hash.get("view") || "hero",
+  finish: M.finishes[hash.get("finish")] ? hash.get("finish") : M.finish,
 };
 
 // ---------------------------------------------------------------- scene
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(pixelRatio());
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -259,23 +313,25 @@ stage.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;  // reflections on glass / metal
-scene.environmentIntensity = 0.55;
+scene.environmentIntensity = 0.6;
 
 const lo = new THREE.Vector3(...M.scene.min), hi = new THREE.Vector3(...M.scene.max);
 const centre = lo.clone().add(hi).multiplyScalar(0.5);
 const radius = hi.clone().sub(lo).length() / 2;
 const front = new THREE.Vector3(...M.scene.front).normalize();
 
-const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 30);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 30);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.minDistance = radius * 0.4;
 controls.maxDistance = radius * 14;
+controls.enableZoom = false;          // the wheel scrolls the page until the model is clicked or Ctrl / Cmd is held
+controls.autoRotateSpeed = 0.6;       // one turn in about 100 s
 controls.target.copy(centre);
 
 // Three-point lighting + sky/ground ambient. Scene units are metres.
-const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8f99, 0.55);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8f99, 0.5);
 scene.add(hemi);
 function dirLight(intensity, x, y, z, shadow) {
   const l = new THREE.DirectionalLight(0xffffff, intensity);
@@ -283,23 +339,21 @@ function dirLight(intensity, x, y, z, shadow) {
   l.target.position.copy(centre);
   if (shadow) {
     l.castShadow = true;
-    l.shadow.mapSize.set(2048, 2048);
-    const s = radius * 3.2;
+    l.shadow.mapSize.set(1024, 1024);   // coarse on purpose: the soft filter then blurs the edge wider
+    const s = radius * 3.4;
     Object.assign(l.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: radius, far: radius * 14 });
     l.shadow.bias = -0.0004;
     l.shadow.normalBias = 0.0006;
-    l.shadow.radius = 5;
   }
   scene.add(l, l.target);
   return l;
 }
-const key = dirLight(2.3, -0.55, 1.0, 0.75, true);   // key: front-left, high
-dirLight(0.8, 0.9, 0.35, 0.45, false);               // fill: front-right, low
-dirLight(1.6, 0.35, 0.7, -1.0, false);               // rim / back: lights the board side
+const key = dirLight(2.2, -0.55, 1.0, 0.75, true);   // key: front-left, high
+dirLight(0.7, 0.9, 0.35, 0.45, false);               // fill: front-right, low
+dirLight(1.8, 0.45, 0.8, -1.0, false);               // rim / back: lights the board side and the stand's bars
 
-// The table: a round mat in the page's secondary background colour; it takes the shadows.
-const ground = new THREE.Mesh(new THREE.CircleGeometry(radius * 2.4, 96),
-  new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }));
+// The table: nothing to see but the shadow (no edge, whatever the camera does).
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(radius * 80, radius * 80), new THREE.ShadowMaterial({ opacity: 0.2 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.set(centre.x, -0.0002, centre.z);   // world Z = 0
 ground.receiveShadow = true;
@@ -307,14 +361,14 @@ scene.add(ground);
 
 const isDark = () => document.documentElement.classList.contains("pf-v6-theme-dark");
 function applySceneTheme() {
-  // colours come from the PatternFly tokens the page itself uses
+  // the background is the page's own colour (a PatternFly token), so the model stands on the page
   scene.background = new THREE.Color(getComputedStyle(stage).backgroundColor);
-  ground.material.color.set(getComputedStyle($("ground-probe")).color);
   const dark = isDark();
-  hemi.intensity = dark ? 0.4 : 0.6;
-  key.intensity = dark ? 2.0 : 2.3;                 // softer light, so shadows stay visible on the dark mat
-  scene.environmentIntensity = dark ? 0.45 : 0.55;
-  $("theme").querySelector(".pf-v6-c-button__text").textContent = dark ? "浅色主题" : "深色主题";
+  hemi.intensity = dark ? 0.38 : 0.5;
+  key.intensity = dark ? 1.9 : 2.2;
+  ground.material.opacity = dark ? 0.3 : 0.14;
+  scene.environmentIntensity = dark ? 0.5 : 0.6;
+  for (const el of $("theme").querySelectorAll("button")) select(el, (el.dataset.theme === "dark") === dark);
 }
 function setTheme(t, save) {
   document.documentElement.classList.toggle("pf-v6-theme-dark", t === "dark");
@@ -324,12 +378,19 @@ function setTheme(t, save) {
 
 // ---------------------------------------------------------------- materials
 const srgb = (c) => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace);
+const matsByCat = {};
 function catMaterial(cat) {
   const c = M.cats[cat];
-  return new THREE.MeshPhysicalMaterial({
+  const m = new THREE.MeshPhysicalMaterial({
     color: srgb(c.color), metalness: c.metalness, roughness: c.roughness,
-    clearcoat: c.clearcoat || 0, clearcoatRoughness: 0.08, envMapIntensity: c.clearcoat ? 1.6 : 1,
+    clearcoat: c.clearcoat || 0, clearcoatRoughness: 0.08, envMapIntensity: c.clearcoat ? 0.22 : 1,   // glass: a slight reflection
   });
+  (matsByCat[cat] = matsByCat[cat] || []).push(m);
+  return m;
+}
+function applyFinish() {   // the printed case parts in the chosen colour
+  const f = M.finishes[state.finish];
+  for (const cat in f) { M.cats[cat].color = f[cat]; for (const m of matsByCat[cat] || []) m.color.copy(srgb(f[cat])); }
 }
 // Meshes that keep the colour of their source file (the Pi 5 STEP): metal or plastic from the colour.
 function tuneSourceMaterial(m) {
@@ -342,6 +403,86 @@ function tuneSourceMaterial(m) {
   return m;
 }
 
+// ---------------------------------------------------------------- the picture on the screen
+// A generic home dashboard drawn here (lights, temperature, presence...). No product's interface or mark.
+function drawDashboard() {
+  const W = 1600, H = Math.round(1600 * M.screen.height / M.screen.width);
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  const font = (px, weight) => { g.font = (weight || 400) + " " + px + "px 'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',system-ui,sans-serif"; };
+  const bg = g.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#16202c"); bg.addColorStop(1, "#0d1219");
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const box = (x, y, w, h, r, fill) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); };
+  // top bar
+  g.fillStyle = "#e8edf3"; font(54, 500); g.textBaseline = "middle"; g.fillText("客厅", 70, 92);
+  const now = new Date(), two = (n) => String(n).padStart(2, "0");
+  font(54, 300); g.textAlign = "right"; g.fillText(two(now.getHours()) + ":" + two(now.getMinutes()), W - 70, 92);
+  g.textAlign = "left";
+  // 3 x 2 cards
+  const pad = 70, gap = 34, top = 170, cw = (W - 2 * pad - 2 * gap) / 3, ch = (H - top - pad - gap) / 2;
+  const cell = (i) => [pad + (i % 3) * (cw + gap), top + Math.floor(i / 3) * (ch + gap)];
+  const card = (i, title, accent) => {
+    const [x, y] = cell(i);
+    box(x, y, cw, ch, 28, "#1e2a38");
+    box(x + 36, y + 40, 14, 44, 7, accent);
+    g.fillStyle = "#9fb0c3"; font(34, 400); g.fillText(title, x + 66, y + 63);
+    return [x, y];
+  };
+  const big = (x, y, value, unit) => {
+    g.fillStyle = "#f3f6fa"; font(120, 300); g.fillText(value, x + 36, y + ch - 150);
+    const w = g.measureText(value).width;
+    g.fillStyle = "#9fb0c3"; font(44, 400); g.fillText(unit, x + 48 + w, y + ch - 128);
+  };
+  let [x, y] = card(0, "灯光", "#f2b84b");
+  g.fillStyle = "#f3f6fa"; font(64, 400); g.fillText("主灯 开", x + 36, y + ch - 170);
+  box(x + 36, y + ch - 96, cw - 72, 18, 9, "#31404f"); box(x + 36, y + ch - 96, (cw - 72) * 0.8, 18, 9, "#f2b84b");
+  [x, y] = card(1, "温度", "#ef7d57"); big(x, y, "23.4", "°C");
+  g.strokeStyle = "#ef7d57"; g.lineWidth = 6; g.lineJoin = "round"; g.beginPath();
+  [0.5, 0.42, 0.46, 0.3, 0.36, 0.22, 0.3, 0.18, 0.26].forEach((v, i) => {
+    const px = x + 36 + i * (cw - 72) / 8, py = y + ch - 100 + v * 90;
+    if (i) g.lineTo(px, py); else g.moveTo(px, py);
+  });
+  g.stroke();
+  [x, y] = card(2, "湿度", "#4aa3df"); big(x, y, "41", "%");
+  box(x + 36, y + ch - 96, cw - 72, 18, 9, "#31404f"); box(x + 36, y + ch - 96, (cw - 72) * 0.41, 18, 9, "#4aa3df");
+  [x, y] = card(3, "在场", "#5fc27e");
+  g.fillStyle = "#5fc27e"; g.beginPath(); g.arc(x + 70, y + ch - 150, 26, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#f3f6fa"; font(72, 400); g.fillText("有人", x + 120, y + ch - 148);
+  g.fillStyle = "#9fb0c3"; font(34, 400); g.fillText("屏幕保持点亮", x + 36, y + ch - 70);
+  [x, y] = card(4, "照度", "#c9b458"); big(x, y, "182", "lx");
+  g.fillStyle = "#9fb0c3"; font(34, 400); g.fillText("背光自动", x + 36, y + ch - 70);
+  [x, y] = card(5, "场景", "#9a8cf0");
+  ["回家", "观影", "睡眠"].forEach((name, i) => {
+    const bw = (cw - 72 - 2 * 18) / 3, bx = x + 36 + i * (bw + 18), by = y + ch - 210;
+    box(bx, by, bw, 130, 20, i === 0 ? "#3a3566" : "#273443");
+    g.fillStyle = "#e8edf3"; font(38, 400); g.textAlign = "center"; g.fillText(name, bx + bw / 2, by + 67); g.textAlign = "left";
+  });
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return tex;
+}
+// A quad on the display's active area (its corners come from the model), lit: the picture is the emissive map.
+function addScreen(node, unit) {
+  const p = M.screen.corners.map((c) => node.worldToLocal(new THREE.Vector3(...c)));   // bl, br, tr, tl
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute([p[0], p[1], p[2], p[0], p[2], p[3]].flatMap((v) => [v.x, v.y, v.z]), 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2));
+  geo.computeVertexNormals();
+  const tex = drawDashboard();
+  // unlit and not tone-mapped: the picture keeps its own colours, like a backlit panel (the glass round it reflects)
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+  });
+  const quad = new THREE.Mesh(geo, mat);
+  quad.name = "screen_picture";
+  quad.userData.unit = { id: unit.id, label: unit.label, meshes: [quad], mat };
+  quad.userData.lit = true;
+  node.add(quad);
+}
+
 // ---------------------------------------------------------------- loading
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
@@ -350,15 +491,16 @@ const nodesById = {};  // manifest node id -> Object3D
 const exploded = [];   // { obj, base: Vector3, local: Vector3 }
 let pickables = [];
 let pending = 0;
+let zoomOn = false;
 
-function setStatus() { statusEl.textContent = pending ? "正在加载模型" : IDLE; }
+function setHint() { hintEl.textContent = pending ? HINT_LOAD : zoomOn ? HINT_ZOOM : HINT_IDLE; }
 
-function loadFile(key, fallbackUnit = { label: key, sub: "" }) {
+function loadFile(key, fallbackUnit = { label: key }) {
   if (files[key]) return files[key].promise;
   const entry = (files[key] = { group: new THREE.Group(), units: [] });
   entry.group.name = key;
   scene.add(entry.group);
-  pending++; setStatus();
+  pending++; setHint();
   entry.promise = loader.loadAsync(M.files[key].file).then((gltf) => {
     entry.group.add(gltf.scene);
     entry.group.updateMatrixWorld(true);
@@ -370,8 +512,8 @@ function loadFile(key, fallbackUnit = { label: key, sub: "" }) {
       const uid = id || key;
       let u = unitOf.get(uid);
       if (!u) {
-        u = id ? { id, label: M.nodes[id].label, sub: M.cats[M.nodes[id].cat].zh, meshes: [], mat: catMaterial(M.nodes[id].cat) }
-               : { id: key, label: fallbackUnit.label, sub: fallbackUnit.sub, meshes: [], mat: null };
+        u = id ? { id, label: M.nodes[id].label, meshes: [], mat: catMaterial(M.nodes[id].cat) }
+               : { id: key, label: fallbackUnit.label, meshes: [], mat: null };
         unitOf.set(uid, u); entry.units.push(u);
       }
       if (u.mat) o.material = u.mat; else o.material = tuneSourceMaterial(o.material);
@@ -387,10 +529,13 @@ function loadFile(key, fallbackUnit = { label: key, sub: "" }) {
       const local = new THREE.Vector3(...v).applyMatrix4(inv).sub(new THREE.Vector3().applyMatrix4(inv));
       exploded.push({ obj, base: obj.position.clone(), local });
     }
-    pending--; setStatus();
+    const lit = entry.units.find((u) => u.id === M.screen.node);
+    if (lit && nodesById[lit.id]) addScreen(nodesById[lit.id], lit);
+    applyFinish();
+    pending--; setHint();
     return entry;
   }).catch((err) => {
-    pending--; setStatus();
+    pending--; setHint();
     console.error(err);
     showNotice("模型 " + M.files[key].file + " 加载失败（" + (err && err.message ? err.message : err) + "）。" + SERVE);
     throw err;
@@ -409,13 +554,30 @@ function row(term, text) {
 }
 function renderSources(b) {
   const mb = Object.values(M.files).reduce((s, f) => s + f.bytes, 0) / 1048576;
-  let h = row("当前主板", b.label) + row("模型类型", kindText[b.kind]) + row("主板模型来源", b.source);
-  if (b.note) h += row("备注", b.note);
-  h += row("外壳、板托、支架", "build123d 装配体直接导出（src/stand.py 的 build_display_case 和 build_stand），每个零件一个网格。");
-  h += row("屏幕", "按 params.py 里 DWG 和规格书的尺寸建模：盖板玻璃、触摸 sensor、LCM、FPC 区和触摸 FPC 尾巴。");
+  $("board-list").innerHTML = row("当前主板", b.label) + row("模型类型", kindText[b.kind]) + row("来源", b.source) +
+    (b.note ? row("备注", b.note) : "");
+  let h = "";
+  for (const n of M.notes || []) h += row(n[0], n[1]);
   h += row("文件", Object.keys(M.files).length + " 个 GLB，共 " + mb.toFixed(2) + " MB，meshopt 压缩。生成于 " + M.build.date +
     "，three.js " + M.build.three + "，PatternFly " + M.build.patternfly + "。");
   $("source-list").innerHTML = h;
+}
+
+const viewBox = new THREE.Box3();
+let fitPoints = [];
+function measure() {   // what is on show right now (exploded or not): the camera frames these points
+  scene.updateMatrixWorld(true);
+  fitPoints = [];
+  for (const o of pickables) {
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const bb = o.geometry.boundingBox;
+    for (let i = 0; i < 8; i++) {
+      fitPoints.push(new THREE.Vector3(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z)
+        .applyMatrix4(o.matrixWorld));
+    }
+  }
+  if (!fitPoints.length) fitPoints = [lo.clone(), hi.clone()];
+  viewBox.setFromPoints(fitPoints);
 }
 
 function apply() {
@@ -431,51 +593,102 @@ function apply() {
   // pick list: meshes whose whole ancestor chain is visible
   pickables = [];
   scene.traverseVisible((o) => { if (o.isMesh && o.userData.unit) pickables.push(o); });
+  measure();
   // UI
-  $("board").value = state.board;
-  $("board-kind").textContent = kindText[b.kind] + "，一次只装一块板";
+  for (const el of $("board").querySelectorAll("button")) select(el, el.dataset.board === state.board);
   for (const el of $("addons").querySelectorAll("input")) el.checked = state.addons.has(el.value);
-  $("explode").value = Math.round(t * 100);
-  $("explode-out").textContent = "零件分开 " + Math.round(t * 100) + "%";
+  $("explode-slider").style.setProperty("--pf-v6-c-slider--value", Math.round(t * 100) + "%");
+  $("explode").setAttribute("aria-valuenow", String(Math.round(t * 100)));
+  $("finish").checked = state.finish === "white";
+  applyFinish();
   renderSources(b);
+  closeNote();
 }
 
 async function ensureLoaded() {
   const b = boardById[state.board];
-  const jobs = [loadFile(b.file, { label: b.label, sub: kindText[b.kind] })];
-  for (const a of M.addons) if (state.addons.has(a.id)) jobs.push(loadFile(a.file, { label: a.label, sub: "可选模块" }));
+  const jobs = [loadFile(b.file, { label: b.label })];
+  for (const a of M.addons) if (state.addons.has(a.id)) jobs.push(loadFile(a.file, { label: a.label }));
   await Promise.allSettled(jobs);
   apply();
 }
 
 // ---------------------------------------------------------------- views
+// A direction from the model to the camera: `az` degrees round the vertical from straight in front, `el` degrees up.
+const frontFlat = new THREE.Vector3(front.x, 0, front.z).normalize();
+const Y = new THREE.Vector3(0, 1, 0);
+function viewDir(az, el) {
+  const e = THREE.MathUtils.degToRad(el);
+  return frontFlat.clone().applyAxisAngle(Y, THREE.MathUtils.degToRad(az)).multiplyScalar(Math.cos(e)).addScaledVector(Y, Math.sin(e));
+}
 const VIEWS = {
-  front: () => front.clone(),
-  back: () => new THREE.Vector3(-front.x, 0.28, -front.z).normalize(),
-  side: () => new THREE.Vector3(1, 0.12, 0.02).normalize(),
-  iso: () => new THREE.Vector3(0.72, 0.42, 1).normalize(),
-  rear: () => new THREE.Vector3(0.85, 0.5, -1).normalize(),   // scripted only (no button)
+  hero: () => viewDir(-32, 14),    // the opening view: from the front, three-quarter
+  front: () => viewDir(0, 9),
+  back: () => viewDir(152, 20),    // from behind and a little to the side, so the stand's side profile shows
+  side: () => viewDir(90, 6),
+  rear: () => viewDir(145, 30),    // scripted only (no button)
 };
+VIEWS.iso = VIEWS.hero;            // older links
+const fill = () => (camera.aspect < 1 ? 0.88 : 0.7);   // the model's share of the picture; more on an upright phone
 let fly = null;
-function fitDistance() {
-  const r = radius * (1 + 0.75 * state.explode);
-  const vfov = THREE.MathUtils.degToRad(camera.fov);
-  const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
-  return (r / Math.sin(Math.min(vfov, hfov) / 2)) * 1.02;
+// Camera position on direction `d` that fits what is shown into fill() of the viewport, and the point it looks at.
+function framing(d) {
+  const c = viewBox.getCenter(new THREE.Vector3());
+  const z = d.clone().normalize();
+  const x = new THREE.Vector3().crossVectors(Y, z).normalize(), y = new THREE.Vector3().crossVectors(z, x);
+  const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * fill(), th = tv * camera.aspect;
+  // centre the picture on what is seen from this side, then back off until it fits
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const q of fitPoints) {
+    const px = q.dot(x), py = q.dot(y);
+    x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+  }
+  c.addScaledVector(x, (x0 + x1) / 2 - c.dot(x)).addScaledVector(y, (y0 + y1) / 2 - c.dot(y));
+  let dist = 0;
+  const p = new THREE.Vector3();
+  for (const q of fitPoints) {
+    p.copy(q).sub(c);
+    dist = Math.max(dist, Math.abs(p.dot(x)) / th + p.dot(z), Math.abs(p.dot(y)) / tv + p.dot(z));
+  }
+  return { pos: c.clone().addScaledVector(z, dist), target: c };
+}
+function markView(name) {
+  for (const el of $("views").querySelectorAll("button")) {
+    select(el, el.dataset.view === name);
+  }
 }
 function setView(name, instant) {
-  if (!VIEWS[name]) name = "iso";
+  if (!VIEWS[name]) name = "hero";
+  if (name === "iso") name = "hero";
   state.view = name;
-  const to = centre.clone().addScaledVector(VIEWS[name](), fitDistance());
-  for (const el of $("views").children) {   // the current view is the one primary button
-    const on = el.dataset.view === name;
-    el.classList.toggle("pf-m-primary", on);
-    el.classList.toggle("pf-m-secondary", !on);
-    el.setAttribute("aria-pressed", String(on));
-  }
-  if (instant) { camera.position.copy(to); controls.target.copy(centre); fly = null; return; }
-  fly = { from: camera.position.clone(), to, t0: performance.now(), tgt: controls.target.clone() };
+  markView(name);
+  const f = framing(VIEWS[name]());
+  if (instant) { camera.position.copy(f.pos); controls.target.copy(f.target); fly = null; return; }
+  fly = { from: camera.position.clone(), to: f.pos, t0: performance.now(), tgt: controls.target.clone(), tgtTo: f.target };
 }
+function reframe() {   // same direction, new distance (the exploded model is bigger)
+  const f = framing(camera.position.clone().sub(controls.target));
+  camera.position.copy(f.pos); controls.target.copy(f.target); fly = null;
+}
+
+// ---------------------------------------------------------------- idle turn, wheel
+// The model turns slowly until the reader does anything with it.
+const stillPlease = matchMedia("(prefers-reduced-motion: reduce)").matches;
+controls.autoRotate = !stillPlease;
+function stopTurning() { controls.autoRotate = false; }
+// The wheel belongs to the page. It zooms the model only with Ctrl / Cmd held, or after a click on the model
+// (until the pointer leaves it). One finger up or down on a phone scrolls the page the same way.
+function setZoom(on) {
+  zoomOn = on;
+  stage.classList.toggle("zoom-on", on);
+  setHint();
+}
+stage.addEventListener("wheel", (ev) => {
+  controls.enableZoom = zoomOn || ev.ctrlKey || ev.metaKey;
+  if (controls.enableZoom) { fly = null; stopTurning(); }
+}, { capture: true, passive: true });
+stage.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse") setZoom(false); });
+document.addEventListener("pointerdown", (ev) => { if (!stage.contains(ev.target)) setZoom(false); }, true);
 
 // ---------------------------------------------------------------- hover
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -485,7 +698,10 @@ function setHover(u) {
   if (u === hovered) return;
   const paint = (unit, on) => {
     const mats = new Set(unit.mat ? [unit.mat] : unit.meshes.map((m) => m.material));
-    for (const m of mats) { m.emissive.copy(on ? HILITE : new THREE.Color(0)); m.emissiveIntensity = on ? 0.45 : 1; }
+    for (const m of mats) {
+      if (!m.emissive) continue;     // the lit screen keeps its picture
+      m.emissive.copy(on ? HILITE : new THREE.Color(0)); m.emissiveIntensity = on ? 0.45 : 1;
+    }
   };
   if (hovered) paint(hovered, false);
   hovered = u;
@@ -502,7 +718,7 @@ function pick(ev, sticky) {
   setHover(u);
   clearTimeout(tipTimer);
   if (!u) { hideTip(); return; }
-  $("tip-text").textContent = u.sub ? u.label + " · " + u.sub : u.label;
+  $("tip-text").textContent = u.label;
   tip.hidden = false;
   const x = ev.clientX - r.left, y = ev.clientY - r.top;
   const w = tip.offsetWidth, h = tip.offsetHeight;
@@ -513,22 +729,85 @@ function pick(ev, sticky) {
   tip.style.transform = "translate(" + left + "px," + (below ? y + 18 : y - h - 12) + "px)";
   if (sticky) tipTimer = setTimeout(() => { hideTip(); setHover(null); }, 3500);
 }
-renderer.domElement.addEventListener("pointermove", (ev) => { if (ev.pointerType === "mouse" && !ev.buttons) ptrEvent = ev; });
-renderer.domElement.addEventListener("pointerleave", () => { ptrEvent = null; hideTip(); setHover(null); });
-renderer.domElement.addEventListener("pointerdown", (ev) => { downAt = [ev.clientX, ev.clientY]; fly = null; });
-renderer.domElement.addEventListener("pointerup", (ev) => {   // a tap (no drag) shows the name on touch screens
-  if (downAt && Math.hypot(ev.clientX - downAt[0], ev.clientY - downAt[1]) < 6) pick(ev, ev.pointerType !== "mouse");
+const canvas = renderer.domElement;
+canvas.addEventListener("pointermove", (ev) => { if (ev.pointerType === "mouse" && !ev.buttons) ptrEvent = ev; });
+canvas.addEventListener("pointerleave", () => { ptrEvent = null; hideTip(); setHover(null); });
+canvas.addEventListener("pointerdown", (ev) => { downAt = [ev.clientX, ev.clientY]; fly = null; stopTurning(); closeNote(); });
+canvas.addEventListener("pointerup", (ev) => {
+  if (downAt && Math.hypot(ev.clientX - downAt[0], ev.clientY - downAt[1]) < 6) {
+    setZoom(true);                                         // a click (no drag) on the model: the wheel now zooms it
+    if (ev.pointerType !== "mouse") pick(ev, true);        // and on touch screens it shows the part's name
+  }
   downAt = null;
 });
-renderer.domElement.addEventListener("wheel", () => { fly = null; }, { passive: true });
+canvas.addEventListener("keydown", stopTurning);
+
+// ---------------------------------------------------------------- annotation points
+const spots = M.hotspots.map((h, i) => {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "pf-v6-c-button pf-m-plain hotspot away";
+  el.innerHTML = "<span class=\"pf-v6-c-badge pf-m-unread\">" + (i + 1) + "</span>";
+  el.setAttribute("aria-label", h.label);
+  el.setAttribute("aria-expanded", "false");
+  el.addEventListener("click", (ev) => { ev.stopPropagation(); stopTurning(); openNote(i); });
+  stage.append(el);
+  return { h, el, pos: new THREE.Vector3(...h.pos), normal: new THREE.Vector3(...h.normal).normalize(), x: 0, y: 0, shown: false };
+});
+let openSpot = -1;
+function closeNote() {
+  if (openSpot < 0) return;
+  spots[openSpot].el.setAttribute("aria-expanded", "false");
+  openSpot = -1;
+  note.hidden = true;
+}
+function placeNote() {
+  const s = spots[openSpot];
+  const w = note.offsetWidth, h = note.offsetHeight, sw = stage.clientWidth, sh = stage.clientHeight;
+  const left = Math.max(8, Math.min(s.x - w / 2, sw - w - 8));
+  const below = s.y + 30 + h < sh - 8;
+  const top = below ? s.y + 30 : Math.max(8, s.y - 30 - h);
+  note.classList.toggle("pf-m-bottom", below);
+  note.classList.toggle("pf-m-top", !below);
+  note.style.transform = "translate(" + left + "px," + top + "px)";
+}
+function openNote(i) {
+  if (openSpot === i) { closeNote(); return; }
+  closeNote();
+  openSpot = i;
+  spots[i].el.setAttribute("aria-expanded", "true");
+  $("note-title").textContent = spots[i].h.label;
+  $("note-text").textContent = spots[i].h.text;
+  note.hidden = false;
+  placeNote();
+}
+$("note-close").addEventListener("click", closeNote);
+const v3 = new THREE.Vector3();
+function placeSpots() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  for (const s of spots) {
+    // shown when its face of the model is turned to the camera, and only on the assembled model
+    const facing = v3.copy(camera.position).sub(s.pos).normalize().dot(s.normal) > 0.2;
+    v3.copy(s.pos).project(camera);
+    s.x = (v3.x + 1) / 2 * w; s.y = (1 - v3.y) / 2 * h;
+    s.shown = facing && state.explode < 0.02 && !pending && v3.z < 1 && s.x > 12 && s.x < w - 12 && s.y > 12 && s.y < h - 12;
+    s.el.classList.toggle("away", !s.shown);
+    s.el.tabIndex = s.shown ? 0 : -1;
+    s.el.style.left = s.x.toFixed(1) + "px"; s.el.style.top = s.y.toFixed(1) + "px";
+  }
+  if (openSpot >= 0) { if (spots[openSpot].shown) placeNote(); else closeNote(); }
+}
 
 // ---------------------------------------------------------------- UI
+const shortName = (label) => label.split(/\s*[（(]/)[0];   // "泰山派 3M (RK3576)" -> "泰山派 3M"
 for (const b of M.boards) {
-  const o = document.createElement("option");
-  o.value = b.id; o.textContent = b.label;
-  $("board").append(o);
+  const item = document.createElement("div");
+  item.className = "pf-v6-c-toggle-group__item";
+  item.innerHTML = "<button class=\"pf-v6-c-toggle-group__button\" type=\"button\" data-board=\"" + esc(b.id) + "\" title=\"" +
+    esc(b.label) + "\"><span class=\"pf-v6-c-toggle-group__text\">" + esc(shortName(b.label)) + "</span></button>";
+  item.firstChild.addEventListener("click", () => { stopTurning(); state.board = b.id; apply(); ensureLoaded(); });
+  $("board").append(item);
 }
-$("board").addEventListener("change", (ev) => { state.board = ev.target.value; apply(); ensureLoaded(); });
 for (const a of M.addons) {
   // PatternFly switch: the track covers the real input, so clicks (and tests) go to the <label>
   const id = "addon-" + a.id;
@@ -537,8 +816,9 @@ for (const a of M.addons) {
   el.htmlFor = id;
   el.innerHTML = "<input class=\"pf-v6-c-switch__input\" type=\"checkbox\" role=\"switch\" id=\"" + esc(id) + "\" value=\"" +
     esc(a.id) + "\"><span class=\"pf-v6-c-switch__toggle\"></span><span class=\"pf-v6-c-switch__label\">" +
-    esc(a.label + (a.needs ? "（装在顶部夹里）" : "")) + "</span>";
+    esc(a.label) + "</span>";
   el.querySelector("input").addEventListener("change", (ev) => {
+    stopTurning();
     if (ev.target.checked) { state.addons.add(a.id); if (a.needs) state.addons.add(a.needs); }
     else { state.addons.delete(a.id); for (const o of M.addons) if (o.needs === a.id) state.addons.delete(o.id); }
     apply(); ensureLoaded();
@@ -546,9 +826,36 @@ for (const a of M.addons) {
   $("addons").append(el);
 }
 if (!M.addons.length) $("addons").textContent = "这次构建没有可选模块。";
-for (const el of $("views").children) el.addEventListener("click", () => setView(el.dataset.view));
-$("explode").addEventListener("input", (ev) => { state.explode = ev.target.value / 100; apply(); });
-$("theme").addEventListener("click", () => setTheme(isDark() ? "light" : "dark", true));
+for (const el of $("views").querySelectorAll("button")) el.addEventListener("click", () => { stopTurning(); setView(el.dataset.view); });
+function setExplode(v) { stopTurning(); state.explode = Math.min(1, Math.max(0, v)); apply(); reframe(); }
+{
+  const main = $("explode-slider").querySelector(".pf-v6-c-slider__main"), thumb = $("explode");
+  const at = (ev) => { const r = main.getBoundingClientRect(); setExplode((ev.clientX - r.left) / r.width); };
+  main.addEventListener("pointerdown", (ev) => { main.setPointerCapture(ev.pointerId); thumb.focus(); at(ev); ev.preventDefault(); });
+  main.addEventListener("pointermove", (ev) => { if (main.hasPointerCapture(ev.pointerId)) at(ev); });
+  main.style.touchAction = "none";
+  thumb.addEventListener("keydown", (ev) => {
+    const step = { ArrowRight: 0.05, ArrowUp: 0.05, ArrowLeft: -0.05, ArrowDown: -0.05, PageUp: 0.25, PageDown: -0.25 }[ev.key];
+    if (ev.key === "Home") setExplode(0); else if (ev.key === "End") setExplode(1); else if (step) setExplode(state.explode + step); else return;
+    ev.preventDefault();
+  });
+}
+$("finish").addEventListener("change", (ev) => { state.finish = ev.target.checked ? "white" : "dark"; applyFinish(); });
+for (const fold of document.querySelectorAll(".fold")) {   // expandable cards
+  const btn = fold.querySelector(".pf-v6-c-card__header-toggle button"), content = fold.querySelector(".pf-v6-c-card__expandable-content");
+  btn.addEventListener("click", () => {
+    const open = btn.getAttribute("aria-expanded") !== "true";
+    btn.setAttribute("aria-expanded", String(open));
+    fold.classList.toggle("pf-m-expanded", open);
+    content.hidden = !open;
+  });
+}
+for (const el of $("theme").querySelectorAll("button")) el.addEventListener("click", () => setTheme(el.dataset.theme, true));
+// narrow screens: PatternFly's compact toggle groups, so the row of boards fits
+const narrow = matchMedia("(max-width: 47.99rem)");
+function fitToggles() { for (const id of ["views", "board"]) $(id).classList.toggle("pf-m-compact", narrow.matches); }
+narrow.addEventListener("change", fitToggles);
+fitToggles();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (ev) => {
   let saved = null;
   try { saved = localStorage.getItem("theme"); } catch (e) {}
@@ -559,40 +866,75 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (ev) => {
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
   if (!w || !h) return;
+  const turning = controls.autoRotate;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  if (turning || fly) reframe();   // nobody has moved the camera yet: keep the model fitted
 }
 new ResizeObserver(resize).observe(stage);
 resize();
 applySceneTheme();
+measure();
 setView(state.view, true);
+setHint();
 
-renderer.setAnimationLoop(() => {
+let lastFrame = performance.now();
+function frame() {
+  const nowMs = performance.now(), dt = Math.min(0.1, (nowMs - lastFrame) / 1000);
+  lastFrame = nowMs;
   if (fly) {
     const k = Math.min(1, (performance.now() - fly.t0) / 550), e = k * k * (3 - 2 * k);
     camera.position.lerpVectors(fly.from, fly.to, e);
-    controls.target.lerpVectors(fly.tgt, centre, e);
+    controls.target.lerpVectors(fly.tgt, fly.tgtTo, e);
     if (k >= 1) fly = null;
   }
   if (ptrEvent) { pick(ptrEvent, false); ptrEvent = null; }
-  controls.update();
+  controls.update(dt);   // with the time step, the idle turn runs at the same speed on any display
   renderer.render(scene, camera);
-});
+  placeSpots();
+}
+renderer.setAnimationLoop(frame);
 
-// scripted use (screenshots): window.viewer.set({board, addons, explode, view})
+// scripted use (screenshots, renders): window.viewer.set({board, addons, explode, view, finish})
 window.viewer = {
-  state, camera, controls, centre,
+  state, camera, controls, centre, spots, scene,
+  get zoomOn() { return zoomOn; },
   async set(s) {
+    stopTurning();
     if (s.board && boardById[s.board]) state.board = s.board;
     if (s.addons) state.addons = new Set(s.addons);
     if (s.explode != null) state.explode = s.explode;
+    if (s.finish && M.finishes[s.finish]) state.finish = s.finish;
     await ensureLoaded();
     resize();
     applySceneTheme();
     setView(s.view || state.view, true);
     controls.update();
     renderer.render(scene, camera);
+    placeSpots();
+  },
+  // A still picture of the model alone, w x h pixels, on a plain background (CSS colour) or a transparent one (null).
+  async snapshot(s) {
+    await this.set(s);
+    const dark = isDark();
+    document.documentElement.classList.remove("pf-v6-theme-dark");
+    applySceneTheme();                                   // light-theme lighting, whatever the page shows
+    scene.background = s.background ? new THREE.Color(s.background) : null;
+    renderer.setPixelRatio(1);
+    renderer.setSize(s.w, s.h, false);
+    camera.aspect = s.w / s.h;
+    camera.updateProjectionMatrix();
+    setView(s.view || state.view, true);
+    controls.update();
+    renderer.render(scene, camera);
+    const url = renderer.domElement.toDataURL("image/png");
+    document.documentElement.classList.toggle("pf-v6-theme-dark", dark);
+    renderer.setPixelRatio(pixelRatio());
+    resize();
+    applySceneTheme();
+    setView(s.view || state.view, true);
+    return url;
   },
   ready: false,
 };

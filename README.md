@@ -15,7 +15,8 @@ Supported boards, one fitted at a time:
 | Display driver board | constraint proposal, not designed | placeholder ([constraints](docs/driver-board-constraints.md)) |
 
 **3D preview:** <https://blog.gahingwoo.com/sbc-display-stand/>. It is built
-by `tools/build_viewer.py` and served from the `gh-pages` branch.
+by `tools/build_viewer.py` and served from the `gh-pages` branch. With
+`--renders` it also writes four 1920 px stills to `out/viewer/renders/`.
 
 Every dimension is in `src/params.py`, and every design decision is in
 [DECISIONS.md](DECISIONS.md).
