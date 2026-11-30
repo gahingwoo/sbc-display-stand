@@ -146,12 +146,13 @@ def assembly_parts():
     pos = own or [(x, y) for bb, x, y in L["board_holes"] if bb.name == "bay"]
     so, _ = V.standoffs(L, pos)
     parts.append(("standoffs", "brass", W(so)))
-    names = {"taishanpi_3m": ("泰山派 3M (RK3576)", "t3m"), "taishanpi_1m": ("泰山派 1M (RK3566)", "t1m")}
+    names = {"taishanpi_3m": (V.bi("泰山派 3M (RK3576)", "TaishanPi 3M (RK3576)"), "t3m"),
+             "taishanpi_1m": (V.bi("泰山派 1M (RK3566)", "TaishanPi 1M (RK3566)"), "t1m")}
     if board.name in names:
         zh, prefix = names[board.name]
         got = V.lceda_board(board.name, zh, prefix)
         if got is None:
-            ps = [(a, c, s) for a, _, c, s in V.placeholder_board(board, prefix, zh, "占位")]
+            ps = [(a, c, s) for a, _, c, s in V.placeholder_board(board, prefix, zh, V.bi("占位", "placeholder"))]
             how = "placeholder (boards.py outline + connector envelopes)"
         else:
             ps = [(a, c, s) for a, _, c, s, *_ in got[0]]
@@ -159,7 +160,7 @@ def assembly_parts():
         place = D * V.native_1m_to_bay() if board.name == "taishanpi_1m" else D
         parts += [(a, c, W(place * s)) for a, c, s in ps]
     else:
-        ps = V.placeholder_board(board, board.name, board.name, "占位")
+        ps = V.placeholder_board(board, board.name, V.bi(board.name, board.name), V.bi("占位", "placeholder"))
         parts += [(a, c, W(D * s)) for a, _, c, s in ps]
         how = "placeholder (boards.py outline + connector envelopes)"
     parts += [(pid, cat, W(s)) for pid, _, cat, s in V.board_cables(L, board)]
@@ -191,18 +192,22 @@ def export_parts(parts, folder):
 def dashboard_png(path):
     from playwright.sync_api import sync_playwright
     src = TEMPLATE.read_text(encoding="utf-8")
-    m = re.search(r"^function drawDashboard\(\) \{.*?^\}$", src, re.S | re.M)
-    if not m:
-        raise SystemExit("drawDashboard() not found in tools/viewer_template.html")
+    m = re.search(r"^function drawDashboard\(cv\) \{.*?^\}$", src, re.S | re.M)
+    i18n = re.search(r"^  window\.I18N = \{.*?^  \};$", src, re.S | re.M)  # the page's texts (dashboard words)
+    if not m or not i18n:
+        raise SystemExit("drawDashboard(cv) / window.I18N not found in tools/viewer_template.html")
     js = """(() => {
+      const LANG = "zh";
       const M = {screen: {width: %f, height: %f}};
       const THREE = {CanvasTexture: function (cv) { this.image = cv; }, SRGBColorSpace: "srgb"};
       const renderer = {capabilities: {getMaxAnisotropy: () => 1}};
       const RealDate = globalThis.Date;
       const Date = class extends RealDate { constructor() { super(2026, 10, 30, 9, 41); } };
       %s
+      const t = (key) => window.I18N[LANG][key];
+      %s
       return drawDashboard().image.toDataURL("image/png");
-    })()""" % (P.DISPLAY_AA_W, P.DISPLAY_AA_H, m.group(0))
+    })()""" % (P.DISPLAY_AA_W, P.DISPLAY_AA_H, i18n.group(0), m.group(0))
     import base64
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
