@@ -58,6 +58,10 @@
   /* annotation points: a PatternFly badge in a plain button, placed from the model data (manifest.hotspots) */
   .hotspot { position: absolute; z-index: 1; inset-block-start: 0; inset-inline-start: 0; translate: -50% -50%; }
   .hotspot.away { visibility: hidden; }
+  /* a round number with a white ring: readable on the black and the white case alike */
+  .hotspot .pf-v6-c-badge { min-inline-size: 1.75rem; block-size: 1.75rem; border-radius: 50%; display: inline-flex;
+    align-items: center; justify-content: center; font-size: var(--pf-t--global--font--size--sm);
+    box-shadow: 0 0 0 2px #fff, 0 1px 4px rgba(0, 0, 0, .45); }
   #explode-slider { min-width: 8rem; }
   .pf-v6-c-toggle-group__text { white-space: nowrap; }
   #toolbar .pf-v6-c-toolbar__item { min-width: 0; max-width: 100%; }
@@ -892,6 +896,28 @@ const spots = M.hotspots.map((h, i) => {
   stage.append(el);
   return { h, el, pos: new THREE.Vector3(...h.pos), normal: new THREE.Vector3(...h.normal).normalize(), x: 0, y: 0, shown: false };
 });
+// The numbered points drawn into a still (the page shows them as HTML over the canvas, which a still lacks).
+async function spotsOnto(url, w, h, k) {
+  const img = new Image();
+  await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = url; });
+  const cv = document.createElement("canvas");
+  cv.width = img.width; cv.height = img.height;
+  const g = cv.getContext("2d");
+  g.drawImage(img, 0, 0);
+  const r = 14 * k;
+  spots.forEach((s, i) => {
+    if (v3.copy(camera.position).sub(s.pos).normalize().dot(s.normal) <= 0.2) return;
+    v3.copy(s.pos).project(camera);
+    const x = (v3.x + 1) / 2 * w * k, y = (1 - v3.y) / 2 * h * k;
+    g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 4 * k; g.shadowOffsetY = k;
+    g.beginPath(); g.arc(x, y, r + 2 * k, 0, 2 * Math.PI); g.fillStyle = "#fff"; g.fill();
+    g.shadowColor = "transparent";
+    g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fillStyle = "#0066cc"; g.fill();
+    g.fillStyle = "#fff"; g.font = "600 " + 15 * k + "px RedHatText, 'Red Hat Text', system-ui, sans-serif";
+    g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(i + 1), x, y + k);
+  });
+  return cv.toDataURL("image/png");
+}
 // the point's name over it while hovered (same tooltip as the parts)
 function spotTip(i) {
   const s = spots[i];
@@ -1129,7 +1155,8 @@ window.viewer = {
     setView(s.view || state.view, true);
     controls.update();
     renderer.render(scene, camera);
-    const url = renderer.domElement.toDataURL("image/png");
+    let url = renderer.domElement.toDataURL("image/png");
+    if (s.spots) url = await spotsOnto(url, s.w, s.h, s.scale || 1);   // the numbered points, as on the page
     document.documentElement.classList.toggle("pf-v6-theme-dark", dark);
     renderer.setPixelRatio(pixelRatio());
     resize();

@@ -126,20 +126,22 @@ RENDER_BACKGROUND = "#f4f5f7"  # plain light backdrop of the stills
 MIL = 0.0254
 
 # Material classes: base colour (sRGB 0..1), metalness, roughness, extras.
+FPC_BLUE = (0.16, 0.42, 0.78)  # every flex cable (panel FPC tails, DSI FFC, touch FFC): amber read as the brass
 CATS = {
     "petg": dict(color=FINISHES[FRAME_FINISH]["petg"], metalness=0.0, roughness=0.9, zh="PETG 打印件", en="PETG print"),
     "petg_frame": dict(color=FINISHES[FRAME_FINISH]["petg_frame"], metalness=0.0, roughness=0.92, zh="PETG 打印件", en="PETG print"),
     "petg_back": dict(color=FINISHES[FRAME_FINISH]["petg_back"], metalness=0.0, roughness=0.9, zh="PETG 打印件", en="PETG print"),
     "petg_stand": dict(color=FINISHES[FRAME_FINISH]["petg_stand"], metalness=0.0, roughness=0.92,
                        zh="PETG 打印件", en="PETG print"),  # same matte PETG as the case
-    "ffc": dict(color=(0.86, 0.86, 0.83), metalness=0.0, roughness=0.45, zh="FFC 排线", en="FFC cable"),
+    "ffc": dict(color=FPC_BLUE, metalness=0.0, roughness=0.45, zh="FFC 排线", en="FFC cable"),
     "petg_addon": dict(color=(0.52, 0.50, 0.44), metalness=0.0, roughness=0.85, zh="PETG 可选件", en="PETG add-on"),
     # glass: a soft, blurred sheen only (a sharp clear coat mirrored the studio as a bright band)
     "glass": dict(color=(0.015, 0.015, 0.02), metalness=0.0, roughness=0.45, clearcoat=0.25, zh="玻璃", en="glass"),
     "screen": dict(color=(0.03, 0.05, 0.09), metalness=0.0, roughness=0.45, clearcoat=0.2, zh="显示区", en="active area"),
     "sensor": dict(color=(0.10, 0.12, 0.14), metalness=0.0, roughness=0.5, clearcoat=0.15, zh="触摸 sensor", en="touch sensor"),
     "lcm": dict(color=(0.62, 0.64, 0.66), metalness=0.85, roughness=0.4, zh="LCM 背板", en="LCM back"),
-    "fpc": dict(color=(0.80, 0.50, 0.12), metalness=0.1, roughness=0.5, zh="FPC", en="FPC"),
+    "fpc": dict(color=FPC_BLUE, metalness=0.0, roughness=0.5,
+                zh="FPC", en="FPC"),
     "brass": dict(color=(0.83, 0.66, 0.28), metalness=1.0, roughness=0.24, zh="黄铜", en="brass"),
     "pcb": dict(color=(0.05, 0.33, 0.14), metalness=0.0, roughness=0.55, zh="PCB", en="PCB"),
     "pcb_placeholder": dict(color=(0.16, 0.30, 0.42), metalness=0.0, roughness=0.6, zh="占位 PCB", en="placeholder PCB"),
@@ -1280,7 +1282,7 @@ SHOTS = [  # (name, state for window.viewer.set); each is taken per theme and pe
 RENDERS = [  # (file, state): the stills of --renders
     ("viewer_1_three_quarter_screen_on", dict(view="hero", board="taishanpi_3m", addons=[], explode=0)),
     ("viewer_2_front", dict(view="front", board="taishanpi_3m", addons=[], explode=0)),
-    ("viewer_3_back_taishanpi_3m", dict(view="back", board="taishanpi_3m", addons=[], explode=0)),
+    ("viewer_3_back_taishanpi_3m", dict(view="back", board="taishanpi_3m", addons=[], explode=0, spots=True)),
     ("viewer_4_exploded", dict(view="rear", board="taishanpi_3m", addons=[], explode=1)),
 ]
 RENDER_SCALE = 2  # deviceScaleFactor of the stills: RENDER_SIZE x 2 pixels
