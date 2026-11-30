@@ -4,8 +4,13 @@ Usage:
     .venv/bin/python export.py            # export what is buildable, list what is blocked
     .venv/bin/python export.py --strict   # exit non-zero if anything is blocked
 
-Each written file is checked: the shape is valid, the STEP re-imports with the
-same volume, and the STL has triangles.
+Outputs:
+  STEP, unsplit, for CNC / moulding:  frame, back_plate, display_case_assembly
+  STL, split to fit the bed, for FDM: frame_left/right, back_plate_left/right
+  back_plate_test (STEP + STL): small plate to test-print bosses and inserts
+
+Each file is checked: valid solid, STEP re-imports with the same volume,
+STL has triangles; every STL part fits the bed and has no overhangs.
 """
 
 import struct
@@ -34,31 +39,109 @@ def stl_triangles(path):
     return n
 
 
-def write(part, name):
+def _size(part):
+    bb = part.bounding_box()
+    return f"{bb.size.X:.2f} x {bb.size.Y:.2f} x {bb.size.Z:.2f} mm"
+
+
+def single_solid(part):
+    """A one-solid Part as a plain Solid (keeps the label).
+
+    Some boolean results (the frame) fail in the STEP writer as a Part but
+    export fine as their single Solid.
+    """
+    solids = part.solids()
+    if len(solids) != 1:
+        return part
+    s = solids[0]
+    s.label = part.label
+    return s
+
+
+def write_step(part, name):
     if not part.is_valid:
         raise RuntimeError(f"{name}: shape is not valid")
-    step, stl = OUT / f"{name}.step", OUT / f"{name}.stl"
-    if not export_step(part, step):
+    part = single_solid(part)
+    path = OUT / f"{name}.step"
+    if not export_step(part, path):
         raise RuntimeError(f"{name}: STEP export failed")
-    if not export_stl(part, stl):
-        raise RuntimeError(f"{name}: STL export failed")
-
-    back = import_step(step)
+    back = import_step(path)
     if abs(back.volume - part.volume) > 1e-3 * part.volume:
         raise RuntimeError(f"{name}: STEP round-trip volume {back.volume} != {part.volume}")
-    tris = stl_triangles(stl)
+    print(f"  STEP {path.relative_to(OUT.parent)}  {_size(part)}, volume {part.volume:.1f} mm^3")
+
+
+def write_stl(part, name):
+    """STL for FDM: must fit the bed and have no overhangs."""
+    if not part.is_valid:
+        raise RuntimeError(f"{name}: shape is not valid")
+    ok, _ = S.fits_bed(part)
+    over = S.overhang_faces(part)
+    path = OUT / f"{name}.stl"
+    if not export_stl(part, path):
+        raise RuntimeError(f"{name}: STL export failed")
+    tris = stl_triangles(path)
     if tris == 0:
         raise RuntimeError(f"{name}: STL has no triangles")
-
-    ok, size = S.fits_bed(part)
-    over = S.overhang_faces(part)
-    print(f"  wrote {step.relative_to(OUT.parent)}  volume {part.volume:.1f} mm^3")
-    print(f"  wrote {stl.relative_to(OUT.parent)}   {tris} triangles")
-    print(f"  size {size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} mm, "
-          f"fits {P.BED_W:.0f}x{P.BED_D:.0f} bed: {'yes' if ok else 'NO'}")
-    print(f"  overhangs > {P.MAX_OVERHANG_DEG:.0f} deg: {len(over)}")
+    print(f"  STL  {path.relative_to(OUT.parent)}  {_size(part)}, {tris} triangles, "
+          f"fits {P.BED_W:.0f}x{P.BED_D:.0f}: {'yes' if ok else 'NO'}, "
+          f"overhangs > {P.MAX_OVERHANG_DEG:.0f} deg: {len(over)}")
     if not ok or over:
         raise RuntimeError(f"{name}: fails printability checks")
+
+
+def export_test_plate():
+    print("\n[back_plate_test]")
+    plate, notes = S.build_test_plate()
+    w, h = S.test_plate_size()
+    clashes, shared = B.clash_report(B.ENABLED_BOARDS, w, h)
+    print(f"  board align: {P.BOARD_ALIGN}, "
+          f"{len(B.unique_holes(B.ENABLED_BOARDS, w, h))} mounts")
+    print(f"  hole check (min {P.MIN_HOLE_SPACING} mm between boards): "
+          + ("OK" if not clashes else f"{len(clashes)} problem(s)"))
+    for c in clashes + shared:
+        print("   ", c)
+    for n in notes:
+        print("  note:", n)
+    write_step(plate, "back_plate_test")
+    write_stl(plate, "back_plate_test")
+
+
+def export_display_case():
+    print("\n[display case: frame + back plate]")
+    C = S.build_display_case()
+    L = C["layout"]
+
+    # Recess depth vs the glass on the drawing
+    print(f"  glass recess: {P.COVER_W:.2f} x {P.COVER_H:.2f} glass + "
+          f"{P.GLASS_CLEARANCE} per side, depth {L['recess_depth']:.3f} mm "
+          f"(drawing: cover glass T = {P.COVER_T} mm"
+          + (f" + adhesive {P.ADHESIVE_T}" if P.ADHESIVE_T else ", adhesive not included") + ")")
+    if abs(L["recess_depth"] - P.COVER_T - (P.ADHESIVE_T or 0)) > 1e-9:
+        raise RuntimeError("recess depth does not match cover glass thickness")
+    print(f"  stack: ledge at z = {L['z_ledge']:.3f}, gap behind LCM {P.GAP_BEHIND_LCM} mm, "
+          f"frame height {L['z_top']:.3f} mm")
+
+    # Splits (check_splits() already asserted inside case_layout)
+    print(f"  split lines (front view X): frame {L['split_frame']:.2f}, "
+          f"back plate {L['split_back']:.2f}; none crosses a hole, boss or vent "
+          f"({len(L['split_features'])} features checked)")
+
+    # Interference between frame, back plate and the nominal glass stack
+    hits = S.interference([C["frame"], C["back_asm"]], C["dummy"])
+    hits += S.interference([C["frame"]], [C["back_asm"]])
+    print("  interference (frame, back plate, glass stack): "
+          + ("none" if not hits else "; ".join(f"{a} x {b} {v:.2f} mm^3" for a, b, v in hits)))
+    if hits:
+        raise RuntimeError("parts interfere")
+    for n in C["notes"]:
+        print("  note:", n)
+
+    write_step(C["frame"], "frame")
+    write_step(C["back_plate"], "back_plate")
+    write_step(C["assembly"], "display_case_assembly")
+    for part in C["split"]:
+        write_stl(part, part.label)
 
 
 def main():
@@ -67,20 +150,8 @@ def main():
     blocked = []
 
     print("Enabled boards:", ", ".join(b.name for b in B.ENABLED_BOARDS))
-
-    print("\n[back_plate_test]")
-    plate, notes = S.build_test_plate()
-    w, h = S.test_plate_size()
-    clashes, shared = B.clash_report(B.ENABLED_BOARDS, w, h)
-    print(f"  board align: {P.BOARD_ALIGN}, "
-          f"{len(B.unique_holes(B.ENABLED_BOARDS, w, h))} holes cut")
-    print(f"  hole check (min {P.MIN_HOLE_SPACING} mm between boards): "
-          + ("OK" if not clashes else f"{len(clashes)} problem(s)"))
-    for c in clashes + shared:
-        print("   ", c)
-    for n in notes:
-        print("  note:", n)
-    write(plate, "back_plate_test")
+    export_test_plate()
+    export_display_case()
 
     for label, fn in (("stand", S.build_stand), ("tip-over check", S.tip_over_check)):
         print(f"\n[{label}]")

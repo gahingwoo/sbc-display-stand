@@ -118,6 +118,18 @@ BOARD_ALIGN = "lower_left"
 STANDOFF_H = None  # TODO: measure from drawing
 
 # ---------------------------------------------------------------------------
+# Display case: frame (holds the glass) + back plate (holds the boards)
+# ---------------------------------------------------------------------------
+GLASS_CLEARANCE = 0.25  # brief: per side, cover glass -> recess wall
+FIT_CLEARANCE = None  # TODO: measure from drawing  (per side, sensor/LCM pocket; from a
+                      # test print. None = pocket at the drawing's max-material size)
+# Gap behind the LCM: holds the frame's insert bosses and the FPC folds.
+GAP_BEHIND_LCM = BOSS_H  # derived: the frame bosses are BOSS_H tall
+# Frame split: at the centre of the cover (approved: staggered halves).
+# Back plate split: just past the board group, so all boards are on one half.
+# Both are computed in stand.py and checked against holes/bosses/vents.
+
+# ---------------------------------------------------------------------------
 # VESA (optional)
 # ---------------------------------------------------------------------------
 VESA_ENABLED = False

@@ -1,18 +1,25 @@
 """Parametric display stand model (build123d).
 
-Two entry points:
-  build_test_plate()  - flat plate carrying the enabled boards' hole patterns.
-                        Sized from the boards only, so it builds today.
-  build_stand()       - the full stand. Raises until the display dimensions
-                        in params.py are filled in.
+Entry points:
+  build_test_plate()   - small plate with the enabled boards' mounts, for a
+                         test print of the bosses and inserts.
+  build_display_case() - frame (holds the touch display) + back plate (holds
+                         the boards), unsplit and split into bed-sized halves.
+  build_stand()        - the stand. Raises until its dimensions are filled in.
 
-Print orientation of the test plate: flat on the bed, outside face down,
-holes vertical. No overhangs.
+Coordinates of the display case: FRONT view, landscape, origin at the cover
+glass's lower-left corner, X right, Y up, Z towards the viewer. The frame's
+back face is z = 0; the back plate sits behind it (z < 0) in the assembly.
+
+Print orientations (no supports, no overhangs):
+  test plate  - flat, bosses up.
+  frame       - back face down, glass recess up.
+  back plate  - inner face down, board bosses up.
 """
 
 from math import cos, radians
 
-from build123d import Align, Box, Cylinder, Pos
+from build123d import Align, Box, Compound, Cone, Cylinder, Pos, RectangleRounded, Rot, extrude
 
 import boards as B
 import params as P
@@ -90,6 +97,208 @@ def build_test_plate(boards=None):
         notes.append("STANDOFF_H (clearance needed under the boards) unknown; boards sit on the bosses.")
     plate.label = "back_plate_test"
     return plate, notes
+
+
+# ---------------------------------------------------------------------------
+# Display case
+# ---------------------------------------------------------------------------
+def _box(x0, y0, x1, y1, z0, z1):
+    return Pos(x0, y0, z0) * Box(x1 - x0, y1 - y0, z1 - z0, align=_A)
+
+
+def _rbox(x0, y0, x1, y1, r, z0, z1):
+    sketch = Pos((x0 + x1) / 2, (y0 + y1) / 2, z0) * RectangleRounded(x1 - x0, y1 - y0, r)
+    return extrude(sketch, amount=z1 - z0)
+
+
+def _grow(rect, d):
+    x0, y0, x1, y1 = rect
+    return (x0 - d, y0 - d, x1 + d, y1 + d)
+
+
+def to_back(x):
+    """Front-view X <-> back-view X (the back plate is seen from behind)."""
+    return P.COVER_W - x
+
+
+def case_layout(boards=None):
+    """Every derived number of the display case, in one dict (front coords)."""
+    boards = boards if boards is not None else B.ENABLED_BOARDS
+    problems = P.check_display_stack()
+    if problems:
+        raise ValueError("Display drawing values disagree: " + "; ".join(problems))
+    if P.GLASS_CLEARANCE < P.COVER_TOL / 2:
+        raise ValueError(f"GLASS_CLEARANCE {P.GLASS_CLEARANCE} < cover tolerance {P.COVER_TOL / 2} per side")
+
+    fit = P.FIT_CLEARANCE or 0.0
+    adhesive = P.ADHESIVE_T or 0.0
+    gc = P.GLASS_CLEARANCE
+    lip = gc + P.WALL  # outer edge: recess wall + one WALL
+    L = {}
+    L["outline"] = (-lip, -lip, P.COVER_W + lip, P.COVER_H + lip)
+    L["outline_r"] = P.COVER_R + lip
+    L["recess"] = (-gc, -gc, P.COVER_W + gc, P.COVER_H + gc)
+    L["recess_r"] = P.COVER_R + gc
+    # Stack under the cover glass at max material: SCA + sensor + OCA + LCM.
+    L["below_cover_max"] = P.STACK_T + P.STACK_TOL - P.COVER_T
+    L["z_ledge"] = P.GAP_BEHIND_LCM + L["below_cover_max"]
+    L["recess_depth"] = P.COVER_T + adhesive
+    L["z_top"] = L["z_ledge"] + L["recess_depth"]
+    sensor = (P.SENSOR_X, P.SENSOR_Y, P.SENSOR_X + P.SENSOR_W, P.SENSOR_Y + P.SENSOR_H)
+    lcm = (P.LCM_X, P.LCM_Y, P.LCM_X + P.LCM_W, P.LCM_Y + P.LCM_H)
+    L["pocket_sensor"] = _grow(sensor, P.SENSOR_TOL / 2 + fit)
+    L["pocket_lcm"] = _grow(lcm, P.LCM_TOL / 2 + fit)
+
+    # Boards: placed in back-view coords on the cover-sized area (centred),
+    # converted to front coords.
+    hole_d = {b.name: board_hole_d(b) for b in boards}
+    L["board_holes"] = [(b, to_back(x), y) for b, x, y in B.unique_holes(boards, P.COVER_W, P.COVER_H)]
+    gw = max(b.outline[0] for b in boards)
+    L["board_x"] = (P.COVER_W / 2 - gw / 2, P.COVER_W / 2 + gw / 2)  # symmetric
+
+    # Splits. Frame: cover centre. Back plate: one WALL past the board group's
+    # left edge (front view), so every board sits on one back-plate half.
+    L["split_frame"] = P.COVER_W / 2
+    L["split_back"] = L["board_x"][0] - P.WALL
+
+    # Frame screws (insert in frame boss, clearance hole in back plate):
+    # the 4 sensor-pocket corners, plus top and bottom screws that tie the
+    # staggered halves together.
+    m25 = boss_d(P.INSERT_HOLE_D)
+    px0, py0, px1, py1 = L["pocket_sensor"]
+    xb, xf = L["split_back"], L["split_frame"]
+    lo, hi = min(xb, xf), max(xb, xf)
+    # Centres sit a quarter hole diameter inside the pocket edge, so no hole
+    # axis lies exactly on a pocket wall plane (OCC makes an invalid solid
+    # when the drill-point apex touches the wall plane).
+    k = P.INSERT_HOLE_D / 4
+    xs = [px0 + k, lo - m25, (lo + hi) / 2, hi + m25, px1 - k]
+    L["frame_screws"] = [(x, y) for x in xs for y in (py0 + k, py1 - k)]
+    L["frame_boss_d"] = m25
+
+    # Features that a split line must not cross: (name, x, radius)
+    feats = [(f"{b.name} mount", x, (boss_d(hole_d[b.name]) if P.HOLE_MODE == "insert" else hole_d[b.name]) / 2)
+             for b, x, y in L["board_holes"]]
+    feats += [("frame screw boss", x, m25 / 2) for x, y in L["frame_screws"]]
+    feats += [("vent", x, r) for x, r in L.get("vents_x", [])]  # vents not modelled yet
+    L["split_features"] = feats
+    check_splits(L)
+    return L
+
+
+def check_splits(L):
+    """Assert that no split line crosses a board hole, a boss or a vent."""
+    bad = []
+    for split_name in ("split_frame", "split_back"):
+        x = L[split_name]
+        for name, cx, r in L["split_features"]:
+            if abs(x - cx) <= r:
+                bad.append(f"{split_name} x={x:.2f} crosses {name} at x={cx:.2f} (r={r:.2f})")
+    if bad:
+        raise AssertionError("Split line crosses a feature:\n  " + "\n  ".join(bad))
+
+
+def build_frame(L):
+    """Frame in print orientation (= assembly position): back face on z = 0."""
+    x0, y0, x1, y1 = L["outline"]
+    frame = _rbox(x0, y0, x1, y1, L["outline_r"], 0, L["z_top"])
+    rx0, ry0, rx1, ry1 = L["recess"]
+    frame -= _rbox(rx0, ry0, rx1, ry1, L["recess_r"], L["z_ledge"], L["z_top"] + 1)
+    for key in ("pocket_sensor", "pocket_lcm"):
+        a, b, c, d = L[key]
+        frame -= _box(a, b, c, d, -1, L["z_ledge"] + 0.5)
+    hd = P.INSERT_HOLE_D
+    for x, y in L["frame_screws"]:
+        frame += Pos(x, y, 0) * Cylinder(L["frame_boss_d"] / 2, P.GAP_BEHIND_LCM,
+                                         align=(Align.CENTER, Align.CENTER, Align.MIN))
+    for x, y in L["frame_screws"]:
+        # insert from the back face, INSERT_LENGTH + 1 deep (= BOSS_H), with a
+        # 45-degree drill-point top so the hole ceiling is not a flat overhang
+        tool = Pos(x, y, -1) * Cylinder(hd / 2, P.BOSS_H + 1, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        tool += Pos(x, y, P.BOSS_H) * Cone(hd / 2, 0, hd / 2, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        frame -= tool
+    frame.label = "frame"
+    return frame
+
+
+def build_back_plate(L):
+    """Back plate in PRINT orientation, back-view coords: inner face on z = 0,
+    board bosses up. Use back_plate_to_assembly() to place it behind the frame."""
+    x0, y0, x1, y1 = L["outline"]
+    t = P.PLATE_T
+    plate = _rbox(to_back(x1), y0, to_back(x0), y1, L["outline_r"], 0, t)
+    for x, y in L["frame_screws"]:
+        plate -= Pos(to_back(x), y, t / 2) * Cylinder(P.M25_CLEAR_D / 2, t * 3)
+    plate = add_board_mounts(plate, [(b, to_back(x), y) for b, x, y in L["board_holes"]], t)
+    plate.label = "back_plate"
+    return plate
+
+
+def back_plate_to_assembly(part):
+    """Print orientation -> assembly: mirror X about the cover centre, flip Z."""
+    c = P.COVER_W / 2
+    return Pos(c, 0, 0) * Rot(0, 180, 0) * Pos(-c, 0, 0) * part
+
+
+def build_display_dummy(L):
+    """Nominal glass stack, for the assembly and interference checks only."""
+    z = L["z_ledge"] + (P.ADHESIVE_T or 0.0)
+    cover = _rbox(0, 0, P.COVER_W, P.COVER_H, P.COVER_R, z, z + P.COVER_T)
+    zs = z - P.SCA_T
+    sensor = _box(P.SENSOR_X, P.SENSOR_Y, P.SENSOR_X + P.SENSOR_W, P.SENSOR_Y + P.SENSOR_H, zs - P.SENSOR_T, zs)
+    zl = zs - P.SENSOR_T - P.OCA_T
+    lcm = _box(P.LCM_X, P.LCM_Y, P.LCM_X + P.LCM_W, P.LCM_Y + P.LCM_H, zl - P.LCM_T, zl)
+    for p, n in ((cover, "cover_glass"), (sensor, "touch_sensor"), (lcm, "lcm")):
+        p.label = n
+    return [cover, sensor, lcm]
+
+
+def split_x(part, x, names):
+    """Cut `part` at X = x into (left, right)."""
+    bb = part.bounding_box()
+    big = 10
+    left = part & _box(bb.min.X - big, bb.min.Y - big, x, bb.max.Y + big, bb.min.Z - big, bb.max.Z + big)
+    right = part & _box(x, bb.min.Y - big, bb.max.X + big, bb.max.Y + big, bb.min.Z - big, bb.max.Z + big)
+    left.label, right.label = names
+    return left, right
+
+
+def build_display_case(boards=None):
+    """Returns dict with layout, unsplit parts, split parts, assembly, notes."""
+    L = case_layout(boards)
+    frame = build_frame(L)
+    back = build_back_plate(L)
+    frame_l, frame_r = split_x(frame, L["split_frame"], ("frame_left", "frame_right"))
+    # back plate is in back-view coords: front-left half is back-view right.
+    back_r, back_l = split_x(back, to_back(L["split_back"]), ("back_plate_right", "back_plate_left"))
+    dummy = build_display_dummy(L)
+    back_asm = back_plate_to_assembly(back)
+    back_asm.label = "back_plate"
+    assembly = Compound(label="display_case_assembly", children=[frame, back_asm, *dummy])
+
+    notes = []
+    if P.FIT_CLEARANCE is None:
+        notes.append("FIT_CLEARANCE is None: sensor/LCM pocket = drawing max-material size, no print clearance.")
+    if P.ADHESIVE_T is None:
+        notes.append("ADHESIVE_T is None: recess depth = glass only; the glass stands proud by the adhesive thickness.")
+    notes.append(f"Touch FPC and LCM FPC pass-throughs not cut yet (FPC_EXIT_W / FPC_MIN_BEND_R are None).")
+    notes.append("Vents not cut yet (VENT_* are None).")
+    return {
+        "layout": L, "frame": frame, "back_plate": back,
+        "split": [frame_l, frame_r, back_l, back_r],
+        "assembly": assembly, "dummy": dummy, "back_asm": back_asm, "notes": notes,
+    }
+
+
+def interference(parts_a, parts_b):
+    """[(a, b, volume)] for every overlapping pair."""
+    out = []
+    for a in parts_a:
+        for b in parts_b:
+            v = (a & b).volume
+            if v > 1e-3:
+                out.append((a.label, b.label, v))
+    return out
 
 
 def build_stand():

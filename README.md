@@ -10,10 +10,32 @@ Outputs:
 - **STEP** for CNC or injection-mould prototyping
 - **STL** for FDM printing, with no support material where possible
 
-> **Status:** early skeleton. The only part built so far is
-> `back_plate_test`, a flat plate with the Raspberry Pi hole pattern.
-> The full stand stops with an error until the missing dimensions in
-> `src/params.py` are filled in. Run `export.py` to see what's missing.
+> **Status:** the display case (frame + back plate) is modelled. The stand
+> stops with an error until its dimensions in `src/params.py` are filled
+> in. Run `export.py` to see what's missing.
+
+## Display
+
+10.1" touch module **JD-10054-V1-6pin**: the cover glass and touch sensor are
+fully laminated onto the CC10128007-31C LCM (800×1280, ILI9881C). Every
+dimension comes from the vendor drawing `JD-101054-V6翻盖.dwg` (read with
+LibreDWG) and the LCM spec. The module has **no screw holes**. Back adhesive
+on the cover glass's rear border holds it on the frame ledge.
+
+## Parts
+
+| Part | What it does | Output |
+|---|---|---|
+| frame | Holds the glass in a recess (WALL lip around it). Open back, M2.5 insert bosses in the 5 mm gap behind the LCM | `frame.step` (unsplit); `frame_left.stl`, `frame_right.stl` |
+| back plate | Screws to the frame from behind; board bosses on the outside | `back_plate.step` (unsplit); `back_plate_left.stl`, `back_plate_right.stl` |
+| assembly | Frame + back plate + nominal glass stack, for checking | `display_case_assembly.step` |
+| back_plate_test | Small plate to test-print the board bosses and inserts | `.step` + `.stl` |
+
+STEP files are always unsplit, for CNC or moulding. STL files are split to
+fit the bed. The frame and back plate split at different X positions
+(staggered), so each back plate half screws across the frame's joint and the
+reverse. No glue and no extra joining parts. `case_layout()` asserts that no
+split line crosses a board hole, a boss or a vent.
 
 ## Layout
 
@@ -76,10 +98,17 @@ with an error that names the missing parameters.
 
 ## Print orientation
 
-- **back_plate_test:** print it flat, outside face down, with the holes
-  vertical. It has no overhangs and needs no supports.
-- Orientations for the other parts will be added here as each part is
-  modelled.
+Every STL is written in its print orientation. None needs supports, and
+`export.py` rejects any face that overhangs more than 45°.
+
+- **back_plate_test:** flat, bosses up.
+- **frame_left / frame_right:** back face down, glass recess up. The insert
+  holes end in a 45° drill point instead of a flat ceiling.
+- **back_plate_left / back_plate_right:** inner face down, board bosses up.
+
+Assembly: press the M2.5 heat-set inserts (INSERT_LENGTH 4 mm) into the
+frame bosses from the back and into the board bosses. Screw the back plate
+halves to the frame halves, then stick the glass into the recess.
 
 Parts are joined with screws, not glue.
 
