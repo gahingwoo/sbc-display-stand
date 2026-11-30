@@ -1,10 +1,13 @@
 # PoE mount (add-on)
 
-`poe_mount`: a printed cradle left of the stand for a small 802.3af PoE →
-USB-C splitter (outline ASSUMED), RJ45 facing down, held by 2 cable ties and
-screwed on from inside (4 × M2.5 × 8 into inserts). The core back plate has no holes for it. This add-on exports its own
-`back_plate_left_poe` (the core half plus the 4 holes) and runs the tip check
-with the splitter's mass. See DECISIONS.md 56–62.
+A printed cradle, left of the stand, for a small 802.3af PoE → USB-C
+splitter (outline ASSUMED), RJ45 facing down. Two cable ties hold the
+splitter, and the cradle is screwed on from inside (4 × M2.5 × 8 into
+inserts).
+
+The core back plate has no holes for it: this add-on exports its own
+`back_plate_left_poe` (the core half plus the 4 holes) and runs the tip
+check with the splitter's mass. See DECISIONS.md 56–62 and 72.
 
 | File | What |
 |---|---|
@@ -30,6 +33,6 @@ Output goes to `out/addons/poe-mount/`.
   327 mm; most integral pigtails are shorter (then an extension).
 - **Cable ties** 3.6 × 1.2, tunnel clearance 0.2, end lips 3 mm,
   fit 0.5 mm: ASSUMED.
-- **Power input position**: TaishanPi 3M and Raspberry Pi are TODO in
-  `boards.py`, so their route is not checked (warning).
+- **Power input position**: only the driver board's is known, so the
+  USB-C route to the other boards isn't checked (warning).
 - With the splitter on the back the case can't hang flat on the keyholes.
