@@ -119,10 +119,15 @@ BOSS_H = INSERT_LENGTH + 1.0  # brief: boss height = insert length + 1
 # Boss outer diameter: insert hole + one WALL each side (derived): stand.boss_d().
 SCREW_CLEAR_D = 2.9  # ISO 273 "medium" clearance hole for M2.5
 SCREW_HEAD_D = 5.0  # ISO 7045 M2.5 pan head, dk max: keep-out on the back plate's outer face
+SCREW_HEAD_K = 1.75  # ISO 7045 M2.5 pan head height, k max
 if SCREW != "M2.5":
     raise ValueError("SCREW_D / INSERT_HOLE_D / SCREW_CLEAR_D are M2.5 values; update them with SCREW")
 
-HOLE_MODE = "insert"  # board mounts: "insert" (heat-set boss) or "through" (clearance hole)
+# Board mounts: M2.5 brass hex standoffs (no printed board bosses). A heat-set
+# insert (INSERT_LENGTH 4) does not fit the 2.4 mm plate without a printed
+# boss, so the plate gets SCREW clearance holes and a female-female standoff
+# is screwed on from the inside (head in the gap behind the LCM).
+HOLE_MODE = "through"  # "insert" would need a printed boss again
 MIN_HOLE_SPACING = 6.0  # brief: report holes from different boards closer than this
 
 # Board placement on the back plate: {board name: (x, y)} offset of the
@@ -134,8 +139,19 @@ BOARD_PLACEMENT = {}
 #   "center"     - each board centred on its own
 BOARD_ALIGN = "lower_left"
 
-# Standoff height under the boards (clearance for underside parts + FPC).
-STANDOFF_H = None  # TODO: measure from drawing
+# Brass hex standoff, M2.5 female-female (purchased part).
+STANDOFF_HEX_AF = 5.0  # across flats of a common M2.5 brass standoff; CHECK the part you buy.
+                       # Across corners = AF / cos(30) = 5.774 must fit the PCB keepout (asserted).
+STANDOFF_COMMON_H = (5.0, 6.0, 8.0, 10.0, 12.0, 15.0, 20.0)  # common M2.5 standoff lengths
+# Standoff length = board bottom above the back plate's outer face.
+# Derivation (stand.standoff_h_min(), asserted): the FFC leaves an FPC slot
+# vertically at the collar top (2 R - PLATE_T = 3.6 above the outer face),
+# bends 90 deg with FPC_MIN_BEND_R (3.0), and runs flat into a bottom-side
+# connector whose far face is "height above board" below the board:
+#   TaishanPi FPC2 (DSI, H 1.0): 3.6 + 3.0 + 1.0 = 7.6
+#   TaishanPi FPC3 (touch, H 2.0): 3.6 + 3.0 + 2.0 = 8.6   <- governs
+# Smallest common length >= 8.6 -> 10.
+STANDOFF_H = 10.0
 
 # ---------------------------------------------------------------------------
 # Display case: frame (holds the glass) + back plate (holds the boards)

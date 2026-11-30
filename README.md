@@ -27,7 +27,7 @@ on the cover glass's rear border holds it on the frame ledge.
 | Part | What it does | Output |
 |---|---|---|
 | frame | Holds the glass in a recess (WALL lip around it). Open back, M2.5 insert bosses in the 5 mm gap behind the LCM | `frame.step` (unsplit); `frame_left.stl`, `frame_right.stl` |
-| back plate | Screws to the frame from behind; board bosses on the outside | `back_plate.step` (unsplit); `back_plate_left.stl`, `back_plate_right.stl` |
+| back plate | Screws to the frame from behind; SBCs mount on M2.5 brass standoffs on the outside | `back_plate.step` (unsplit); `back_plate_left.stl`, `back_plate_right.stl` |
 | assembly | Frame + back plate + nominal glass stack, for checking | `display_case_assembly.step` |
 | back_plate_test | Small plate to test-print the board bosses and inserts | `.step` + `.stl` |
 | corner_test_c015 / c025 / c035 | 30 × 30 frame corner (glass recess + one insert boss), with FIT_CLEARANCE = GLASS_CLEARANCE = 0.15 / 0.25 / 0.35 | `.step` + `.stl` |
@@ -112,6 +112,20 @@ with an error that names the missing parameters.
 
 ## Board mounting
 
+The boards sit on purchased **M2.5 brass hex standoffs**, female-female,
+`STANDOFF_HEX_AF` 5.0 mm, `STANDOFF_H` 10 mm. There are no printed board
+bosses. The back plate has 2.9 mm clearance holes, and a screw goes in from
+the inside, so its head sits in the gap behind the LCM, 3.25 mm clear of it
+in the worst case. A heat-set insert would need a printed boss: the 4 mm
+insert is longer than the 2.4 mm plate. `check_standoffs()` asserts:
+
+- the standoff's across-corners width (5.774) fits the PCB keep-out around
+  the mounting hole. TaishanPi 3M: Ø6.096, from the footprint's REGION.
+- `STANDOFF_H` is at least the FFC-bend minimum and is a common length.
+  The FFC leaves the slot at the collar top (3.6 above the outer face),
+  bends with R 3.0, and enters a bottom-side connector, so the minimum is
+  3.6 + 3.0 + connector height. TaishanPi FPC3 (H 2.0) needs 8.6, so 10 mm.
+
 - Enable boards in `boards.ENABLED_BOARDS`.
 - Position a board with `params.BOARD_PLACEMENT`. Boards you don't place
   follow `BOARD_ALIGN`. The default, `"lower_left"`, gives every board the
@@ -146,6 +160,17 @@ Assumed or upper-bound values, to be checked on real parts:
   size; test with `corner_test_*`.
 - `ADHESIVE_T`: unknown. The glass stands proud by the adhesive thickness.
 - Raspberry Pi DSI / touch connector positions: unknown (TODO in `boards.py`).
+  The panel is 31-pin, so a Pi needs an adapter board. Its path check is a
+  WARNING and never fails the export.
+- Raspberry Pi mounting-hole keep-out: unknown, so the standoff fit isn't
+  checked (WARNING).
+- `STANDOFF_HEX_AF = 5.0`: check the standoffs you buy. Across corners
+  must stay ≤ 6.096 for the TaishanPi 3M.
+- TaishanPi FPC2 / FPC3 cable entry side is **ASSUMED**: towards the
+  nearest board edge (FPC2 +y, FPC3 -x). FPC2 only clears the standoffs if
+  its entry really is +y, and then with just **0.24 mm** to spare. Any other
+  entry side runs into a standoff. Check the AFE03-S31FMA-1H (LCSC C262545)
+  datasheet against the footprint.
 - TaishanPi 3M FPC3 extent: the union of both bottom-side mirror conventions.
 
 ## Print orientation

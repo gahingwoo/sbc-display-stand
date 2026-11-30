@@ -14,7 +14,7 @@ back face is z = 0; the back plate sits behind it (z < 0) in the assembly.
 Print orientations (no supports, no overhangs):
   test plate  - flat, bosses up.
   frame       - back face down, glass recess up.
-  back plate  - inner face down, board bosses up.
+  back plate  - inner face down, slot collars and rib up.
 """
 
 import math
@@ -86,10 +86,9 @@ def build_test_plate(boards=None):
     plate = add_board_mounts(plate, B.unique_holes(boards, w, h), t)
 
     notes = []
-    if P.STANDOFF_H is not None and P.HOLE_MODE == "insert" and P.BOSS_H < P.STANDOFF_H:
-        notes.append(f"BOSS_H {P.BOSS_H} < STANDOFF_H {P.STANDOFF_H}: board underside may hit the plate.")
-    if P.STANDOFF_H is None:
-        notes.append("STANDOFF_H (clearance needed under the boards) unknown; boards sit on the bosses.")
+    if P.HOLE_MODE == "through":
+        notes.append(f"Board mounts: {P.SCREW_CLEAR_D} mm holes for M2.5 brass standoffs ({P.STANDOFF_H} mm), "
+                     "screwed from the plate's other side.")
     plate.label = "back_plate_test"
     return plate, notes
 
@@ -242,8 +241,7 @@ def case_layout(boards=None):
             L["ribs"].append((x0, oy0 + r, x0 + P.RIB_W, oy1 - r))
 
     # Features that a split line must not cross: (name, x, radius)
-    feats = [(f"{b.name} mount", x, (boss_d(hole_d[b.name]) if P.HOLE_MODE == "insert" else hole_d[b.name]) / 2)
-             for b, x, y in L["board_holes"]]
+    feats = [(f"{b.name} mount", x, board_mount_r()) for b, x, y in L["board_holes"]]
     feats += [("frame screw boss", x, sb / 2) for x, y in L["frame_screws"]]
     feats += [("rib", (a + c) / 2, (c - a) / 2) for a, b, c, d in L["ribs"]]
     feats += [(f"{k} FPC slot + collar", (a + c) / 2, (c - a) / 2) for k, (a, b, c, d) in L["collars"].items()]
@@ -252,8 +250,24 @@ def case_layout(boards=None):
     check_splits(L)
     check_frame_bosses(L)
     check_fpc_slots(L)
+    L["standoff_warnings"] = check_standoffs(L, boards)
     L["edge_spans"] = edge_spans(L)
     return L
+
+
+def edge_spans(L):
+    """Largest distance between neighbouring frame screws along each back
+    plate edge: the longest stretch where the plate edge is not held down."""
+    pts = L["frame_screws"]
+    xs = sorted(x for x, _ in pts)
+    ys = sorted(y for _, y in pts)
+    groups = {
+        "bottom": sorted(x for x, y in pts if y == ys[0]),
+        "top": sorted(x for x, y in pts if y == ys[-1]),
+        "left": sorted(y for x, y in pts if x <= xs[0] + L["frame_boss_d"]),
+        "right": sorted(y for x, y in pts if x >= xs[-1] - L["frame_boss_d"]),
+    }
+    return {k: (v, max(b - a for a, b in zip(v, v[1:]))) for k, v in groups.items()}
 
 
 def _overlap(a, b):
@@ -300,82 +314,153 @@ def _front_rect(board, rect, boards):
     return (to_back(ox + x1), oy + y0, to_back(ox + x0), oy + y1)
 
 
-def board_connector_report(L, boards=None, step=0.25):
+def standoff_corner_d():
+    """Across-corners width of the hex standoff."""
+    return P.STANDOFF_HEX_AF / math.cos(math.radians(30))
+
+
+def board_mount_r():
+    """Plan radius of a board mount on the back plate's outer face."""
+    if P.HOLE_MODE == "insert":
+        return boss_d(P.INSERT_HOLE_D) / 2
+    return max(P.SCREW_CLEAR_D, standoff_corner_d()) / 2
+
+
+def standoff_h_min(L, boards=None):
+    """Minimum standoff length from the FFC bend (see params.STANDOFF_H):
+    collar top above the outer face + FPC_MIN_BEND_R + connector height.
+    Returns (value, [(board, connector, need)])."""
+    boards = boards if boards is not None else B.ENABLED_BOARDS
+    collar = L["slot_t"] - P.PLATE_T
+    rows = []
+    for b in boards:
+        for con in (b.connectors or ()):
+            if con.side == "bottom" and con.height is not None:
+                rows.append((b.name, con.name, collar + P.FPC_MIN_BEND_R + con.height))
+    return (max(r[2] for r in rows) if rows else None), rows
+
+
+def check_standoffs(L, boards=None):
+    """Assert: hex standoff fits each board's mounting-hole keep-out;
+    STANDOFF_H >= the FFC-bend minimum and is a common length; the screw
+    heads inside (through mode) clear the LCM worst case and the frame
+    bosses. Returns warnings for boards whose keep-out is unknown."""
+    boards = boards if boards is not None else B.ENABLED_BOARDS
+    bad, warn = [], []
+    cd = standoff_corner_d()
+    for b in boards:
+        if b.keepout_d is None:
+            warn.append(f"{b.name}: mounting-hole keep-out unknown, standoff ({cd:.3f} across corners) not checked")
+        elif cd > b.keepout_d + 1e-9:
+            bad.append(f"{b.name}: standoff {cd:.3f} across corners > PCB keep-out {b.keepout_d:.3f}")
+    hmin, _ = standoff_h_min(L, boards)
+    if P.STANDOFF_H is None:
+        bad.append("STANDOFF_H is None")
+    else:
+        if hmin is not None and P.STANDOFF_H < hmin - 1e-9:
+            bad.append(f"STANDOFF_H {P.STANDOFF_H} < FFC-bend minimum {hmin:.2f}")
+        if P.STANDOFF_H not in P.STANDOFF_COMMON_H:
+            bad.append(f"STANDOFF_H {P.STANDOFF_H} is not a common length {P.STANDOFF_COMMON_H}")
+    if P.HOLE_MODE == "through":
+        lcm_low = L["z_ledge"] + P.COVER_T - (P.STACK_T + P.STACK_TOL)  # above the plate's inner face
+        gap = lcm_low - P.SCREW_HEAD_K
+        L["head_lcm_gap"] = gap
+        if gap < P.LCM_BOSS_CLEARANCE - 1e-9:
+            bad.append(f"board screw heads inside: {gap:.2f} mm to the LCM < {P.LCM_BOSS_CLEARANCE}")
+        hr = P.SCREW_HEAD_D / 2
+        for bb, x, y in L["board_holes"]:
+            if _rect_dist(x, y, L["pocket_lcm"]) > 0 or any(
+                    _rect_dist(x, y, (fx, fy, fx, fy)) < hr + L["frame_boss_d"] / 2 for fx, fy in L["frame_screws"]):
+                bad.append(f"board screw head at ({x:.2f}, {y:.2f}) outside the frame pocket or on a frame boss")
+    if bad:
+        raise AssertionError("Standoff check:\n  " + "\n  ".join(bad))
+    return warn
+
+
+_ENTRY = {"+x": (1, 0), "-x": (-1, 0), "+y": (0, 1), "-y": (0, -1)}
+
+
+def _band_hits(p0, p1, hw, circles, rects, step=0.25):
+    hits = {}
+    n = max(2, int(math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / step))
+    for i in range(n + 1):
+        px = p0[0] + (p1[0] - p0[0]) * i / n
+        py = p0[1] + (p1[1] - p0[1]) * i / n
+        for name, cx, cy, r in circles:
+            if math.hypot(px - cx, py - cy) < r + hw - 1e-9:
+                hits[f"{name} at ({cx:.2f}, {cy:.2f})"] = 1
+        for name, r in rects:
+            if _rect_dist(px, py, r) < hw - 1e-9:
+                hits[name] = 1
+    return list(hits)
+
+
+def board_connector_report(L, boards=None):
     """Check every enabled board's display connectors.
 
-    For each connector: (1) no board boss under a bottom-side connector;
-    (2) a straight band, as wide as the connector's long side, from the
-    matching FPC slot centre to the connector centre is free of board bosses,
-    frame screw heads, ribs and the other slot's collar.
-    Returns (problems, blocked): problems = real clashes, blocked = boards
-    whose connector data is still None."""
+    (1) no standoff under a bottom-side connector (plan view);
+    (2) the FFC path is clear: slot centre -> approach point just outside the
+        board edge on the connector's entry side -> connector centre, as a band
+        as wide as the connector's long side. Obstacles: standoffs (full
+        height), frame screw heads, ribs and the other slot's collar
+        (conservative: the FFC runs higher than those).
+    Returns (problems, warnings, ok). Boards without connector data are
+    warnings: the panel is 31-pin and e.g. a Raspberry Pi needs an adapter."""
     boards = boards if boards is not None else B.ENABLED_BOARDS
     head_r = P.SCREW_HEAD_D / 2
-    problems, blocked, ok = [], [], []
+    mr = board_mount_r()
+    problems, warnings, ok = [], [], []
+    mounts = [(x, y) for bb, x, y in L["board_holes"]]
     for b in boards:
         if b.connectors is None:
-            blocked.append(f"{b.name}: connector positions unknown (TODO in boards.py)")
+            warnings.append(f"{b.name}: DSI/touch connector positions unknown (TODO in boards.py); the 31-pin "
+                            f"panel needs an adapter board for it, path not checked")
             continue
-        bosses = [(x, y) for bb, x, y in L["board_holes"]]
-        rb = boss_d(P.INSERT_HOLE_D) / 2 if P.HOLE_MODE == "insert" else 0
+        ox, oy = B.group_placement(b, boards, P.COVER_W, P.COVER_H)
+        bw, bh = b.outline
         for con in b.connectors:
             rect = _front_rect(b, con.rect, boards)
             if con.side == "bottom":
-                for x, y in bosses:
+                for x, y in mounts:
                     d = _rect_dist(x, y, rect)
-                    if d < rb:
-                        problems.append(f"{b.name} {con.name}: board boss at ({x:.2f}, {y:.2f}) "
-                                        f"overlaps the bottom-side connector by {rb - d:.2f} mm")
+                    if d < mr - 1e-9:
+                        problems.append(f"{b.name} {con.name}: standoff at ({x:.2f}, {y:.2f}) overlaps the "
+                                        f"bottom-side connector by {mr - d:.2f} mm")
             slot_key = "lcm" if con.kind == "dsi" else "touch"
             s = L["slots"][slot_key]
             p0 = ((s[0] + s[2]) / 2, (s[1] + s[3]) / 2)
-            p1 = ((rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2)
-            hw = max(rect[2] - rect[0], rect[3] - rect[1]) / 2
-            circles = [("board boss", x, y, rb) for x, y in bosses]
+            cx0, cy0, cx1, cy1 = con.rect
+            hw = max(cx1 - cx0, cy1 - cy0) / 2
+            # approach point (board coords): connector centre pushed out past the
+            # board edge on the entry side by half the band width
+            ccx, ccy = (cx0 + cx1) / 2, (cy0 + cy1) / 2
+            dx, dy = _ENTRY[con.entry]
+            ax = ccx if dx == 0 else (bw + hw if dx > 0 else -hw)
+            ay = ccy if dy == 0 else (bh + hw if dy > 0 else -hw)
+            pa = (to_back(ox + ax), oy + ay)
+            pc = (to_back(ox + ccx), oy + ccy)
+            circles = [("standoff", x, y, mr) for x, y in mounts]
             circles += [("frame screw head", x, y, head_r) for x, y in L["frame_screws"]]
             rects = [("rib", r) for r in L["ribs"]]
             rects += [(f"{k} slot collar", c) for k, c in L["collars"].items() if k != slot_key]
-            n = max(2, int(math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / step))
-            hits = {}
-            for i in range(n + 1):
-                px = p0[0] + (p1[0] - p0[0]) * i / n
-                py = p0[1] + (p1[1] - p0[1]) * i / n
-                for name, cx, cy, r in circles:
-                    if math.hypot(px - cx, py - cy) < r + hw:
-                        hits[f"{name} at ({cx:.2f}, {cy:.2f})"] = 1
-                for name, r in rects:
-                    if _rect_dist(px, py, r) < hw:
-                        hits[name] = 1
+            hits = _band_hits(p0, pa, hw, circles, rects) + _band_hits(pa, pc, hw, circles, rects)
+            length = math.hypot(pa[0] - p0[0], pa[1] - p0[1]) + math.hypot(pc[0] - pa[0], pc[1] - pa[1])
+            what = (f"{b.name} {con.name} ({con.kind}, entry {con.entry} ASSUMED): {slot_key} slot "
+                    f"({p0[0]:.1f}, {p0[1]:.1f}) -> ({pa[0]:.1f}, {pa[1]:.1f}) -> connector "
+                    f"({pc[0]:.1f}, {pc[1]:.1f}), {2 * hw:.1f} wide, {length:.1f} mm")
             if hits:
-                problems.append(f"{b.name} {con.name} ({con.kind}): path from {slot_key} slot "
-                                f"({p0[0]:.1f}, {p0[1]:.1f}) to connector ({p1[0]:.1f}, {p1[1]:.1f}), "
-                                f"{2 * hw:.1f} wide, blocked by: " + "; ".join(hits))
+                problems.append(what + ", blocked by: " + "; ".join(sorted(set(hits))))
             else:
-                ok.append(f"{b.name} {con.name} ({con.kind}): path from {slot_key} slot clear, "
-                          f"{math.hypot(p1[0] - p0[0], p1[1] - p0[1]):.1f} mm")
-    return problems, blocked, ok
+                ok.append(what + ", clear")
+            L.setdefault("ffc_paths", []).append((b.name, con.name, [p0, pa, pc], hw, not hits))
+    return problems, warnings, ok
 
 
 def check_board_connectors(L, boards=None):
-    """Assert version of board_connector_report() (blocked boards also fail)."""
-    problems, blocked, _ = board_connector_report(L, boards)
-    if problems or blocked:
-        raise AssertionError("Board connector check:\n  " + "\n  ".join(problems + ["BLOCKED: " + x for x in blocked]))
-
-
-def edge_spans(L):
-    """Largest distance between neighbouring frame screws along each back
-    plate edge: the longest stretch where the plate edge is not held down."""
-    pts = L["frame_screws"]
-    xs = sorted(x for x, _ in pts)
-    ys = sorted(y for _, y in pts)
-    groups = {
-        "bottom": sorted(x for x, y in pts if y == ys[0]),
-        "top": sorted(x for x, y in pts if y == ys[-1]),
-        "left": sorted(y for x, y in pts if x <= xs[0] + L["frame_boss_d"]),
-        "right": sorted(y for x, y in pts if x >= xs[-1] - L["frame_boss_d"]),
-    }
-    return {k: (v, max(b - a for a, b in zip(v, v[1:]))) for k, v in groups.items()}
+    """Assert version of board_connector_report() (warnings do not fail)."""
+    problems, _, _ = board_connector_report(L, boards)
+    if problems:
+        raise AssertionError("Board connector check:\n  " + "\n  ".join(problems))
 
 
 def _rect_dist(x, y, rect):
@@ -462,7 +547,7 @@ def build_frame(L):
 
 def build_back_plate(L):
     """Back plate in PRINT orientation, back-view coords: inner face on z = 0,
-    board bosses up. Use back_plate_to_assembly() to place it behind the frame."""
+    collars and rib up. Use back_plate_to_assembly() to place it behind the frame."""
     x0, y0, x1, y1 = L["outline"]
     t = P.PLATE_T
     plate = _rbox(to_back(x1), y0, to_back(x0), y1, L["outline_r"], 0, t)

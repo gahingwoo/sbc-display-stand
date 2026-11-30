@@ -127,6 +127,18 @@ def export_display_case():
     for side, (kind, info) in L["short_edges"].items():
         print(f"  {side} short edge: " + (f"mid boss at x = {info:.2f}" if kind == "boss"
               else f"no boss fits ({info}); back plate rib {P.RIB_W} x {P.RIB_H} mm"))
+    hmin, rows = S.standoff_h_min(L)
+    print(f"  board standoffs: M2.5 brass hex {P.STANDOFF_HEX_AF} AF = {S.standoff_corner_d():.3f} across corners; "
+          + ", ".join(f"{b.name} keep-out " + (f"{b.keepout_d:.3f} OK" if b.keepout_d else "unknown")
+                      for b in B.ENABLED_BOARDS))
+    print(f"  standoff length: FFC bend needs >= {hmin:.2f} ("
+          + "; ".join(f"{bn} {cn}: {L['slot_t'] - P.PLATE_T:.1f} + {P.FPC_MIN_BEND_R} + connector = {v:.1f}"
+                      for bn, cn, v in rows)
+          + f") -> STANDOFF_H = {P.STANDOFF_H} (smallest common length)")
+    print(f"  board screws from inside: head {P.SCREW_HEAD_K} mm, {L['head_lcm_gap']:.2f} mm to the LCM worst case "
+          f"(min {P.LCM_BOSS_CLEARANCE})")
+    for w in L["standoff_warnings"]:
+        print("  WARNING", w)
     for k, s in L["slots"].items():
         print(f"  {k} FPC slot: {s[2] - s[0]:.2f} x {s[3] - s[1]:.2f} mm at ({s[0]:.2f}, {s[1]:.2f}), "
               f"mouth/corner radius {P.FPC_MIN_BEND_R} (ASSUMED), collar to {L['slot_t']:.1f} mm")
@@ -207,14 +219,14 @@ def main():
 
     # Board connectors: checked after the files are written so the parts can
     # be inspected, but a failure makes the whole run fail (exit 1).
-    print("\n[board connectors: bosses under connectors, path from FPC slot]")
-    problems, blocked_boards, ok = S.board_connector_report(L)
+    print("\n[board connectors: standoffs under connectors, FFC path from the slot]")
+    problems, warnings, ok = S.board_connector_report(L)
     for line in ok:
         print("  OK     ", line)
     for line in problems:
         print("  FAILED ", line)
-    for line in blocked_boards:
-        print("  BLOCKED", line)
+    for line in warnings:
+        print("  WARNING", line)
 
     for label, fn in (("stand", S.build_stand), ("tip-over check", S.tip_over_check)):
         print(f"\n[{label}]")
@@ -228,7 +240,7 @@ def main():
     if problems:
         print(f"FAILED: {len(problems)} board connector problem(s), see above.")
         sys.exit(1)
-    if strict and (blocked or blocked_boards):
+    if strict and blocked:  # warnings (e.g. Raspberry Pi connector TODO) never fail
         sys.exit(1)
 
 

@@ -19,6 +19,8 @@ class Connector:
     rect: tuple  # (x0, y0, x1, y1) body footprint
     side: str  # "top" or "bottom" (bottom faces the back plate)
     source: str = ""
+    height: float | None = None  # height above board (mm)
+    entry: str | None = None  # side the cable enters from, board coords: "+x" "-x" "+y" "-y"
 
 
 @dataclass(frozen=True)
@@ -28,6 +30,7 @@ class Board:
     holes: list | None = field(default=None)  # [(x, y), ...], None = not yet known
     pcb_hole_d: float | None = None  # the board's own mounting-hole diameter
     connectors: tuple | None = None  # (Connector, ...); None = not yet known
+    keepout_d: float | None = None  # component keep-out circle around each mounting hole
     standoff_h: float | None = None
     source: str = ""
 
@@ -57,6 +60,7 @@ RASPBERRY_PI = Board(
     outline=(85.0, 56.0),
     holes=_PI_HOLES,
     pcb_hole_d=2.75,  # official drawing: 2.75 holes -> M2.5 only
+    keepout_d=None,  # TODO: measure from drawing  (keep-out around the mounting holes)
     connectors=None,  # TODO: measure from drawing  (DSI connector position differs
                       # between Pi 3B+/4B/5; not dimensioned on the drawings we have)
     standoff_h=P.STANDOFF_H,
@@ -87,6 +91,9 @@ TAISHANPI_3M = Board(
         (2421.2598 * _MIL, 2066.9291 * _MIL),
     ],
     pcb_hole_d=125.9842 * _MIL,  # 3.2 mm drill; mounted with SCREW (M2.5) like every board
+    # Mounting-hole footprint has a REGION circle r = 120 mil, prohibiting
+    # COMPONENT/TRACK/COPPER -> keep-out diameter 6.096 mm.
+    keepout_d=2 * 120 * _MIL,
     # Same PCB file (python3 tools/lceda_board.py <.epro2> FPC2 FPC3):
     #   FPC2 "FPC-SMD_P0.30-31P_FGS-XJ-H1.0", bottom layer, angle 0, centre
     #     (486.38, 2100.24) mil = (12.354, 53.346) mm; shape outline x +/-216.6,
@@ -96,10 +103,15 @@ TAISHANPI_3M = Board(
     #     (4.541, 28.379) mm; shape x +/-145.7, y -173.6..59.1 mil. The x extent
     #     below is the union of both bottom-side mirror conventions (conservative).
     connectors=(
+        # device AFE03-S31FMA-1H (LCSC C262545): "Height Above Board 1mm",
+        # FFC 0.2 mm, flip-lock, bottom contact, horizontal.
+        # entry ASSUMED: towards the nearest board edge (+y, 2.06 mm away).
         Connector("FPC2", "dsi", (12.354 - 5.502, 53.346 - 1.953, 12.354 + 5.502, 53.346 + 1.598),
-                  "bottom", "LCEDA PCB v1.4, FPC2"),
+                  "bottom", "LCEDA PCB v1.4, FPC2", height=1.0, entry="+y"),
+        # device AFC01-S06FCC-00 (LCSC C262262): "Height Above Board 2mm",
+        # FFC 0.3 mm. entry ASSUMED: towards the nearest board edge (-x).
         Connector("FPC3", "touch", (4.541 - 4.409, 28.379 - 3.701, 4.541 + 4.409, 28.379 + 3.701),
-                  "bottom", "LCEDA PCB v1.4, FPC3"),
+                  "bottom", "LCEDA PCB v1.4, FPC3", height=2.0, entry="-x"),
     ),
     standoff_h=P.STANDOFF_H,
     source="LCEDA Pro PCB v1.4 (board outline layer + M1..M4)",
