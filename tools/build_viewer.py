@@ -22,6 +22,8 @@ What it does
     --finish white        the frame colour the page opens with (default dark)
     --screenshots         out/viewer/screenshots/*.png, with checks
     --renders             out/viewer/renders/*.png: four 1920 px stills
+    --lang en             page language of the screenshots / stills (default zh;
+                          the page itself follows ?lang=, localStorage, the browser)
 
 Board models
   raspberry_pi_5
@@ -125,33 +127,48 @@ MIL = 0.0254
 
 # Material classes: base colour (sRGB 0..1), metalness, roughness, extras.
 CATS = {
-    "petg": dict(color=FINISHES[FRAME_FINISH]["petg"], metalness=0.0, roughness=0.9, zh="PETG 打印件"),
-    "petg_frame": dict(color=FINISHES[FRAME_FINISH]["petg_frame"], metalness=0.0, roughness=0.92, zh="PETG 打印件"),
-    "petg_back": dict(color=FINISHES[FRAME_FINISH]["petg_back"], metalness=0.0, roughness=0.9, zh="PETG 打印件"),
+    "petg": dict(color=FINISHES[FRAME_FINISH]["petg"], metalness=0.0, roughness=0.9, zh="PETG 打印件", en="PETG print"),
+    "petg_frame": dict(color=FINISHES[FRAME_FINISH]["petg_frame"], metalness=0.0, roughness=0.92, zh="PETG 打印件", en="PETG print"),
+    "petg_back": dict(color=FINISHES[FRAME_FINISH]["petg_back"], metalness=0.0, roughness=0.9, zh="PETG 打印件", en="PETG print"),
     "petg_stand": dict(color=FINISHES[FRAME_FINISH]["petg_stand"], metalness=0.0, roughness=0.92,
-                       zh="PETG 打印件"),  # same matte PETG as the case
-    "ffc": dict(color=(0.86, 0.86, 0.83), metalness=0.0, roughness=0.45, zh="FFC 排线"),
-    "petg_addon": dict(color=(0.52, 0.50, 0.44), metalness=0.0, roughness=0.85, zh="PETG 可选件"),
+                       zh="PETG 打印件", en="PETG print"),  # same matte PETG as the case
+    "ffc": dict(color=(0.86, 0.86, 0.83), metalness=0.0, roughness=0.45, zh="FFC 排线", en="FFC cable"),
+    "petg_addon": dict(color=(0.52, 0.50, 0.44), metalness=0.0, roughness=0.85, zh="PETG 可选件", en="PETG add-on"),
     # glass: a soft, blurred sheen only (a sharp clear coat mirrored the studio as a bright band)
-    "glass": dict(color=(0.015, 0.015, 0.02), metalness=0.0, roughness=0.45, clearcoat=0.25, zh="玻璃"),
-    "screen": dict(color=(0.03, 0.05, 0.09), metalness=0.0, roughness=0.45, clearcoat=0.2, zh="显示区"),
-    "sensor": dict(color=(0.10, 0.12, 0.14), metalness=0.0, roughness=0.5, clearcoat=0.15, zh="触摸 sensor"),
-    "lcm": dict(color=(0.62, 0.64, 0.66), metalness=0.85, roughness=0.4, zh="LCM 背板"),
-    "fpc": dict(color=(0.80, 0.50, 0.12), metalness=0.1, roughness=0.5, zh="FPC"),
-    "brass": dict(color=(0.83, 0.66, 0.28), metalness=1.0, roughness=0.24, zh="黄铜"),
-    "pcb": dict(color=(0.05, 0.33, 0.14), metalness=0.0, roughness=0.55, zh="PCB"),
-    "pcb_placeholder": dict(color=(0.16, 0.30, 0.42), metalness=0.0, roughness=0.6, zh="占位 PCB"),
-    "conn_metal": dict(color=(0.75, 0.76, 0.78), metalness=0.95, roughness=0.3, zh="金属外壳连接器"),
-    "conn_black": dict(color=(0.05, 0.05, 0.055), metalness=0.0, roughness=0.5, zh="塑料连接器"),
-    "conn_fpc": dict(color=(0.82, 0.78, 0.68), metalness=0.0, roughness=0.6, zh="FPC 座"),
-    "chip": dict(color=(0.04, 0.04, 0.045), metalness=0.0, roughness=0.4, zh="芯片"),
-    "inductor": dict(color=(0.20, 0.20, 0.21), metalness=0.2, roughness=0.6, zh="电感"),
-    "cap": dict(color=(0.62, 0.50, 0.36), metalness=0.0, roughness=0.6, zh="电容"),
-    "res": dict(color=(0.08, 0.08, 0.09), metalness=0.0, roughness=0.6, zh="电阻"),
-    "crystal": dict(color=(0.78, 0.76, 0.70), metalness=0.9, roughness=0.35, zh="晶振"),
-    "led": dict(color=(0.90, 0.88, 0.70), metalness=0.0, roughness=0.4, zh="LED"),
-    "splitter": dict(color=(0.86, 0.86, 0.84), metalness=0.0, roughness=0.5, zh="外购件（包络）"),
+    "glass": dict(color=(0.015, 0.015, 0.02), metalness=0.0, roughness=0.45, clearcoat=0.25, zh="玻璃", en="glass"),
+    "screen": dict(color=(0.03, 0.05, 0.09), metalness=0.0, roughness=0.45, clearcoat=0.2, zh="显示区", en="active area"),
+    "sensor": dict(color=(0.10, 0.12, 0.14), metalness=0.0, roughness=0.5, clearcoat=0.15, zh="触摸 sensor", en="touch sensor"),
+    "lcm": dict(color=(0.62, 0.64, 0.66), metalness=0.85, roughness=0.4, zh="LCM 背板", en="LCM back"),
+    "fpc": dict(color=(0.80, 0.50, 0.12), metalness=0.1, roughness=0.5, zh="FPC", en="FPC"),
+    "brass": dict(color=(0.83, 0.66, 0.28), metalness=1.0, roughness=0.24, zh="黄铜", en="brass"),
+    "pcb": dict(color=(0.05, 0.33, 0.14), metalness=0.0, roughness=0.55, zh="PCB", en="PCB"),
+    "pcb_placeholder": dict(color=(0.16, 0.30, 0.42), metalness=0.0, roughness=0.6, zh="占位 PCB", en="placeholder PCB"),
+    "conn_metal": dict(color=(0.75, 0.76, 0.78), metalness=0.95, roughness=0.3, zh="金属外壳连接器", en="metal-shell connector"),
+    "conn_black": dict(color=(0.05, 0.05, 0.055), metalness=0.0, roughness=0.5, zh="塑料连接器", en="plastic connector"),
+    "conn_fpc": dict(color=(0.82, 0.78, 0.68), metalness=0.0, roughness=0.6, zh="FPC 座", en="FPC connector"),
+    "chip": dict(color=(0.04, 0.04, 0.045), metalness=0.0, roughness=0.4, zh="芯片", en="IC"),
+    "inductor": dict(color=(0.20, 0.20, 0.21), metalness=0.2, roughness=0.6, zh="电感", en="inductor"),
+    "cap": dict(color=(0.62, 0.50, 0.36), metalness=0.0, roughness=0.6, zh="电容", en="capacitor"),
+    "res": dict(color=(0.08, 0.08, 0.09), metalness=0.0, roughness=0.6, zh="电阻", en="resistor"),
+    "crystal": dict(color=(0.78, 0.76, 0.70), metalness=0.9, roughness=0.35, zh="晶振", en="crystal"),
+    "led": dict(color=(0.90, 0.88, 0.70), metalness=0.0, roughness=0.4, zh="LED", en="LED"),
+    "splitter": dict(color=(0.86, 0.86, 0.84), metalness=0.0, roughness=0.5, zh="外购件（包络）", en="bought-in part (envelope)"),
 }
+
+
+def bi(zh, en):
+    """A page text in both languages: the page picks one ({zh, en})."""
+    return {"zh": zh, "en": en}
+
+
+# Chinese words in vendor component titles (LCEDA projects) -> English, for the English page
+TITLE_EN = {"调试排针": " debug header", "排针": " pin header", "测试点": " test point"}
+
+
+def title_en(title):
+    for zh, en in TITLE_EN.items():
+        title = title.replace(zh, en)
+    return re.sub(r"\s+", " ", title).strip()
 
 
 # ---------------------------------------------------------------------------
@@ -196,8 +213,11 @@ def addon_parts(mods, C):
     def poe():
         PM = mods["poe_mount"]
         M = PM.mount_layout(L)
-        return [("poe_mount", "PoE 分离器托架（可选）", "petg_addon", PM.build_mount(M), (0, 0, -55)),
-                ("poe_splitter", "PoE 分离器（外购件包络，尺寸 ASSUMED）", "splitter", PM.splitter_dummy(M), (0, 0, -95))]
+        return [("poe_mount", bi("PoE 分离器托架（可选）", "PoE splitter bracket (optional)"), "petg_addon",
+                 PM.build_mount(M), (0, 0, -55)),
+                ("poe_splitter", bi("PoE 分离器（外购件包络，尺寸 ASSUMED）",
+                                    "PoE splitter (bought-in part, envelope; size ASSUMED)"), "splitter",
+                 PM.splitter_dummy(M), (0, 0, -95))]
 
     attempt("poe_mount", poe)
     return out
@@ -314,24 +334,30 @@ def standoffs(L, positions):
 # ---------------------------------------------------------------------------
 # Placeholder board: boards.py outline + connector envelopes (bay coords)
 # ---------------------------------------------------------------------------
-CON_KIND = {  # boards.Connector.kind -> (zh, cat, ASSUMED height when the connector has none)
-    "dsi": ("DSI 屏线座 31P", "conn_fpc", 1.0), "touch": ("触摸座 6P", "conn_fpc", 2.0),
-    "csi": ("CSI 摄像头座", "conn_fpc", 2.0), "exp39": ("扩展座 39P", "conn_fpc", 1.0),
-    "usb_c": ("USB-C", "conn_metal", 3.2), "mini_hdmi": ("mini HDMI", "conn_metal", 3.4),
-    "header40": ("40 针排针", "conn_black", 8.5), "bl_en": ("BL_EN 焊盘", "brass", 0.1),
+CON_KIND = {  # boards.Connector.kind -> ({zh, en}, cat, ASSUMED height when the connector has none)
+    "dsi": (bi("DSI 屏线座 31P", "DSI connector, 31P"), "conn_fpc", 1.0),
+    "touch": (bi("触摸座 6P", "touch connector, 6P"), "conn_fpc", 2.0),
+    "csi": (bi("CSI 摄像头座", "CSI camera connector"), "conn_fpc", 2.0),
+    "exp39": (bi("扩展座 39P", "expansion connector, 39P"), "conn_fpc", 1.0),
+    "usb_c": (bi("USB-C", "USB-C"), "conn_metal", 3.2), "mini_hdmi": (bi("mini HDMI", "mini HDMI"), "conn_metal", 3.4),
+    "header40": (bi("40 针排针", "40-pin header"), "conn_black", 8.5),
+    "bl_en": (bi("BL_EN 焊盘", "BL_EN pad"), "brass", 0.1),
 }
 
 
-def placeholder_board(board, prefix, zh, note):
+def placeholder_board(board, prefix, name, note):
+    """name, note: {zh, en}."""
     rect = board.body or (0, 0, *board.outline)
-    parts = [(f"{prefix}_pcb", f"{zh} PCB（{note}，外形/孔位来自 boards.py）", "pcb_placeholder",
-              pcb_solid(rect, 0, board.holes, board.pcb_hole_d))]
+    parts = [(f"{prefix}_pcb", bi(f"{name['zh']} PCB（{note['zh']}，外形/孔位来自 boards.py）",
+                                  f"{name['en']} PCB ({note['en']}; outline and holes from boards.py)"),
+              "pcb_placeholder", pcb_solid(rect, 0, board.holes, board.pcb_hole_d))]
     for c in board.connectors or ():
-        kzh, cat, h0 = CON_KIND.get(c.kind, (c.kind, "conn_black", 1.0))
+        kind, cat, h0 = CON_KIND.get(c.kind, (bi(c.kind, c.kind), "conn_black", 1.0))
         x0, y0, x1, y1 = c.rect
         h = c.height if c.height is not None else h0
         box = comp_box((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, 0, h, c.side)
-        parts.append((f"{prefix}_{c.name}", f"{c.name} · {kzh}（{note}）", cat, box))
+        parts.append((f"{prefix}_{c.name}", bi(f"{c.name} · {kind['zh']}（{note['zh']}）",
+                                               f"{c.name} · {kind['en']} ({note['en']})"), cat, box))
     return parts
 
 
@@ -424,8 +450,8 @@ def place_rule(a, b, side, ang):
     return a * math.cos(th) - b * math.sin(th), a * math.sin(th) + b * math.cos(th)
 
 
-def lceda_board(name, zh, prefix):
-    """[(id, zh, cat, part)] in NATIVE board coords + a stats dict, or None
+def lceda_board(name, label, prefix):
+    """[(id, {zh, en}, cat, part)] in NATIVE board coords + a stats dict, or None
     when the project file is not there."""
     folder, board = LCEDA[name]
     f, text = _epru_text(folder) if folder.is_dir() else (None, None)
@@ -622,7 +648,9 @@ def lceda_board(name, zh, prefix):
         assert frac > 0.8, f"{name} {con.name}: envelope {got} only {frac:.0%} on boards.py {e}"
         stats["connector envelopes on their boards.py rect"] += 1
 
-    parts = [(f"{prefix}_pcb", f"{zh} PCB（外形 {w:.1f} × {h:.1f}，R{r:.2f}，孔位来自厂商 PCB 工程）", "pcb",
+    parts = [(f"{prefix}_pcb", bi(f"{label['zh']} PCB（外形 {w:.1f} × {h:.1f}，R{r:.2f}，孔位来自厂商 PCB 工程）",
+                                  f"{label['en']} PCB (outline {w:.1f} × {h:.1f}, R{r:.2f}; holes from the vendor's "
+                                  "PCB project)"), "pcb",
               pcb_solid((0, 0, w, h), r, board.holes, board.pcb_hole_d))]
     small = collections.defaultdict(list)
     kinds = {c.name: CON_KIND[c.kind][0] for c in (board.connectors or ()) if c.kind in CON_KIND}
@@ -631,14 +659,20 @@ def lceda_board(name, zh, prefix):
         if not big:
             small[q["cat"]].append(q["box"])
             continue
-        note = "高度 ASSUMED" if q["how"] == "ASSUMED" else f"高度来自 {q['how']}"
-        extra = f" · {kinds[q['des']]}" if q["des"] in kinds else ""
-        side = "顶面" if q["side"] == "top" else "底面"
+        note = bi("高度 ASSUMED", "height ASSUMED") if q["how"] == "ASSUMED" else \
+            bi(f"高度来自 {q['how']}", f"height from {q['how']}")
+        k = kinds.get(q["des"])
+        side = bi("顶面", "top") if q["side"] == "top" else bi("底面", "bottom")
         parts.append((f"{prefix}_{re.sub(r'[^A-Za-z0-9]', '_', q['des'])}",
-                      f"{q['des']}{extra} · {q['title']}（包络盒，{side}，高 {q['height']:.2f} mm，{note}）",
+                      bi(f"{q['des']}{' · ' + k['zh'] if k else ''} · {q['title']}"
+                         f"（包络盒，{side['zh']}，高 {q['height']:.2f} mm，{note['zh']}）",
+                         f"{q['des']}{' · ' + k['en'] if k else ''} · {title_en(q['title'])}"
+                         f" (envelope, {side['en']} side, {q['height']:.2f} mm high, {note['en']})"),
                       q["cat"], q["box"]))
     for cat, boxes in small.items():
-        parts.append((f"{prefix}_small_{cat}", f"{zh} 小元件：{CATS[cat]['zh']} × {len(boxes)}（包络盒）", cat,
+        parts.append((f"{prefix}_small_{cat}", bi(f"{label['zh']} 小元件：{CATS[cat]['zh']} × {len(boxes)}（包络盒）",
+                                                  f"{label['en']} small parts: {CATS[cat]['en']} × {len(boxes)} "
+                                                  "(envelopes)"), cat,
                       merged(boxes)))
     stats["components"] = len(rows)
     stats["components whose footprint origin is not (0, 0)"] = stats_origin
@@ -889,12 +923,12 @@ def pack(raw, out, keep_names=True, tri_budget=None):
 
 
 def write_group(name, parts, tmp, manifest, to_world=None, tri_budget=None, raw_check=None):
-    """parts: [(id, zh, cat, shape)] -> out/viewer/<name>.glb, one named mesh each."""
+    """parts: [(id, {zh, en}, cat, shape)] -> out/viewer/<name>.glb, one named mesh each."""
     kids = []
-    for pid, zh, cat, shape in parts:
+    for pid, label, cat, shape in parts:
         shape = to_world(shape) if to_world else shape
         kids.append(tint(shape, pid, cat))
-        manifest["nodes"][pid] = {"label": zh, "cat": cat}
+        manifest["nodes"][pid] = {"label": label, "cat": cat}
     raw = tmp / f"{name}.raw.glb"
     if not export_gltf(Compound(label=name, children=kids), str(raw), binary=True,
                        linear_deflection=LIN_DEFL, angular_deflection=ANG_DEFL):
@@ -919,11 +953,15 @@ def display_extras(L):
     z_front = L["z_ledge"] + (P.ADHESIVE_T or 0.0) + P.COVER_T
     aa = S._box(P.DISPLAY_AA_CX - P.DISPLAY_AA_W / 2, P.COVER_H / 2 - P.DISPLAY_AA_H / 2,
                 P.DISPLAY_AA_CX + P.DISPLAY_AA_W / 2, P.COVER_H / 2 + P.DISPLAY_AA_H / 2, z_front, z_front + 0.05)
-    out.append(("display_active_area", f"显示区 AA {P.DISPLAY_AA_W} × {P.DISPLAY_AA_H}（[SPEC]，画在盖板正面）",
+    out.append(("display_active_area", bi(f"显示区 AA {P.DISPLAY_AA_W} × {P.DISPLAY_AA_H}（[SPEC]，画在盖板正面）",
+                                          f"Active area {P.DISPLAY_AA_W} × {P.DISPLAY_AA_H} ([SPEC], drawn on the "
+                                          "front of the cover glass)"),
                 "screen", aa, (0, 0, 75)))
     z_lcm_back = L["z_ledge"] - P.SCA_T - P.SENSOR_T - P.OCA_T - P.LCM_T
     a, b, c, d = P.LCM_FPC_ZONE
-    out.append(("lcm_fpc_zone", f"LCM FPC / 座子区（[DWG]「LCM 座子」{c - a:.1f} × {d - b:.1f}，厚度为示意）", "fpc",
+    out.append(("lcm_fpc_zone", bi(f"LCM FPC / 座子区（[DWG]「LCM 座子」{c - a:.1f} × {d - b:.1f}，厚度为示意）",
+                                   f"LCM FPC / connector zone ([DWG] \"LCM connector\" {c - a:.1f} × {d - b:.1f}; "
+                                   "thickness is illustrative)"), "fpc",
                 S._box(a, b, c, d, z_lcm_back - 0.5, z_lcm_back), (0, 0, 25)))
     # touch FPC as routed by stand.touch_run: sensor edge -> slot -> flat run on the back
     tr = L["touch_run"]
@@ -934,8 +972,10 @@ def display_extras(L):
     tail = S._box(x0, min(P.SENSOR_Y, sy), x1, max(P.SENSOR_Y, sy) + t, z_s - t, z_s)
     tail += S._box(x0, sy, x1, sy + t, z_out - t, z_s)
     tail += S._box(x0, sy, x1, y_end, z_out - t, z_out)
-    out.append(("touch_fpc", f"触摸 FPC 尾巴（[DWG] 宽 {P.TOUCH_FPC_W:g}、长 {P.TOUCH_FPC_TAIL:g}；走线按 stand.touch_run，"
-                             "折弯画成直角）", "fpc", tail, (0, 0, -18)))
+    out.append(("touch_fpc", bi(f"触摸 FPC 尾巴（[DWG] 宽 {P.TOUCH_FPC_W:g}、长 {P.TOUCH_FPC_TAIL:g}；走线按 stand.touch_run，"
+                                "折弯画成直角）",
+                                f"Touch FPC tail ([DWG] {P.TOUCH_FPC_W:g} wide, {P.TOUCH_FPC_TAIL:g} long; routed as "
+                                "stand.touch_run, bends drawn square)"), "fpc", tail, (0, 0, -18)))
     return out
 
 
@@ -994,15 +1034,20 @@ def board_cables(L, board):
         if con.kind == "dsi":
             pts = [(*p0, z_lcm_back), (*p0, z_dsi), (*pa, z_dsi), (*pa, z_con), (*pc, z_con)]
             solid, n = ribbon(pts, 2 * hw, DSI_FFC["t"])
-            zh = (f"DSI FFC：{DSI_FFC['pins']}P，{DSI_FFC['pitch']:g} mm 间距，宽 {2 * hw:g}，厚 {DSI_FFC['t']:g}。"
-                  f"从 LCM 槽穿出接到 {cname}，画出的走线长 {n:.0f} mm（原装线 {DSI_FFC['stock_len']:g} mm，余量没有画）")
-            out.append((f"dsi_ffc_{bname}", zh, "ffc", solid))
+            label = bi(f"DSI FFC：{DSI_FFC['pins']}P，{DSI_FFC['pitch']:g} mm 间距，宽 {2 * hw:g}，厚 {DSI_FFC['t']:g}。"
+                       f"从 LCM 槽穿出接到 {cname}，画出的走线长 {n:.0f} mm（原装线 {DSI_FFC['stock_len']:g} mm，余量没有画）",
+                       f"DSI FFC: {DSI_FFC['pins']}P, {DSI_FFC['pitch']:g} mm pitch, {2 * hw:g} wide, "
+                       f"{DSI_FFC['t']:g} thick. Out of the LCM slot to {cname}; drawn run {n:.0f} mm "
+                       f"(stock cable {DSI_FFC['stock_len']:g} mm, slack not drawn)")
+            out.append((f"dsi_ffc_{bname}", label, "ffc", solid))
         elif con.kind == "touch":
             pts = [(*p0, z_touch), (*pa, z_touch), (*pa, z_con), (*pc, z_con)]
             solid, n = ribbon(pts, 2 * hw, TOUCH_EXT_T)
-            zh = (f"触摸 6P FFC 延长线：宽 {2 * hw:g}。从板托上的 6P 转接板接到 {cname}，画出的走线长 {n:.0f} mm"
-                  f"（`TOUCH_EXT_LEN` {P.TOUCH_EXT_LEN:g} mm，ASSUMED）")
-            out.append((f"touch_ext_{bname}", zh, "ffc", solid))
+            label = bi(f"触摸 6P FFC 延长线：宽 {2 * hw:g}。从板托上的 6P 转接板接到 {cname}，画出的走线长 {n:.0f} mm"
+                       f"（`TOUCH_EXT_LEN` {P.TOUCH_EXT_LEN:g} mm，ASSUMED）",
+                       f"Touch 6P FFC extension: {2 * hw:g} wide. From the 6P adapter on the board tray to {cname}; "
+                       f"drawn run {n:.0f} mm (`TOUCH_EXT_LEN` {P.TOUCH_EXT_LEN:g} mm, ASSUMED)")
+            out.append((f"touch_ext_{bname}", label, "ffc", solid))
     return out
 
 
@@ -1011,7 +1056,9 @@ def touch_adapter(L):
     x, y = L["touch_run"]["adapter"]
     w, h, t = TOUCH_ADAPTER_DRAWN
     z = L["z_ledge"] - P.SCA_T - P.SENSOR_T - L["touch_run"]["drop"] - FPC_T
-    return ("touch_adapter", "触摸 6P 转接板（外购件，尺寸 TODO，这里只是示意）", "pcb_placeholder",
+    return ("touch_adapter", bi("触摸 6P 转接板（外购件，尺寸 TODO，这里只是示意）",
+                                "Touch 6P adapter board (bought-in; size TODO, shown as a marker only)"),
+            "pcb_placeholder",
             S._box(x - w / 2, y - h / 2, x + w / 2, y + h / 2, z - t, z), (0, 0, -18))
 
 
@@ -1029,22 +1076,35 @@ def hotspots(L, to_gl, back):
     z_plate = -P.PLATE_T
     z_board_top = -(P.PLATE_T + P.STANDOFF_H + P.PCB_T)
     kx, ky = max(L["keyholes"], key=lambda k: abs(k[0] - (bx0 + bx1) / 2))  # the keyhole away from the board
-    boards = "、".join(dict.fromkeys(
-        "泰山派" if b.name.startswith("taishanpi") else "树莓派" if b.name.startswith("raspberry") else "驱动板"
+    families = list(dict.fromkeys(
+        ("泰山派", "TaishanPi") if b.name.startswith("taishanpi") else ("树莓派", "Raspberry Pi")
+        if b.name.startswith("raspberry") else ("驱动板", "driver board")
         for b in B.ENABLED_BOARDS))
+    boards = "、".join(z for z, _ in families)
+    boards_or = ", ".join(e for _, e in families[:-1]) + (" or " if len(families) > 1 else "") + families[-1][1]
     pts = [
-        ("vesa", f"VESA {P.VESA_PITCH:g}" + (" 居中" if centred else ""),
-         f"支架用 M4 螺丝和螺母装在背板的 VESA {P.VESA_PITCH:g} 孔位上，把屏幕撑成 {P.TILT_DEG:g}°。"
-         + ("孔位在外壳正中。" if centred else ""),
+        ("vesa", bi(f"VESA {P.VESA_PITCH:g}" + (" 居中" if centred else ""),
+                    f"VESA {P.VESA_PITCH:g}" + (", centred" if centred else "")),
+         bi(f"支架用 M4 螺丝和螺母装在背板的 VESA {P.VESA_PITCH:g} 孔位上，把屏幕撑成 {P.TILT_DEG:g}°。"
+            + ("孔位在外壳正中。" if centred else ""),
+            f"The stand bolts to the back plate's VESA {P.VESA_PITCH:g} holes with M4 screws and nuts and holds "
+            f"the screen at {P.TILT_DEG:g}°." + (" The hole pattern is centred on the case." if centred else "")),
          (vx, vy, z_plate - P.STAND_T)),
-        ("tray", f"板托：{boards.replace('、', '/')}通用",
-         f"板托上是一个固定的板区，{boards}都装在这里，一次装一块。板子架在铜柱上，离背板 {P.STANDOFF_H:g} mm。",
+        ("tray", bi(f"板托：{boards.replace('、', '/')}通用", "Board tray for " + " / ".join(e for _, e in families)),
+         bi(f"板托上是一个固定的板区，{boards}都装在这里，一次装一块。板子架在铜柱上，离背板 {P.STANDOFF_H:g} mm。",
+            f"One fixed board bay on the tray takes a {boards_or}, one at a time. The board sits on standoffs "
+            f"{P.STANDOFF_H:g} mm off the back plate."),
          # on the tray, beside the board bay (the board itself would hide a point at the tray's middle)
          ((bx1 + tx1) / 2 if tx1 - bx1 > bx0 - tx0 else (tx0 + bx0) / 2, (by0 + by1) / 2,
           z_plate - (P.TRAY_T if tray else 0))),
-        ("usb", "USB 朝下走线", "板子的 USB 和网口朝下，线从板区的下边缘直接往下走。",
+        ("usb", bi("USB 朝下走线", "USB cables exit downward"),
+         bi("板子的 USB 和网口朝下，线从板区的下边缘直接往下走。",
+            "The board's USB and Ethernet ports face down, so cables drop straight off the bottom edge of the bay."),
          ((bx0 + bx1) / 2, by0, z_board_top)),
-        ("wall", "可挂墙", f"背板上有两个钥匙孔，间距 {P.KEYHOLE_SPACING:g} mm，可以直接挂在墙上的螺丝上。挂之前取下外壳脚。",
+        ("wall", bi("可挂墙", "Wall mount"),
+         bi(f"背板上有两个钥匙孔，间距 {P.KEYHOLE_SPACING:g} mm，可以直接挂在墙上的螺丝上。挂之前取下外壳脚。",
+            f"Two keyhole slots in the back plate, {P.KEYHOLE_SPACING:g} mm apart, hang the case on wall screws. "
+            "Remove the case feet first."),
          (kx, ky, z_plate)),
     ]
     return [{"id": i, "label": label, "text": text, "pos": to_gl(p), "normal": back} for i, label, text, p in pts]
@@ -1189,6 +1249,8 @@ def main():
                     help="only index.html, from the template and the manifest.json of the last full build")
     ap.add_argument("--finish", choices=sorted(FINISHES), default=FRAME_FINISH,
                     help="frame colour the page opens with (the page has a switch for it)")
+    ap.add_argument("--lang", choices=("zh", "en"), default="zh",
+                    help="page language of --screenshots / --renders (the dashboard on the screen); default zh")
     args = ap.parse_args()
     t_start = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -1200,9 +1262,9 @@ def main():
         with tempfile.TemporaryDirectory(prefix="sbc-viewer-") as d:  # uncompressed GLBs
             build(Path(d), t_start, args.finish)
     if args.screenshots or args.screenshots_only:
-        screenshots()
+        screenshots(args.lang)
     if args.renders or args.renders_only:
-        renders(args.finish)
+        renders(args.finish, args.lang)
 
 
 VIEWPORTS = {"desktop": (1440, 900), "phone": (375, 812)}
@@ -1238,7 +1300,7 @@ def _serve():
     return srv, f"http://127.0.0.1:{srv.server_address[1]}/index.html"
 
 
-def renders(finish=FRAME_FINISH):
+def renders(finish=FRAME_FINISH, lang="zh"):
     """Four stills of the model alone on a plain light background, RENDER_SIZE
     pixels, drawn by the page itself (window.viewer.snapshot) in headless
     Google Chrome -> out/viewer/renders/."""
@@ -1255,13 +1317,13 @@ def renders(finish=FRAME_FINISH):
                                        device_scale_factor=RENDER_SCALE).new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(url)
+            page.goto(f"{url}?lang={lang}")
             page.wait_for_function("window.viewer && window.viewer.ready", timeout=120_000)
             for name, st in RENDERS:
                 data = page.evaluate("s => window.viewer.snapshot(s)",
                                      dict(st, finish=finish, w=w, h=h, scale=RENDER_SCALE,
                                           background=RENDER_BACKGROUND))
-                path = out / f"{name}_{finish}.png"
+                path = out / f"{name}_{finish}{'' if lang == 'zh' else '_' + lang}.png"
                 path.write_bytes(base64.b64decode(data.split(",", 1)[1]))
                 print(f"  {path.relative_to(ROOT)}: {w * RENDER_SCALE} x {h * RENDER_SCALE}, "
                       f"{path.stat().st_size / 1024:.0f} KiB")
@@ -1272,7 +1334,7 @@ def renders(finish=FRAME_FINISH):
         srv.shutdown()
 
 
-def screenshots():
+def screenshots(lang="zh"):
     """Headless Google Chrome (through playwright) on a local http.server:
     light and dark, desktop and phone width. Also checks, per theme and
     width: no console errors, no horizontal overflow, the theme class, the
@@ -1300,7 +1362,7 @@ def screenshots():
                     errors = []
                     page.on("pageerror", lambda e: errors.append(str(e)))
                     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-                    page.goto(url)
+                    page.goto(f"{url}?lang={lang}")
                     page.wait_for_function("window.viewer && window.viewer.ready", timeout=120_000)
                     # the opening state: the default view, turning slowly
                     az = "Math.atan2(window.viewer.camera.position.x - window.viewer.controls.target.x, " \
@@ -1469,26 +1531,36 @@ def build(tmp, t_start, finish=FRAME_FINISH):
 
     # --- core ---------------------------------------------------------------
     frame_l, frame_r, back_l, back_r = C["split"]
-    zh_dummy = {"cover_glass": (f"盖板玻璃 {P.COVER_W} × {P.COVER_H} × {P.COVER_T}（[DWG]）", "glass", (0, 0, 75)),
-                "touch_sensor": (f"触摸 sensor {P.SENSOR_W} × {P.SENSOR_H} × {P.SENSOR_T}（[DWG]）", "sensor", (0, 0, 50)),
-                "lcm": (f"LCM {P.LCM_W} × {P.LCM_H} × {P.LCM_T}（[DWG]/[SPEC]）", "lcm", (0, 0, 25))}
-    core = [("frame_left", "边框 左半（PETG）", "petg_frame", frame_l, (-30, 0, 0)),
-            ("frame_right", "边框 右半（PETG）", "petg_frame", frame_r, (30, 0, 0)),
-            (back_l.label, "背板 左半（PETG）", "petg_back", S.back_plate_to_assembly(back_l), (-30, 0, -40)),
-            (back_r.label, "背板 右半（PETG）", "petg_back", S.back_plate_to_assembly(back_r), (30, 0, -40))]
+    dummy = {"cover_glass": (bi(f"盖板玻璃 {P.COVER_W} × {P.COVER_H} × {P.COVER_T}（[DWG]）",
+                                f"Cover glass {P.COVER_W} × {P.COVER_H} × {P.COVER_T} ([DWG])"), "glass", (0, 0, 75)),
+             "touch_sensor": (bi(f"触摸 sensor {P.SENSOR_W} × {P.SENSOR_H} × {P.SENSOR_T}（[DWG]）",
+                                 f"Touch sensor {P.SENSOR_W} × {P.SENSOR_H} × {P.SENSOR_T} ([DWG])"), "sensor",
+                              (0, 0, 50)),
+             "lcm": (bi(f"LCM {P.LCM_W} × {P.LCM_H} × {P.LCM_T}（[DWG]/[SPEC]）",
+                        f"LCM {P.LCM_W} × {P.LCM_H} × {P.LCM_T} ([DWG]/[SPEC])"), "lcm", (0, 0, 25))}
+    core = [("frame_left", bi("边框 左半（PETG）", "Frame, left half (PETG)"), "petg_frame", frame_l, (-30, 0, 0)),
+            ("frame_right", bi("边框 右半（PETG）", "Frame, right half (PETG)"), "petg_frame", frame_r, (30, 0, 0)),
+            (back_l.label, bi("背板 左半（PETG）", "Back plate, left half (PETG)"), "petg_back",
+             S.back_plate_to_assembly(back_l), (-30, 0, -40)),
+            (back_r.label, bi("背板 右半（PETG）", "Back plate, right half (PETG)"), "petg_back",
+             S.back_plate_to_assembly(back_r), (30, 0, -40))]
     if C.get("tray") is not None:
-        core.append(("board_tray", "板托（PETG，拧在边框铜螺母上）", "petg", C["tray"], (0, 0, -75)))
+        core.append(("board_tray", bi("板托（PETG，拧在边框铜螺母上）",
+                                      "Board tray (PETG, screwed to the frame's brass inserts)"), "petg", C["tray"],
+                     (0, 0, -75)))
     if C.get("cover") is not None:
-        core.append(("board_cover", "板区罩壳（盖板，架在板子上方的 20 mm 铜柱上）", "petg", C["cover"], (0, 0, -230)))
+        core.append(("board_cover", bi("板区罩壳（盖板，架在板子上方的 20 mm 铜柱上）",
+                                       "Board cover (lid on 20 mm standoffs above the board)"), "petg", C["cover"],
+                     (0, 0, -230)))
     for d in C["dummy"]:
-        zh, cat, ex = zh_dummy[d.label]
-        core.append((d.label, zh, cat, d, ex))
+        label, cat, ex = dummy[d.label]
+        core.append((d.label, label, cat, d, ex))
     core += display_extras(L)
     core.append(touch_adapter(L))
     for pid, _, _, _, ex in core:
         manifest["explode"][pid] = explode(ex)
-    parts = [(pid, zh, cat, W(shape)) for pid, zh, cat, shape, _ in core]
-    parts.append(("stand", "支架（PETG，VESA 75 / M4）", "petg_stand", R["stand"]))
+    parts = [(pid, label, cat, W(shape)) for pid, label, cat, shape, _ in core]
+    parts.append(("stand", bi("支架（PETG，VESA 75 / M4）", "Stand (PETG, VESA 75 / M4)"), "petg_stand", R["stand"]))
     manifest["explode"]["stand"] = explode((0, 0, -190))
     write_group("core", parts, tmp, manifest,
                 raw_check=lambda raw: manifest["checks"].update(stand=check_stand_mesh(raw, R["stand"], L)))
@@ -1503,8 +1575,10 @@ def build(tmp, t_start, finish=FRAME_FINISH):
     parts, so_h = [], None
     for key, pos in sets.items():
         shape, so_h = standoffs(L, pos)
-        zh = f"M2.5 黄铜六角铜柱 × {len(pos)}（{so_h:g} mm，{'Pi 孔位' if key == 'bay' else key + ' 自己的孔位'}）"
-        parts.append((f"standoffs_{key}", zh, "brass", W(shape)))
+        label = bi(f"M2.5 黄铜六角铜柱 × {len(pos)}（{so_h:g} mm，{'Pi 孔位' if key == 'bay' else key + ' 自己的孔位'}）",
+                   f"M2.5 brass hex standoffs × {len(pos)} ({so_h:g} mm, "
+                   f"{'Pi hole pattern' if key == 'bay' else key + ' hole pattern'})")
+        parts.append((f"standoffs_{key}", label, "brass", W(shape)))
         manifest["explode"][f"standoffs_{key}"] = explode((0, 0, -100))
     write_group("standoffs", parts, tmp, manifest)
 
@@ -1512,40 +1586,51 @@ def build(tmp, t_start, finish=FRAME_FINISH):
     print("[boards]")
     board_ex = explode((0, 0, -135))
 
-    def add_board(board, zh, kind, source, file_key, note="", bid=None):
+    def add_board(board, label, kind, source, file_key, note=None, bid=None):
+        """label, source, note: {zh, en}; kind: "真实" / "简化" / "占位" (real / simplified / placeholder)."""
         check_board_holes(L, board, D)
         manifest["boards"].append({
-            "id": bid or board.name, "label": zh, "kind": kind, "source": source, "file": file_key, "note": note,
+            "id": bid or board.name, "label": label, "kind": kind, "source": source, "file": file_key,
+            "note": note or bi("", ""),
             "standoffs": f"standoffs_{board.name}" if board.name in sets else "standoffs_bay",
             "explode": board_ex})
 
-    def placeholder(board, prefix, zh, why, bid=None):
-        ps = placeholder_board(board, prefix, zh, "占位")
+    def placeholder(board, prefix, label, why, bid=None):
+        ps = placeholder_board(board, prefix, label, bi("占位", "placeholder"))
         key = f"board_{bid or board.name}"
         write_group(key, [(a, b_, c, D * s) for a, b_, c, s in ps], tmp, manifest, to_world=W)
-        add_board(board, zh, "占位", why, key, bid=bid)
+        add_board(board, label, "占位", why, key, bid=bid)
 
-    for name, zh, prefix in (("taishanpi_3m", "泰山派 3M (RK3576)", "t3m"), ("taishanpi_1m", "泰山派 1M (RK3566)", "t1m")):
+    for name, label, prefix in (("taishanpi_3m", bi("泰山派 3M (RK3576)", "TaishanPi 3M (RK3576)"), "t3m"),
+                                ("taishanpi_1m", bi("泰山派 1M (RK3566)", "TaishanPi 1M (RK3566)"), "t1m")):
         board = B.ALL_BOARDS[name]
         try:
-            got = lceda_board(name, zh, prefix)
+            got = lceda_board(name, label, prefix)
         except Exception as e:  # noqa: BLE001
             print(f"  {name}: LCEDA project unusable ({type(e).__name__}: {e})")
             got = None
         if got is None:
-            placeholder(board, prefix, zh, f"未找到 {LCEDA[name][0]} 下的 LCEDA 工程：只画 boards.py 的外形和接口")
+            placeholder(board, prefix, label, bi(f"未找到 {LCEDA[name][0]} 下的 LCEDA 工程：只画 boards.py 的外形和接口",
+                                                 f"No LCEDA project found under {LCEDA[name][0]}: only the outline "
+                                                 "and connectors from boards.py are drawn"))
             continue
         ps, stats, geo = got
-        board_overlay(name, zh, geo, stats, OUT / "screenshots" / f"overlay_{name}.png")
+        board_overlay(name, label["zh"], geo, stats, OUT / "screenshots" / f"overlay_{name}.png")
         manifest.setdefault("placement", {})[name] = {k: v for k, v in stats.items() if k.startswith("placement")}
         place = D * native_1m_to_bay() if name == "taishanpi_1m" else D
         write_group(f"board_{name}", [(a, b_, c, place * s) for a, b_, c, s in ps], tmp, manifest, to_world=W)
         n_ass = stats.get("height: ASSUMED", 0)
-        src = (f"厂商 LCEDA Pro PCB 工程（{stats['file']}，仓库外）：板外形、孔位、{stats['components']} 个元件的位置/层/"
-               f"角度/封装外形 → 包络盒。工程内不含 3D 实体（只有在线库 uuid）。高度：{stats['components'] - n_ass} 个有依据"
-               f"（boards.py 数据手册 / 3D 模型尺寸 / 封装名），{n_ass} 个按封装类别 ASSUMED。"
-               "摆放规则（顶层只旋转，底层先 Y 镜像再旋转）已用铜皮核对：见 screenshots/overlay_" + name + ".png。")
-        add_board(board, zh, "简化", src, f"board_{name}")
+        src = bi(f"厂商 LCEDA Pro PCB 工程（{stats['file']}，仓库外）：板外形、孔位、{stats['components']} 个元件的位置/层/"
+                 f"角度/封装外形 → 包络盒。工程内不含 3D 实体（只有在线库 uuid）。高度：{stats['components'] - n_ass} 个有依据"
+                 f"（boards.py 数据手册 / 3D 模型尺寸 / 封装名），{n_ass} 个按封装类别 ASSUMED。"
+                 "摆放规则（顶层只旋转，底层先 Y 镜像再旋转）已用铜皮核对：见 screenshots/overlay_" + name + ".png。",
+                 f"The vendor's LCEDA Pro PCB project ({stats['file']}, kept outside the repo): board outline, holes, "
+                 f"and the position, layer, angle and footprint outline of {stats['components']} components, turned "
+                 "into envelope boxes. The project holds no 3D bodies (only online-library UUIDs). Heights: "
+                 f"{stats['components'] - n_ass} from a source (boards.py datasheets, 3D model size, package name), "
+                 f"{n_ass} ASSUMED per package class. The placement rule (top side: rotate only; bottom side: mirror "
+                 "in Y, then rotate) is checked against the copper: see screenshots/overlay_" + name + ".png.")
+        add_board(board, label, "简化", src, f"board_{name}")
         print(f"    {name}: {stats}")
 
     pi = pi_board()
@@ -1559,19 +1644,30 @@ def build(tmp, t_start, finish=FRAME_FINISH):
                                                      "triangles_raw": t0, "parts": 1}
         print(f"  {out.relative_to(ROOT)}: official STEP {info}, {t0} -> {t1} triangles, "
               f"{out.stat().st_size / 1024:.0f} KiB")
-        add_board(pi, "树莓派 5", "真实",
-                  f"Raspberry Pi Ltd 官方 STEP：{PI5_STEP['file']}（{PI5_STEP['url']}，sha256 {PI5_STEP['sha256'][:16]}…，"
-                  f"{PI5_STEP['licence']}）。网格由 {t0} 简化到 {t1} 个三角形；颜色来自 STEP。",
-                  "board_raspberry_pi_5", note="官方模型仅供外观和装配参考，不保证精度（MIT 许可，见同目录 LICENSE-raspberry-pi-5-step.txt）",
+        add_board(pi, bi("树莓派 5", "Raspberry Pi 5"), "真实",
+                  bi(f"Raspberry Pi Ltd 官方 STEP：{PI5_STEP['file']}（{PI5_STEP['url']}，sha256 {PI5_STEP['sha256'][:16]}…，"
+                     f"{PI5_STEP['licence']}）。网格由 {t0} 简化到 {t1} 个三角形；颜色来自 STEP。",
+                     f"Raspberry Pi Ltd's official STEP: {PI5_STEP['file']} ({PI5_STEP['url']}, sha256 "
+                     f"{PI5_STEP['sha256'][:16]}…, {PI5_STEP['licence']}). Mesh simplified from {t0} to {t1} triangles; "
+                     "colours from the STEP."),
+                  "board_raspberry_pi_5",
+                  note=bi("官方模型仅供外观和装配参考，不保证精度（MIT 许可，见同目录 LICENSE-raspberry-pi-5-step.txt）",
+                          "The official model is for appearance and fit reference only; accuracy is not guaranteed "
+                          "(MIT licence, see LICENSE-raspberry-pi-5-step.txt in the same folder)"),
                   bid="raspberry_pi_5")
         manifest["pi5_step"] = {k: str(v) for k, v in PI5_STEP.items() if k != "path"}
     except Exception as e:  # noqa: BLE001
         print(f"  raspberry_pi_5: official STEP unusable ({type(e).__name__}: {e})")
-        placeholder(pi, "rpi5", "树莓派 5", f"官方 STEP 不可用（{e}）：只画 boards.py 的外形", bid="raspberry_pi_5")
+        placeholder(pi, "rpi5", bi("树莓派 5", "Raspberry Pi 5"),
+                    bi(f"官方 STEP 不可用（{e}）：只画 boards.py 的外形",
+                       f"Official STEP unavailable ({e}): only the outline from boards.py is drawn"),
+                    bid="raspberry_pi_5")
 
-    placeholder(B.DRIVER_BOARD, "drv", "驱动板（未设计）",
-                "驱动板还没设计：boards.DRIVER_BOARD 的外形、孔位和接口约束位置（docs/driver-board-constraints.md），"
-                "接口尺寸均为 ASSUMED")
+    placeholder(B.DRIVER_BOARD, "drv", bi("驱动板（未设计）", "Driver board (not designed yet)"),
+                bi("驱动板还没设计：boards.DRIVER_BOARD 的外形、孔位和接口约束位置（docs/driver-board-constraints.md），"
+                   "接口尺寸均为 ASSUMED",
+                   "The driver board is not designed yet: outline, holes and connector keep-out positions from "
+                   "boards.DRIVER_BOARD (docs/driver-board-constraints.md); all connector sizes are ASSUMED"))
 
     # --- cables: the DSI FFC and the touch extension of every board, in one file; the page shows the
     #     fitted board's pair and moves it with the board ----------------------------------------------
@@ -1588,17 +1684,20 @@ def build(tmp, t_start, finish=FRAME_FINISH):
 
     # --- removable case feet (core part, fitted only to lie the case flat) ---
     if C.get("feet"):
-        fp = [(f.label, f"外壳脚 {i + 1}（可拆，PETG；平放时装上）", "petg", f, (0, 0, -60))
+        fp = [(f.label, bi(f"外壳脚 {i + 1}（可拆，PETG；平放时装上）",
+                           f"Case foot {i + 1} (removable, PETG; fitted to lie the case flat)"), "petg", f, (0, 0, -60))
               for i, f in enumerate(C["feet"])]
         for pid, _, _, _, ex in fp:
             manifest["explode"][pid] = explode(ex)
         write_group("case_feet", [(a, b_, c, s_) for a, b_, c, s_, _ in fp], tmp, manifest, to_world=W)
-        manifest["addons"].append({"id": "case_feet", "label": "外壳脚（可拆，平放用）", "file": "case_feet",
+        manifest["addons"].append({"id": "case_feet", "label": bi("外壳脚（可拆，平放用）",
+                                                                  "Case feet (removable, for lying flat)"),
+                                   "file": "case_feet",
                                    "needs": None})
 
     # --- optional modules ---------------------------------------------------
     print("[optional modules]")
-    zh_addon = {"poe_mount": "PoE 位"}
+    addon_label = {"poe_mount": bi("PoE 位", "PoE splitter mount")}
     built = addon_parts(load_addons(), C)
     for key in ADDON_MODULES:
         if key not in built:
@@ -1607,7 +1706,7 @@ def build(tmp, t_start, finish=FRAME_FINISH):
         for pid, _, _, _, ex in ps:
             manifest["explode"][pid] = explode(ex)
         write_group(f"addon_{key}", [(a, b_, c, s) for a, b_, c, s, _ in ps], tmp, manifest, to_world=W)
-        manifest["addons"].append({"id": key, "label": zh_addon[key], "file": f"addon_{key}", "needs": None})
+        manifest["addons"].append({"id": key, "label": addon_label[key], "file": f"addon_{key}", "needs": None})
 
     # --- page ---------------------------------------------------------------
     bb = R["assembly"].bounding_box()
@@ -1621,20 +1720,45 @@ def build(tmp, t_start, finish=FRAME_FINISH):
     manifest["screen"] = screen_quad(L, to_gl)
     manifest["hotspots"] = hotspots(L, to_gl, gl_vec(Rw @ np.array([0, 0, -1000.0])))
     st = manifest["checks"]["stand"]
-    manifest["notes"] = [  # engineering notes, shown folded at the foot of the page
-        ["外壳、板托、支架", "build123d 装配体直接导出（src/stand.py 的 build_display_case 和 build_stand），每个零件一个网格。"],
-        ["屏幕", "按 params.py 里 DWG 和规格书的尺寸建模：盖板玻璃、触摸 sensor、LCM、FPC 区和触摸 FPC 尾巴。"
-               "屏幕上的画面是页面自己画的通用看板示意，不是任何产品的界面。"],
-        ["排线", f"DSI FFC（{DSI_FFC['pins']}P，{DSI_FFC['pitch']:g} mm 间距，宽 {DSI_FFC['width']:g}，厚 {DSI_FFC['t']:g}，"
-               f"原装线长 {DSI_FFC['stock_len']:g} mm）从背板的 LCM 槽穿出；触摸 FPC 从底部的触摸槽出来，平铺在板托上到 6P 转接板，"
-               "再用 6P 延长线接到板子。两条线都按 stand.board_connector_report 检查过的走线画，折弯画成直角，只画当前这块板的。"
-               + ("".join(f"{b['label']}没有可画的走线（boards.py 里没有它的 DSI / 触摸座位置）。"
-                          for b in manifest["boards"] if b["id"] not in manifest["cables"]))],
-        ["支架网格核对", f"GLB 里的支架和 build123d 实体一致：{st['triangles']} 个三角形，体积 {st['volume_glb']:g} mm³"
-                   f"（实体 {st['volume_solid']:g}），包围盒 {' × '.join(f'{v:g}' for v in st['bbox_glb'])} mm，"
-                   f"宽度中点的截面 {st['section_glb']:g} mm²（实体 {st['section_solid']:g}）。它是四杆侧面轮廓沿 X 拉伸 "
-                   f"{st['width']:g} mm 的零件，侧面轮廓有 {st['open_share'] * 100:.0f}% 是空的；从正后方只能看到后杆的整面，所以像一块板。"],
-        ["颜色", "边框、背板、板托和支架的颜色只是展示用的配色，不代表某种具体的耗材。"],
+    no_cables = [b for b in manifest["boards"] if b["id"] not in manifest["cables"]]
+    manifest["notes"] = [  # engineering notes, shown folded at the foot of the page: [{zh, en} term, {zh, en} text]
+        [bi("外壳、板托、支架", "Case, tray, stand"),
+         bi("build123d 装配体直接导出（src/stand.py 的 build_display_case 和 build_stand），每个零件一个网格。",
+            "Exported straight from the build123d assembly (build_display_case and build_stand in src/stand.py), "
+            "one mesh per part.")],
+        [bi("屏幕", "Display"),
+         bi("按 params.py 里 DWG 和规格书的尺寸建模：盖板玻璃、触摸 sensor、LCM、FPC 区和触摸 FPC 尾巴。"
+            "屏幕上的画面是页面自己画的通用看板示意，不是任何产品的界面。",
+            "Modelled to the drawing (DWG) and datasheet dimensions in params.py: cover glass, touch sensor, LCM, "
+            "FPC zone and touch FPC tail. The picture on the screen is a generic dashboard drawn by this page, "
+            "not any product's UI.")],
+        [bi("排线", "Cables"),
+         bi(f"DSI FFC（{DSI_FFC['pins']}P，{DSI_FFC['pitch']:g} mm 间距，宽 {DSI_FFC['width']:g}，厚 {DSI_FFC['t']:g}，"
+            f"原装线长 {DSI_FFC['stock_len']:g} mm）从背板的 LCM 槽穿出；触摸 FPC 从底部的触摸槽出来，平铺在板托上到 6P 转接板，"
+            "再用 6P 延长线接到板子。两条线都按 stand.board_connector_report 检查过的走线画，折弯画成直角，只画当前这块板的。"
+            + "".join(f"{b['label']['zh']}没有可画的走线（boards.py 里没有它的 DSI / 触摸座位置）。" for b in no_cables),
+            f"The DSI FFC ({DSI_FFC['pins']}P, {DSI_FFC['pitch']:g} mm pitch, {DSI_FFC['width']:g} wide, "
+            f"{DSI_FFC['t']:g} thick, stock length {DSI_FFC['stock_len']:g} mm) leaves through the LCM slot in the "
+            "back plate. The touch FPC comes out of the touch slot at the bottom, lies flat on the board tray to the "
+            "6P adapter, and a 6P extension runs on to the board. Both follow the routes checked by "
+            "stand.board_connector_report, with square bends, and only the fitted board's pair is shown."
+            + "".join(f" {b['label']['en']}: no route drawn (boards.py has no DSI / touch connector position "
+                      "for it)." for b in no_cables))],
+        [bi("支架网格核对", "Stand mesh check"),
+         bi(f"GLB 里的支架和 build123d 实体一致：{st['triangles']} 个三角形，体积 {st['volume_glb']:g} mm³"
+            f"（实体 {st['volume_solid']:g}），包围盒 {' × '.join(f'{v:g}' for v in st['bbox_glb'])} mm，"
+            f"宽度中点的截面 {st['section_glb']:g} mm²（实体 {st['section_solid']:g}）。它是四杆侧面轮廓沿 X 拉伸 "
+            f"{st['width']:g} mm 的零件，侧面轮廓有 {st['open_share'] * 100:.0f}% 是空的；从正后方只能看到后杆的整面，所以像一块板。",
+            f"The stand in the GLB matches the build123d solid: {st['triangles']} triangles, volume "
+            f"{st['volume_glb']:g} mm³ (solid {st['volume_solid']:g}), bounding box "
+            f"{' × '.join(f'{v:g}' for v in st['bbox_glb'])} mm, cross-section at mid-width {st['section_glb']:g} mm² "
+            f"(solid {st['section_solid']:g}). It is a four-bar side profile extruded {st['width']:g} mm along X, "
+            f"and {st['open_share'] * 100:.0f}% of that profile is open; seen straight from behind only the full "
+            "face of the rear bar shows, which is why it looks like a plate.")],
+        [bi("颜色", "Colours"),
+         bi("边框、背板、板托和支架的颜色只是展示用的配色，不代表某种具体的耗材。",
+            "The colours of the frame, back plate, tray and stand are for display only and do not stand for any "
+            "particular filament.")],
     ]
     manifest["build"] = {"three": THREE_VERSION, "gltfpack": GLTFPACK_VERSION, "patternfly": PF_VERSION,
                          "date": time.strftime("%Y-%m-%d"), "standoff_h": so_h,
@@ -1674,6 +1798,8 @@ three.js 和 PatternFly 6 的 CSS 从 cdn.jsdelivr.net 加载（版本写死）�
 树莓派 5 的模型来自 Raspberry Pi Ltd 官方 STEP（MIT 许可，见 manifest.json 里的 pi5_step）；
 泰山派 3M / 1M 是按厂商 PCB 工程生成的简化包络模型
 （摆放核对图见 `screenshots/overlay_*.png`）；驱动板是占位模型。
+
+页面有中文 / English 切换（masthead 右侧）；`?lang=en` 或 `?lang=zh` 直接指定语言。
 """
 
 if __name__ == "__main__":
