@@ -30,6 +30,8 @@ import stand as S  # noqa: E402
 import top_clip as TC  # noqa: E402
 import sensor_pod as SP  # noqa: E402
 import poe_mount as PM  # noqa: E402
+import board_tray as BT  # noqa: E402
+import case_feet as CF  # noqa: E402
 
 OUT = Path(__file__).parent / "out"
 
@@ -139,8 +141,9 @@ def export_display_case():
           + "; ".join(f"{bn} {cn}: {L['slot_t'] - P.PLATE_T:.1f} + {P.FPC_MIN_BEND_R} + connector = {v:.1f}"
                       for bn, cn, v in rows)
           + f") -> STANDOFF_H = {P.STANDOFF_H} (smallest common length)")
-    print(f"  board screws from inside: head {P.SCREW_HEAD_K} mm, {L['head_lcm_gap']:.2f} mm to the LCM worst case "
-          f"(min {P.LCM_BOSS_CLEARANCE})")
+    if not P.TRAY_ENABLED:
+        print(f"  board screws from inside: head {P.SCREW_HEAD_K} mm, {L['head_lcm_gap']:.2f} mm to the LCM worst case "
+              f"(min {P.LCM_BOSS_CLEARANCE})")
     for w in L["standoff_warnings"]:
         print("  WARNING", w)
     bx0, by0, bx1, by1 = L["bay"]
@@ -150,7 +153,7 @@ def export_display_case():
         print("  WARNING", w)
     t = L["touch_run"]
     print(f"  touch FPC: tail {P.TOUCH_FPC_TAIL} = {t['offset']:.1f} offset + {t['drop']:.1f} drop + {t['run']:.1f} flat run "
-          f"on the plate; 6P adapter at ({t['adapter'][0]:.1f}, {t['adapter'][1]:.1f}) (size TODO), "
+          f"on the {'board tray' if P.TRAY_ENABLED else 'plate'}; 6P adapter at ({t['adapter'][0]:.1f}, {t['adapter'][1]:.1f}) (size TODO), "
           f"then a 6P FFC extension to the board")
     print(f"  keyholes: {len(L['keyholes'])} at " + ", ".join(f"({x:.1f}, {y:.1f})" for x, y in L["keyholes"])
           + f", head {P.KEYHOLE_HEAD_D:g} / slot {P.KEYHOLE_SLOT_W:g} x {P.KEYHOLE_SLOT_L:g} (ASSUMED)")
@@ -184,7 +187,9 @@ def export_display_case():
     # Interference between frame, back plate and the nominal glass stack
     hits = S.interference([C["frame"], C["back_asm"]], C["dummy"])
     hits += S.interference([C["frame"]], [C["back_asm"]])
-    print("  interference (frame, back plate, glass stack): "
+    if C["tray"] is not None:
+        hits += S.interference([C["tray"]], [C["frame"], C["back_asm"]] + C["dummy"])
+    print("  interference (frame, back plate, board tray, glass stack): "
           + ("none" if not hits else "; ".join(f"{a} x {b} {v:.2f} mm^3" for a, b, v in hits)))
     if hits:
         raise RuntimeError("parts interfere")
@@ -197,7 +202,26 @@ def export_display_case():
     write_step(C["assembly"], "display_case_assembly")
     for part in C["split"]:
         write_stl(part, part.label)
+    if C["tray"] is not None:
+        export_tray(C)
     return C
+
+
+def export_tray(C):
+    print("\n[board tray: standoffs on a tray screwed to the frame bosses]")
+    L = C["layout"]
+    T = L["tray"]
+    x0, y0, x1, y1 = T["box"]
+    print(f"  tray {x1 - x0:.1f} x {y1 - y0:.1f} x {P.TRAY_T:g} mm at ({x0:.2f}, {y0:.2f}) on the back plate's outer "
+          f"face, {len(T['supports'])} frame screws at " + ", ".join(f"({x:.1f}, {y:.1f})" for x, y in T["supports"]))
+    print(f"  {len(T['mounts'])} standoff seat(s) (M2.5 inserts) for " + ", ".join(
+        f"{n}: {len(v)}" for n, v in T["sets"].items()) + f"; M-F standoffs {P.TRAY_STANDOFF_H:g} mm, board at "
+          f"{P.STANDOFF_H:g} mm (unchanged)")
+    print("  openings: " + ", ".join(sorted({n for n, _ in T["openings"]})) + f" (TRAY_GAP {P.TRAY_GAP:g}, ASSUMED)")
+    for r in L["tray_report"]:
+        print("  " + r)
+    write_step(C["tray"], "board_tray")
+    write_stl(BT.tray_to_print(C["tray"]), "board_tray")
 
 
 def export_corner_tests():
@@ -286,7 +310,7 @@ def export_top_clip(C):
         print("  WARNING", w)
     print("  driver board mode has no CSI: use sensors_only or blank")
     print(f"  front lip stays {T['lip_on_ink']:.1f} mm above the visible area (on the ink border)")
-    case = [C["frame"], C["back_asm"]] + C["dummy"]
+    case = [C["frame"], C["back_asm"]] + C["dummy"] + ([C["tray"]] if C["tray"] is not None else [])
     for v in P.TOP_CLIP_VARIANTS:
         part = TC.build_clip(L, T, v)
         hits = S.interference([part], case)
@@ -320,7 +344,8 @@ def export_sensor_pod(C, T):
         px = x1 - P.WALL - W if v == "sensors_only" else x0 + P.WALL
         yf1 = L["outline"][3] + P.CLIP_GAP + P.WALL
         place = Pos(px, yf1, zl["bay_back"] + P.POD_LID_T)
-        hits = S.interference([place * pod, place * lid], [clip, C["frame"], C["back_asm"]])
+        hits = S.interference([place * pod, place * lid], [clip, C["frame"], C["back_asm"]]
+                              + ([C["tray"]] if C["tray"] is not None else []))
         print(f"  in top_clip_{v}: " + ("fits, no interference" if not hits else
               "; ".join(f"{a} x {b} {vv:.2f}" for a, b, vv in hits)))
         if hits:
@@ -435,20 +460,32 @@ def main():
     problems = problems + export_sensor_pod(C, T)
     problems = problems + export_poe_mount(C)
 
-    print("\n[back plate deflection: board pressed with BOARD_PRESS_N]")
+    print("\n[deflection: board pressed with BOARD_PRESS_N]")
     d = S.plate_deflection(L)
-    print(f"  load {P.BOARD_PRESS_N:g} N (ASSUMED) on the 4 standoffs, E {P.PRINT_E:g} MPa (ASSUMED), plate {d['t']:g} mm")
-    print(f"  model A (as built: bay half has a free edge at the split, one-way strip): {d['A']:.2f} mm; "
-          f"plate needed {d['t_needed_A']:.2f} mm")
-    print(f"  model B (if the back plate were one continuous plate): {d['B']:.2f} mm; "
-          f"plate needed {d['t_needed_B']:.2f} mm")
-    print(f"  allowed (inside screw heads keep {P.LCM_BOSS_CLEARANCE:g} mm to the LCM): {d['allowed']:.2f} mm")
-    if d["A"] > d["allowed"]:
-        print(f"  WARNING back plate deflects {d['A']:.2f} mm (model A) > {d['allowed']:.2f} mm allowed "
-              "(on the README to-verify list, not fixed in this round)")
+    print(f"  load {P.BOARD_PRESS_N:g} N (ASSUMED) on one board's standoffs, E {P.PRINT_E:g} MPa (ASSUMED)")
+    if P.TRAY_ENABLED:
+        td = L["tray_deflection"]
+        print(f"  board tray {P.TRAY_T:g} mm (grillage, grid {P.TRAY_GRID:g}, pinned at the {len(L['tray']['supports'])} "
+              f"frame screws): {td['max']:.2f} mm, board set {td['worst']} "
+              f"(at the standoffs " + ", ".join(f"{v:.2f}" for v in td["sets"][td["worst"]]["standoffs"]) + ")"
+              f"; clamped under the washers instead: {td['clamped']:.2f} mm")
+        print(f"  allowed {td['allowed']:.2f} mm (owner: the old inside-head limit), asserted; the real limit with "
+              f"the tray is {td['geometric']:.2f} mm (back plate inner face to the LCM worst case "
+              f"- {P.LCM_BOSS_CLEARANCE:g})")
+        print(f"  for comparison, the back plate alone (as before the tray, plate {d['t']:g} mm): model A {d['A']:.2f} mm, "
+              f"model B {d['B']:.2f} mm; the board load no longer goes into the back plate")
+    else:
+        print(f"  model A (as built: bay half has a free edge at the split, one-way strip): {d['A']:.2f} mm; "
+              f"plate needed {d['t_needed_A']:.2f} mm")
+        print(f"  model B (if the back plate were one continuous plate): {d['B']:.2f} mm; "
+              f"plate needed {d['t_needed_B']:.2f} mm")
+        print(f"  allowed (inside screw heads keep {P.LCM_BOSS_CLEARANCE:g} mm to the LCM): {d['allowed']:.2f} mm")
+        if d["A"] > d["allowed"]:
+            print(f"  WARNING back plate deflects {d['A']:.2f} mm (model A) > {d['allowed']:.2f} mm allowed")
 
     print("\n[cable plugs (USB-C, mini HDMI): flat and standing]")
-    plug_problems, plug_warnings, plug_ok = S.plug_report(L, [C["frame"], C["back_asm"]], R["stand"], R["to_world"])
+    plug_problems, plug_warnings, plug_ok = S.plug_report(
+        L, [C["frame"], C["back_asm"]] + ([C["tray"]] if C["tray"] is not None else []), R["stand"], R["to_world"])
     for line in plug_ok:
         print("  OK     ", line)
     for line in plug_problems:
@@ -456,6 +493,22 @@ def main():
     for line in plug_warnings:
         print("  WARNING", line)
     problems = problems + plug_problems
+
+    if L.get("feet"):
+        F = L["feet"]
+        print(f"\n[case feet ({P.FEET_STYLE}): lying flat on the back, stand removed]")
+        what, zl = min(F["low"], key=lambda t: t[1])
+        print(f"  lowest behind the case: {what}, {-P.PLATE_T - zl:.1f} mm past the back plate; feet reach "
+              f"{F['height']:.1f} mm (= that + FOOT_MARGIN {P.FOOT_MARGIN:g}), foot D {P.FOOT_D:.2f}"
+              + (f", post {F['height'] - F['pad']:.1f} + bumper pad {P.BUMPER_D:g} x {P.BUMPER_H:g} (ASSUMED) in a "
+                 f"{P.BUMPER_SEAT_DEPTH:g} mm seat" if F["pad"] else ""))
+        print("  feet at " + ", ".join(f"({f['x']:.1f}, {f['y']:.1f}) on the {f['host']}" for f in F["feet"]))
+        feet_problems, feet_ok = CF.check_feet_flat(L)
+        for line in feet_ok:
+            print("  OK     ", line)
+        for line in feet_problems:
+            print("  FAILED ", line)
+        problems = problems + feet_problems
 
     print("\nDone." + (f" Blocked: {', '.join(blocked)}" if blocked else ""))
     if problems:

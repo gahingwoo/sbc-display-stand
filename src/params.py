@@ -460,3 +460,32 @@ POE_END_LIP_H = 3.0  # ASSUMED: end stops above the cradle floor, below the RJ45
 POE_TIE = (3.6, 1.2)  # ASSUMED: common 3.6 mm nylon cable tie, width x thickness
 POE_TIE_CLEARANCE = 0.2  # ASSUMED: per side, tie -> printed tunnel
 POE_SCREW_L = 8  # M2.5 from inside the case into the cradle's inserts; checked in poe_mount.py
+
+# ---------------------------------------------------------------------------
+# Board tray (owner decision): the board's standoffs sit on a separate printed
+# tray, screwed to the FRAME bosses through the back plate (board load ->
+# frame, not -> back plate). board_tray.py; DECISIONS.md 63-66.
+# ---------------------------------------------------------------------------
+TRAY_ENABLED = True  # owner decision
+TRAY_T = BOSS_H  # derived: the tray holds the standoff heat-set inserts (brief: boss = insert + 1)
+TRAY_STANDOFF_H = STANDOFF_H - TRAY_T  # derived: M2.5 male-female standoff body, so the board stays at
+                                       # STANDOFF_H above the back plate (asserted to be a common length)
+TRAY_STUD_L = 6.0  # ASSUMED: male thread of a common M2.5 M-F standoff ("5 + 6"); CHECK the part you buy
+TRAY_GAP = 0.5  # ASSUMED: printed fit gap per side, tray <-> back plate features (collars, rib, rail)
+TRAY_SCREW_L = 10  # frame screws through washer + tray + plate into the insert; checked in board_tray.py
+TRAY_BOARD_SCREW_L = 6  # board -> M-F standoff (washer + PCB_T + engagement); checked in board_tray.py
+TRAY_GRID = 2.5  # deflection model grid (mm); 1.25 gives 4 % less (the coarser grid is kept: it errs high)
+
+# ---------------------------------------------------------------------------
+# Case feet (owner decision): 4 feet on the back so the case can lie flat on
+# its back with the board and its cables plugged in. case_feet.py.
+# ---------------------------------------------------------------------------
+FEET_ENABLED = True  # owner decision
+FEET_STYLE = "printed"  # "printed" (foot end printed) or "bumper" (shallow seat for a silicone pad)
+FOOT_MARGIN = 3.0  # brief (owner): the table stays this far below the lowest board / plug / bend space
+BUMPER_D = 10.0  # ASSUMED: round self-adhesive silicone bumper pad, diameter
+BUMPER_H = 3.0  # ASSUMED: bumper pad height (uncompressed)
+BUMPER_SEAT_DEPTH = 1.0  # ASSUMED: depth of the shallow seat the pad sits in
+FOOT_SEAT_GAP = 0.25  # ASSUMED: radial gap pad <-> seat
+FOOT_D = BUMPER_D + 2 * (FOOT_SEAT_GAP + WALL)  # derived: seat + one WALL; printed feet use the same post
+FOOT_GAP = TRAY_GAP  # clearance of a foot to other back plate / tray features (same fit gap)
