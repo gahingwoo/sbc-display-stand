@@ -146,3 +146,22 @@ of each section. Numbers come from `export.py` output unless noted.
     USB-C / mini HDMI were on the edge that now faces the stand (flagged) →
     decision: disabled until phase 3 re-places its connectors → reason:
     each phase passes all checks before the next starts.
+
+## Phase 3: driver board (portable monitor)
+
+31. **Driver board DSI / touch connectors** — original: DSI moved to x 16 for
+    more FFC clearance → problem: the brief makes "same place as TaishanPi
+    FPC2 / FPC3" a constraint → decision: identical board coordinates, side
+    and entry → reason: the same FFCs and routing serve both boards; the DSI
+    FFC to standoff gap is 1.23 mm, confirm at assembly.
+32. **USB-C / mini HDMI side** — original: bottom side (facing the plate) →
+    problem: on the outer long edge the plugs would pass ~0.1 mm over the
+    back plate's edge rib (blocked with the 2 mm keep-off) → decision: top
+    side, centres x 30 / x 48 on the Y = 0 edge → reason: clear standing
+    and flat (the sweep allows x 12–53 / 70–80). Trade-off: lying flat, the
+    plugs reach ~5 mm past the board's top side, so the case needs feet to
+    lie flat with cables in (warned).
+33. **BL_EN** — original: none → problem: the sensor pod needs a hardware
+    wake input in monitor mode → decision: a 3.3 V backlight-enable input pad
+    on the driver board (ASSUMED position) → reason: the pod's WAKE line can
+    turn the backlight on without any host.

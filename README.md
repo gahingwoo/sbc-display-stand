@@ -248,13 +248,21 @@ checked:
 | driver_board | 85 × 56 | 58 × 49 | M2.5 | **ASSUMED**: not designed yet; constraint proposal |
 
 The same case takes a development board **or** a portable display driver
-board (HDMI / USB-C in → MIPI DSI + touch out). `driver_board` in
-`boards.py` is a proposal: its connector positions are ASSUMED and are
-checked like every other board (FFC paths, keep-outs). On top of that, the
-USB-C and mini HDMI plugs, each plus 10 mm of straight cable, must not be
-blocked by the stand, the VESA seat or a rib, both lying flat and standing
-on the stand (`plug_report()`). `tools/driver_constraints.py` sweeps every
-receptacle position and writes the resulting design rules to
+board, which turns it into a portable monitor:
+
+- USB-C carries video (DP Alt Mode), touch (USB HID, no driver) and power;
+  mini HDMI is a second video input;
+- a Lontium-type bridge converts the video to MIPI DSI;
+- a BL_EN input enables the backlight.
+
+`driver_board` in `boards.py` is a proposal: not designed yet, all positions
+ASSUMED. Its DSI and touch connectors sit exactly where the TaishanPi's FPC2
+and FPC3 are, so the same FFCs fit; that is a constraint. Its USB-C and
+mini HDMI face the case's outer edge. It runs every check the dev boards
+run, plus `plug_report()`: each plug with 10 mm of straight cable must
+clear the stand, the VESA seat and the ribs, standing and lying flat.
+`tools/driver_constraints.py` sweeps every receptacle position and writes
+the design rules to
 [docs/driver-board-constraints.md](docs/driver-board-constraints.md).
 
 ## 待验证 / To verify
