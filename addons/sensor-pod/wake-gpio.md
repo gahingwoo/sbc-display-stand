@@ -1,11 +1,15 @@
-# WAKE_GPIO candidates
+# Advanced: GPIO wake (optional, not modelled)
+
+The default pod uses one USB-C cable (power + USB CDC serial, see
+[README.md](README.md)). The notes below are only for an extra wire that
+wakes the board from suspend.
 
 The sensor pod's WAKE line (3.3 V, active high, see
-[sensor-module.md](sensor-module.md)) must reach a GPIO that can wake the
+[README.md](README.md)) must reach a GPIO that can wake the
 board from suspend. On Rockchip SoCs that's a **GPIO0** pin: bank 0 sits in
 the PMU (always-on) power domain and stays powered in suspend. Other banks
 are switched off. **Decision (owner): physical pin 15 of the 40-pin header**
-(`WAKE_HEADER_PIN`, `WAKE_GPIO` in `src/params.py`).
+(no parameter in the model; the wire isn't modelled or checked).
 
 ## TaishanPi 3M (RK3576), 40-pin header U13
 
@@ -73,6 +77,6 @@ GPIO0_C5. Both are 3.3 V and stay powered in suspend.
 ## Device tree
 
 Whichever pin is chosen, declare it as in
-[sensor-module.md](sensor-module.md): `gpio-keys` with `wakeup-source`, input
+[README.md](README.md): `gpio-keys` with `wakeup-source`, input
 with pull-down, active high. On the 3M, pin 15 would be
 `<&gpio0 RK_PC7 GPIO_ACTIVE_HIGH>`.

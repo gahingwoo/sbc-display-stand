@@ -19,13 +19,22 @@ vertical or follows the X extrusion; segment and hook ends facing -X are cut
 at 45 degrees; pockets open at the clip ends; the lens hole is a teardrop.
 """
 
+import os
+import sys
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+for _d in (os.path.join(_HERE, "..", "..", "src"), _HERE):
+    _d = os.path.abspath(_d)
+    if _d not in sys.path:
+        sys.path.insert(0, _d)
+
 import math
 
 from build123d import Polyline, Pos, Rot, Vector, extrude, make_face
 
-import boards as B
-import params as P
-import stand as S
+import boards as B  # noqa: E402
+import clip_params as P  # noqa: E402  (core params + this add-on's)
+import stand as S  # noqa: E402
 
 LIMIT_DEG = 45.0
 

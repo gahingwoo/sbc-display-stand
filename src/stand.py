@@ -220,7 +220,7 @@ def case_layout(boards=None, thermal_check=True):
     else:
         raise ValueError(f"BOARD_SIDE must be 'right' or 'left', got {P.BOARD_SIDE!r}")
     # Vertically: as high as the wall-mount keyholes allow (one WALL below the
-    # keyhole head travel), so camera FFCs reach the top edge; else centred.
+    # keyhole head travel): the bay sits close to the top edge.
     kr0 = P.KEYHOLE_HEAD_D / 2
     keyhole_y0 = L["pocket_lcm"][3] - kr0 - P.KEYHOLE_SLOT_L - P.WALL - kr0  # head travel bottom
     by0 = min(keyhole_y0 - P.WALL, L["pocket_lcm"][3] - kr0) - P.BAY_W
@@ -1092,7 +1092,7 @@ def build_frame(L):
     return frame
 
 
-def build_back_plate(L):
+def build_back_plate(L, extra_holes=()):
     """Back plate in PRINT orientation, back-view coords: inner face on z = 0,
     collars and rib up. Use back_plate_to_assembly() to place it behind the frame."""
     x0, y0, x1, y1 = L["outline"]
@@ -1124,20 +1124,18 @@ def build_back_plate(L):
         plate -= _ef_chamfer(to_back(x), y, board_hole_d(b) / 2, 0)
     for a_, b_, c_, d_ in L["vents"]:
         plate -= _rbox(to_back(c_), b_, to_back(a_), d_, P.VENT_SLOT_W / 2 - 0.01, -1, t + 1)
-    # catch rail for the optional top module clip, along the top edge (outer face)
+    # catch rail along the top edge (outer face): the only add-on geometry in the core
     ry1 = L["outline"][3]
     rx0, rx1 = L["outline"][0] + L["outline_r"], L["outline"][2] - L["outline_r"]
-    plate += _box(to_back(rx1), ry1 - P.RAIL_W, to_back(rx0), ry1, t, t + P.CLIP_HOOK)
+    plate += _box(to_back(rx1), ry1 - P.TOP_RAIL_W, to_back(rx0), ry1, t, t + P.TOP_RAIL_H)
     kr, sw = P.KEYHOLE_HEAD_D / 2, P.KEYHOLE_SLOT_W / 2
     for x, y in L["keyholes"]:
         plate -= Pos(to_back(x), y, t / 2) * Cylinder(kr, t * 3)
         plate -= _rbox(to_back(x) - sw, y, to_back(x) + sw, y + P.KEYHOLE_SLOT_L + sw, sw - 0.01, -1, t + 1)
     plate = add_board_mounts(plate, [(b, to_back(x), y) for b, x, y in L["board_holes"]], t)
-    if P.POE_MOUNT_ENABLED:  # optional PoE splitter cradle: its M2.5 holes (src/poe_mount.py)
-        import poe_mount as PM
-        for x, y in PM.mount_layout(L)["screws"]:
-            plate -= Pos(to_back(x), y, t / 2) * Cylinder(P.SCREW_CLEAR_D / 2, t * 3)
-            plate -= _ef_chamfer(to_back(x), y, P.SCREW_CLEAR_D / 2, 0)
+    for x, y, d in extra_holes:  # through holes asked for by a caller (e.g. an add-on's variant)
+        plate -= Pos(to_back(x), y, t / 2) * Cylinder(d / 2, t * 3)
+        plate -= _ef_chamfer(to_back(x), y, d / 2, 0)
     if L.get("feet"):
         import case_feet
         plate = case_feet.add_feet(plate, L, "back_plate")
@@ -1225,11 +1223,11 @@ def split_x(part, x, names):
     return left, right
 
 
-def build_display_case(boards=None):
+def build_display_case(boards=None, extra_holes=()):
     """Returns dict with layout, unsplit parts, split parts, assembly, notes."""
     L = case_layout(boards)
     frame = build_frame(L)
-    back = build_back_plate(L)
+    back = build_back_plate(L, extra_holes)
     frame_l, frame_r = split_lap(frame, L, ("frame_left", "frame_right"))
     # back plate is in back-view coords: front-left half is back-view right.
     back_r, back_l = split_x(back, to_back(L["split_back"]), ("back_plate_right", "back_plate_left"))
@@ -1391,7 +1389,7 @@ def _teardrop_cutter(origin, axis, r, depth, tip=(1, 0, 0)):
     return extrude(td, amount=depth)
 
 
-def build_stand(C=None):
+def build_stand(C=None, extra_masses=None):
     """Stand part + tip-over check. Returns a dict with the part (world
     coords), the print-oriented part, the world assembly and the report."""
     C = C or build_display_case()
@@ -1420,9 +1418,8 @@ def build_stand(C=None):
     by = (L["bay"][1] + L["bay"][3]) / 2
     wy, wz = _world_yz(by, -P.PLATE_T - P.STANDOFF_H, dz)
     items.append((P.MASS_BOARD, (bx, wy, wz)))
-    if P.POE_MOUNT_ENABLED:  # optional PoE splitter + cradle (src/poe_mount.py)
-        import poe_mount as PM
-        items += PM.mass_items(L, dz)
+    if extra_masses is not None:  # caller-supplied payload, e.g. an add-on: callable(L, dz) -> [(g, (x, y, z))]
+        items += extra_masses(L, dz)
     m_pay, com_pay = _com(items)
 
     case_low = min(p.bounding_box(optimal=True).min.Z for p in case_parts + glass)

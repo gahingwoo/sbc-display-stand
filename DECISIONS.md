@@ -411,3 +411,70 @@ of each section. Numbers come from `export.py` output unless noted.
     (231.0, 146.1), (9.5, 145.1); display centre 59 mm and bay centre 38 mm
     inside the feet; standing, the feet stay above the case's lowest point
     (asserted), so the stand is unchanged.
+
+## Core and add-ons (scope cut)
+
+70. **Core vs add-ons** — original: the top clip, sensor pod, standalone
+    base and PoE mount lived in src/ and were built and checked by
+    `export.py` with the case → problem: the core got bloated; the first
+    sample only needs to verify the core → decision: the core is the frame,
+    back plate, board tray (3M / 1M / Pi / driver board), stand, keyholes and
+    case feet. `export.py` builds only these and `docs/BOM.md` lists only
+    these. Add-ons moved to `addons/<name>/`, each with its own parameter
+    file, export script, checks and `BOM.md`. Their checks run only when
+    their script runs → reason: owner — "the core got bloated; the first
+    version only verifies the core".
+    Moved:
+    - `src/top_clip.py` → `addons/top-clip/` (params `TOP_CLIP_*`,
+      `CLIP_*`, `CAM_*`, `CAM_FPC_LEN_BOARD` → `clip_params.py`; checks: snap
+      strain, camera FFC reach, clip/case interference);
+    - `src/sensor_pod.py` → `addons/sensor-pod/` (`SENSOR_MCU`,
+      `MCU_BOARDS`, `QWIIC_*`, `MMWAVE_*`, `LIGHT_PIPE_D`, `POD_*` →
+      `pod_params.py`; checks: pod fit in clip and base);
+    - `src/poe_mount.py` → `addons/poe-mount/` (`POE_*` → `poe_params.py`;
+      all its checks).
+
+    Removed from the core:
+    - the PoE hooks in `build_back_plate` / `build_stand`, replaced by the
+      generic `extra_holes` / `extra_masses` arguments;
+    - the clip-variant previews and the camera / wake drawing in
+      `tools/previews.py`;
+    - the pod / clip / PoE rows in the core BOM.
+
+    `docs/sensor-module.md` → `addons/sensor-pod/README.md`;
+    `docs/wake-gpio.md` → `addons/sensor-pod/wake-gpio.md`.
+71. **Top-edge band** — original: the board tray and the feet kept clear of
+    the top clip's snap arm using clip parameters → problem: core code
+    would depend on an add-on → decision: the core keeps only the rail
+    (`TOP_RAIL_W`, `TOP_RAIL_H`) and a free band below it, `TOP_EDGE_KEEP` =
+    rail + `TOP_EDGE_GAP` + WALL + rail height, which is the same geometry as
+    before. `clip_params.py` asserts that the snap arm fits the band. No
+    holes → reason: "keep only what the clip needs to hook on".
+72. **PoE back plate as an add-on variant** — original: `POE_MOUNT_ENABLED`
+    added four holes to the core back plate → problem: an add-on reservation
+    in the core → decision: the core back plate never has them; the PoE
+    add-on exports its own `back_plate_left_poe` (the core half built with
+    `extra_holes`) and checks tipping with `extra_masses` → reason: the core
+    stays the same whether or not the add-on is used.
+73. **Sensor pod: one USB-C cable** — original: a 3-wire wake lead (5V, GND,
+    WAKE) to the 40-pin header / BL_EN, WiFi / BLE for data (44, 53, 54) →
+    problem: too many wires, too fiddly; the pod needs a power cable anyway
+    → decision: one USB-C cable from the MCU to a USB host port on the
+    board, carrying power and USB CDC serial (default). BLE is the
+    alternative (same cable, power only). WiFi / ESPHome is a third,
+    optional mode, not the default → reason: a USB cable is the fewest
+    wires. Removed:
+    - `WAKE_LEAD_LEN`, `WAKE_GPIO`, `WAKE_HEADER_PIN`;
+    - `sensor_pod.wake_routes()` and its checks;
+    - the pod's 3-wire notch;
+    - the wake lead in the previews.
+
+    Added: `addons/sensor-pod/usb_route.py`, which checks the cable from the
+    clip to each board's USB host port (length, stand, plug spaces). The USB
+    host ports were read from the 3M and 1M PCBs and the Pi 5 drawing. GPIO
+    wake (3M pin 15) stays only as an advanced note in `wake-gpio.md`. The
+    driver board has no USB host, so in that mode the pod uses its own 5 V
+    and BLE / WiFi.
+74. **Previews and BOM split** — the core previews show one board per file
+    (`preview_mode_<board>.svg`) and no add-ons; each add-on writes its
+    own previews and BOM → reason: same as 70.

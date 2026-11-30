@@ -53,9 +53,9 @@ def collar_top():
 
 
 def clip_arm_low_y(L):
-    """Lowest Y of the top clip's snap arm hook (top_clip.build_clip:
-    y_c - T - H, with y_c = outline top - RAIL_W - CLIP_GAP)."""
-    return L["outline"][3] - P.RAIL_W - P.CLIP_GAP - P.CLIP_ARM_T - P.CLIP_HOOK
+    """Lowest Y of the top-edge band kept free for an add-on hook
+    (params.TOP_EDGE_KEEP)."""
+    return L["outline"][3] - P.TOP_EDGE_KEEP
 
 
 def tray_layout(L):
@@ -73,14 +73,14 @@ def tray_layout(L):
     right_ribs = [r[0] for r in L["ribs"] if r[0] > (ox0 + ox1) / 2]
     x1 = (min(right_ribs) if right_ribs else ox1 - L["outline_r"]) - g
     # Y: down to the bottom frame screws' washers, up to CLIP_GAP below the
-    # top clip's snap arm (the top screws get pads in the arm gaps).
+    # top-edge band (the top screws get pads in the arm gaps).
     supports = [(x, y) for x, y in L["frame_screws"] if x0 + hr <= x <= x1 - hr + 1e-9]
     ys = sorted({round(y, 6) for _, y in supports})
     if len(ys) < 2:
         raise AssertionError(f"board tray: needs frame screws in two rows inside X {x0:.2f}..{x1:.2f}, got {supports}")
     y0 = max(min(ys) - hr, oy0)
-    y1 = clip_arm_low_y(L) - P.CLIP_GAP
-    rail_y0 = oy1 - P.RAIL_W
+    y1 = clip_arm_low_y(L) - P.TOP_EDGE_GAP
+    rail_y0 = oy1 - P.TOP_RAIL_W
     pad_y1 = rail_y0 - g  # pads stop TRAY_GAP below the clip catch rail
     box = (x0, y0, x1, y1)
     openings = []
@@ -320,7 +320,7 @@ def check_tray(L, boards=None):
     for r in L["ribs"]:
         if S._overlap(S._grow(r, P.TRAY_GAP - 1e-6), T["box"]):
             bad.append(f"tray overlaps the edge rib {r}")
-    if T["pad_y1"] > oy1 - P.RAIL_W - P.TRAY_GAP + 1e-9 or y1 > clip_arm_low_y(L) - P.CLIP_GAP + 1e-9:
+    if T["pad_y1"] > oy1 - P.TOP_RAIL_W - P.TRAY_GAP + 1e-9 or y1 > clip_arm_low_y(L) - P.TOP_EDGE_GAP + 1e-9:
         bad.append("tray reaches the clip rail / snap arm")
     sr = L["stand_rect"]
     if sr and S._overlap(S._grow(sr, P.TRAY_GAP - 1e-6), T["box"]):

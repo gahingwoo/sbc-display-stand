@@ -1,4 +1,4 @@
-"""Sensor pod: a modular sensor box (ESP32-C3/C6 + ESPHome) that clips into
+"""Sensor pod: a modular sensor box (ESP32-C3/C6) that clips into
 the top module clip or into its own standalone base.
 
 Slots along X (POD_SLOTS): temp/humidity, ambient light, mmWave, MCU.
@@ -9,7 +9,8 @@ Slots along X (POD_SLOTS): temp/humidity, ambient light, mmWave, MCU.
     MCU (heat).
   - mmWave (UART): no screws, inserts or bosses in front of it; held against
     the front wall by posts on the lid.
-  - MCU: held by lid posts; USB-C notch for flashing in the end wall.
+  - MCU: held by lid posts; USB-C notch in the end wall for its one cable
+    (power + USB CDC serial to the board; BLE / WiFi as alternatives).
 An empty slot changes nothing structurally: walls, bosses and posts are
 always there.
 
@@ -18,12 +19,21 @@ z = 0, front face at z = D_tray. Printed front face down (no overhangs: open
 back, holes through the front wall are vertical); lid printed flat.
 """
 
+import os
+import sys
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+for _d in (os.path.join(_HERE, "..", "..", "src"), _HERE):
+    _d = os.path.abspath(_d)
+    if _d not in sys.path:
+        sys.path.insert(0, _d)
+
 import math
 
 from build123d import Align, Cylinder, Pos, Rot, Vector
 
-import params as P
-import stand as S
+import pod_params as P  # noqa: E402  (core params + this add-on's)
+import stand as S  # noqa: E402
 
 
 def pod_layout():
@@ -116,11 +126,10 @@ def build_pod(L):
     pod -= Pos(lx, ly, D - T / 2) * Cylinder(P.LIGHT_PIPE_D / 2, T * 3)  # light pipe
     for a, b, c, d in L["vents"]:  # temp/humidity vents in the front wall
         pod -= S._rbox(a, b, c, d, P.VENT_SLOT_W / 2 - 0.01, D - T - 1, D + 1)
-    # USB-C notch for the MCU (flashing), open to the back; wake-lead notch
+    # USB-C notch for the MCU's cable (power + USB CDC serial: the one cable), open to the back
     ca, cb = L["slots"]["mcu"]
     usb_w, usb_h = 9.0, 3.5  # ASSUMED: USB-C plug opening
     pod -= S._box(W - T - 1, H / 2 - usb_w / 2, W + 1, H / 2 + usb_w / 2, -1, usb_h + 1)
-    pod -= S._box(cb - 6, -1, cb - 1, T + 1, -1, 3)  # 3-wire lead exit at the bottom, next to the MCU
     pod.label = "sensor_pod"
     return pod
 
@@ -166,7 +175,7 @@ def build_standalone(L):
     CLIP_GAP), open at the front and the top, on a foot plate, with a keyhole
     in the back wall for wall mounting. Coords: x along, y up, z front;
     printed foot down (standalone_to_print)."""
-    T, g = P.WALL, P.CLIP_GAP
+    T, g = P.WALL, P.TOP_EDGE_GAP  # same bay fit as the clip
     W, H, D = P.POD_OUTLINE
     iw, idp = W + 2 * g, D + 2 * g
     foot_d = idp + 2 * T + 30.0  # ASSUMED: foot reaches 30 mm in front of the cradle
@@ -192,51 +201,3 @@ def standalone_to_print(base):
     p = Pos(-bb.min.X, -bb.min.Y, -bb.min.Z) * p
     p.label = base.label
     return p
-
-
-def wake_routes(L_case, clip, boards=None):
-    """3-wire lead (5V, GND, WAKE) from the pod in the clip to the board:
-    dev boards -> 40-pin header (GPIO WAKE_GPIO, 5V, GND); driver board ->
-    BL_EN pad. Route: along the top edge to above the target, then straight
-    down the back plate; must not run over the stand footprint; length
-    (incl. the drop from the clip to the plate and up onto the board) <=
-    WAKE_LEAD_LEN."""
-    import boards as B
-    boards = boards if boards is not None else B.ENABLED_BOARDS
-    y_top = L_case["outline"][3]
-    problems, warnings, ok = [], [], []
-    hop = P.CLIP_GAP + P.WALL + P.STANDOFF_H + P.PCB_T + 10.0  # ASSUMED 10: pod exit -> plate
-    sr = L_case["stand_rect"]
-    for variant in ("sensors_only", "both"):
-        x0, x1 = clip["spans"][variant]
-        pod_x0 = x1 - P.WALL - P.POD_OUTLINE[0] if variant == "sensors_only" else x0 + P.WALL
-        exit_x = pod_x0 + pod_layout()["slots"]["mcu"][1] - 3.5
-        for b in boards:
-            if b.connectors is None:
-                warnings.append(f"{b.name}: 40-pin header position unknown (TODO), wake lead not checked")
-                continue
-            tgt = [c for c in b.connectors if c.kind in ("header40", "bl_en", "exp39")]
-            if not tgt:
-                continue
-            c = tgt[0]
-            tx, ty = S.bay_map(L_case["board_origin"], (c.rect[0] + c.rect[2]) / 2, (c.rect[1] + c.rect[3]) / 2)
-            length = abs(exit_x - tx) + (y_top - ty) + hop
-            what = {"header40": "WAKE_GPIO/5V/GND", "bl_en": "BL_EN",
-                    "exp39": "39P expansion FPC via a breakout: WAKE_GPIO/5V/GND"}[c.kind]
-            tag = f"{variant} -> {b.name} {c.name} ({what})"
-            if c.kind == "exp39" and variant == "sensors_only":
-                warnings.append(f"{b.name}: no 40-pin header; the wake lead needs a 39P 0.3 FPC breakout on "
-                                f"{c.name} (TODO: pick part)")
-            issues = []
-            if length > P.WAKE_LEAD_LEN:
-                issues.append(f"{length:.0f} mm > WAKE_LEAD_LEN {P.WAKE_LEAD_LEN:g}")
-            if sr and sr[0] < tx < sr[2] and ty < sr[3]:
-                issues.append("drops over the stand footprint")
-            if issues:
-                problems.append(f"{tag}: " + "; ".join(issues))
-            else:
-                ok.append(f"{tag}: {length:.0f} mm (along the top edge, then down at X {tx:.1f})")
-    for b in boards:
-        if any(c.kind in ("header40", "exp39") for c in (b.connectors or ())) and P.WAKE_GPIO.get(b.name) is None:
-            warnings.append(f"WAKE_GPIO for {b.name} is TODO (owner decides)")
-    return problems, warnings, ok

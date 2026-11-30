@@ -1,4 +1,8 @@
-"""Build every part that can be built and write STEP + STL to out/.
+"""Build the CORE parts and write STEP + STL to out/.
+
+Core: frame, back plate, board tray, stand (with keyholes and case feet),
+test pieces. Optional add-ons (top clip, sensor pod + standalone base, PoE
+mount) are NOT built here: each has its own script in addons/<name>/export.py.
 
 Usage:
     .venv/bin/python export.py            # export what is buildable, list what is blocked
@@ -10,7 +14,7 @@ Outputs:
   back_plate_test (STEP + STL): small plate to test-print bosses and inserts
   corner_test_c015/c025/c035 (STEP + STL): 30 x 30 frame corner per clearance
   strip_test_c015/c025/c035 (STEP + STL): thin strip across the glass short edge
-  poe_mount (STEP + STL, print orientation): optional PoE splitter cradle
+  board_tray, stand (STEP + STL)
 
 Each file is checked: valid solid, STEP re-imports with the same volume,
 STL has triangles; every STL part fits the bed and has no overhangs.
@@ -27,9 +31,6 @@ from build123d import Pos, export_step, export_stl, import_step  # noqa: E402
 import boards as B  # noqa: E402
 import params as P  # noqa: E402
 import stand as S  # noqa: E402
-import top_clip as TC  # noqa: E402
-import sensor_pod as SP  # noqa: E402
-import poe_mount as PM  # noqa: E402
 import board_tray as BT  # noqa: E402
 import case_feet as CF  # noqa: E402
 
@@ -292,146 +293,6 @@ def export_stand(C):
     return R
 
 
-def export_top_clip(C):
-    """Optional top module clip: all four variants are exported (separate,
-    optional parts); TOP_CLIP_ENABLED only puts one into the full assembly."""
-    print(f"\n[top module clip (optional, TOP_CLIP_ENABLED = {P.TOP_CLIP_ENABLED})]")
-    L = C["layout"]
-    T = TC.clip_layout(L)
-    eps, calc = T["strain"]
-    print(f"  snap arm: cantilever, t {P.CLIP_ARM_T:g}, undercut {P.CLIP_HOOK:g}, free length {P.CLIP_ARM_L:g}: {calc}")
-    if T["cam_range"]:
-        lo, hi = T["cam_range"]
-        for bname, b in T["boards"].items():
-            path = b[0]
-            print(f"  camera FFC ({TC.cam_fpc_len(bname):g} mm) from {bname} {path[0].name}: camera X allowed "
-                  f"{lo:.1f}..{hi:.1f}, chosen {T['cam_x']:.1f} ({TC.camera_length(path, T['cam_x'], L['outline'][3]):.1f} mm)")
-    for w in T["warnings"]:
-        print("  WARNING", w)
-    print("  driver board mode has no CSI: use sensors_only or blank")
-    print(f"  front lip stays {T['lip_on_ink']:.1f} mm above the visible area (on the ink border)")
-    case = [C["frame"], C["back_asm"]] + C["dummy"] + ([C["tray"]] if C["tray"] is not None else [])
-    for v in P.TOP_CLIP_VARIANTS:
-        part = TC.build_clip(L, T, v)
-        hits = S.interference([part], case)
-        x0, x1 = T["spans"][v]
-        print(f"  {v}: X {x0:.1f}..{x1:.1f}, snap arm segments "
-              + ", ".join(f"{a:.1f}..{b:.1f}" for a, b in T["segments"][v])
-              + "; interference: " + ("none" if not hits else "; ".join(f"{a} x {b} {vv:.2f}" for a, b, vv in hits)))
-        if hits:
-            raise RuntimeError(f"top clip {v} interferes with the case")
-        write_step(part, part.label)
-        write_stl(TC.clip_to_print(part), part.label)
-    return T
-
-
-def export_sensor_pod(C, T):
-    """Sensor pod (tray + lid) and its standalone base; fit checks in the
-    clip bays and the base; hardware-wake lead routes in both modes."""
-    print(f"\n[sensor pod (ESP32-{P.SENSOR_MCU}, ESPHome; data over WiFi/BLE to Home Assistant)]")
-    PL = SP.pod_layout()
-    W, H, D = P.POD_OUTLINE
-    print(f"  pod {W:.1f} x {H:.1f} x {D:.1f} (incl. lid); slots: "
-          + ", ".join(f"{k} x {a:.1f}..{b:.1f}" for k, (a, b) in PL["slots"].items()))
-    print(f"  temp/humidity {PL['temp_mcu_dist']:.1f} mm from the MCU; no metal in front of the mmWave (asserted); "
-          f"light pipe d{P.LIGHT_PIPE_D:g}; {len(PL['vents'])} vent slot(s) front + lid")
-    pod, lid, base = SP.build_pod(PL), SP.build_lid(PL), SP.build_standalone(PL)
-    L = C["layout"]
-    for v in ("sensors_only", "both"):  # pod placed in the clip bay
-        clip = TC.build_clip(L, T, v)
-        zl = TC._z_levels(L)
-        x0, x1 = T["spans"][v]
-        px = x1 - P.WALL - W if v == "sensors_only" else x0 + P.WALL
-        yf1 = L["outline"][3] + P.CLIP_GAP + P.WALL
-        place = Pos(px, yf1, zl["bay_back"] + P.POD_LID_T)
-        hits = S.interference([place * pod, place * lid], [clip, C["frame"], C["back_asm"]]
-                              + ([C["tray"]] if C["tray"] is not None else []))
-        print(f"  in top_clip_{v}: " + ("fits, no interference" if not hits else
-              "; ".join(f"{a} x {b} {vv:.2f}" for a, b, vv in hits)))
-        if hits:
-            raise RuntimeError(f"sensor pod does not fit top_clip_{v}")
-    place = Pos(P.CLIP_GAP, P.WALL, P.CLIP_GAP + P.POD_LID_T)
-    hits = S.interference([place * pod, place * lid], [base])
-    print("  in sensor_pod_standalone: " + ("fits, no interference" if not hits else str(hits)))
-    if hits:
-        raise RuntimeError("sensor pod does not fit the standalone base")
-    write_step(pod, pod.label)
-    write_stl(SP.pod_to_print(pod, PL), pod.label)
-    write_step(lid, lid.label)
-    write_stl(SP.lid_to_print(lid), lid.label)
-    write_step(base, base.label)
-    write_stl(SP.standalone_to_print(base), base.label)
-    print("  hardware wake lead (5V, GND, WAKE):")
-    problems, warnings, ok = SP.wake_routes(L, T)
-    for line in ok:
-        print("  OK     ", line)
-    for line in problems:
-        print("  FAILED ", line)
-    for line in sorted(set(warnings)):
-        print("  WARNING", line)
-    return problems
-
-
-def export_poe_mount(C):
-    """Optional PoE splitter cradle. Built and checked with POE_MOUNT_ENABLED
-    switched on for this section only (back plate holes, tip check with the
-    splitter mass, table, stand, cable route); the default parts written
-    above are built with the switch as set in params.py."""
-    print(f"\n[PoE splitter mount (optional, POE_MOUNT_ENABLED = {P.POE_MOUNT_ENABLED})]")
-    saved = P.POE_MOUNT_ENABLED
-    problems = []
-    try:
-        P.POE_MOUNT_ENABLED = True
-        C2 = S.build_display_case()
-        L = C2["layout"]
-        S.board_connector_report(L)  # FFC bands for the route check
-        M = PM.mount_layout(L)
-        sw, sl, sh = P.POE_SPLITTER
-        x0, y0, x1, y1 = M["footprint"]
-        print(f"  splitter {sw:g} x {sl:g} x {sh:g} (ASSUMED, 802.3af PoE -> USB-C dongle class), RJ45 down; "
-              f"cradle {x1 - x0:.1f} x {y1 - y0:.1f} at ({x0:.2f}, {y0:.2f}), floor {M['floor']:.1f}, "
-              f"2 cable ties ({P.POE_TIE[0]:g} mm, ASSUMED), {len(M['screws'])} x M2.5x{P.POE_SCREW_L} from inside "
-              "into inserts at " + ", ".join(f"({x:.1f}, {y:.1f})" for x, y in M["screws"]))
-        for line in M["plan_checks"]:
-            print("  ", line)
-        R2 = S.build_stand(C2)  # tip-over and lateral check with the splitter + cradle masses
-        r = R2["report"]
-        for name, m, com, margin, ahead, behind in r["cases"]:
-            print(f"  tip, {name}: {m:.0f} g, CoM ({com[0]:.1f}, {com[1]:.1f}, {com[2]:.1f}), {margin:.1f} mm inside "
-                  "the support area")
-        print("  side-to-side: " + ", ".join(f"{n} {v:.1f} mm" for n, v in r["lateral"])
-              + f" (min {P.LATERAL_MARGIN:g}, asserted)")
-        wp, wo = PM.world_checks(M, R2, C2)
-        for line in wo:
-            print("  OK     ", line)
-        for line in wp:
-            print("  FAILED ", line)
-        print(f"  (a straight USB-C plug instead of the short exit would put the RJ45 plug space at "
-              f"{M['table_straight_plug']:.2f} mm: below the table, so it is not supported)")
-        rp, rw, ro = PM.usbc_routes(L, M)
-        print(f"  USB-C cable (d {P.POE_USBC_CABLE_D:g}, {P.POE_USBC_CABLE_LEN:g} mm, ASSUMED):")
-        for line in ro:
-            print("  OK     ", line)
-        for line in rp:
-            print("  FAILED ", line)
-        for line in rw:
-            print("  WARNING", line)
-        print("  WARNING driver board: the splitter takes J_USBC (power only), so video comes in over mini HDMI")
-        print("  WARNING with the splitter on the back the case no longer hangs flat on the keyholes")
-        problems = wp + rp
-        if not saved:
-            dv = C["back_plate"].volume - C2["back_plate"].volume
-            print(f"  back plate gets the {len(M['screws'])} M2.5 holes only when enabled ({dv:.1f} mm^3); "
-                  "the default parts above are built without them")
-        part = PM.build_mount(M)
-        pp = PM.mount_to_print(part)
-        write_step(pp, part.label)
-        write_stl(pp, part.label)
-    finally:
-        P.POE_MOUNT_ENABLED = saved
-    return problems
-
-
 def main():
     strict = "--strict" in sys.argv
     OUT.mkdir(exist_ok=True)
@@ -456,9 +317,6 @@ def main():
         print("  WARNING", line)
 
     R = export_stand(C)
-    T = export_top_clip(C)
-    problems = problems + export_sensor_pod(C, T)
-    problems = problems + export_poe_mount(C)
 
     print("\n[deflection: board pressed with BOARD_PRESS_N]")
     d = S.plate_deflection(L)

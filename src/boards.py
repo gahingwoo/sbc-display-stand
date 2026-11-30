@@ -306,8 +306,8 @@ ESP32_P4 = Board(
 #    outer edge (front view right). Top side (away from the back plate): on
 #    the bottom side the plugs would pass 0.1 mm over the back plate's edge
 #    rib. Housings ASSUMED: USB-C 8.94 x 7.35 x 3.26, mini HDMI 11.2 x 7.5 x 3.4.
-#  - BL_EN: backlight-enable input pad (3.3 V logic), for the sensor pod's
-#    wake line; position ASSUMED.
+#  - BL_EN: backlight-enable input pad (3.3 V logic), for an optional external
+#    backlight switch; position ASSUMED.
 _TSPI_FPC2 = (12.354 - 5.502, 53.346 - 1.598, 12.354 + 5.502, 53.346 + 1.953)
 _TSPI_FPC3 = (4.541 - 4.409, 28.379 - 3.701, 4.541 + 1.501, 28.379 + 3.701)
 DRIVER_BOARD = Board(

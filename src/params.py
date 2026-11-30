@@ -362,104 +362,16 @@ def check_display_stack():
 
 
 # ---------------------------------------------------------------------------
-# Top module clip (optional part, off by default): clips onto the top edge of
-# the case, outside the glass (the cover glass covers the whole front and its
-# border is opaque ink, so a camera can't look through it). PETG.
+# Top edge: the only add-on geometry in the core. A catch rail along the top
+# edge of the back plate's outer face, and a band below it kept free so an
+# add-on (addons/top-clip) can hook the rail. No holes, no routing.
 # ---------------------------------------------------------------------------
-TOP_CLIP_ENABLED = False  # brief: optional, off by default (parts still exported)
-TOP_CLIP_VARIANTS = ("camera_only", "sensors_only", "both", "blank")  # brief
-TOP_CLIP_VARIANT = "both"  # which one goes into the full assembly when enabled
-PETG_ALLOW_STRAIN = 0.04  # brief: allowable strain for the snap arm
-CLIP_GAP = 0.25  # ASSUMED: fit gap clip <-> case per side
-CLIP_HOOK = 1.0  # ASSUMED: snap undercut = rail height on the back plate
-CLIP_ARM_T = WALL  # snap arm thickness (bending direction)
-CLIP_ARM_W = 10.0  # ASSUMED: snap arm width along X
-CLIP_ARM_L = 12.0  # ASSUMED: free length of the snap arm (strain asserted)
-CLIP_FRONT_LIP = 2 * WALL  # front lip reach down over the glass border (must stay on the ink)
-CLIP_SLOT = 1.0  # ASSUMED: printable gap between the snap arm and the clip body
-RAIL_W = WALL  # catch rail on the back plate's outer face, along the top edge
-# Camera module (ASSUMED outline, e.g. a 25 x 24 mm camera board)
-CAM_MODULE = (25.0, 24.0, 9.0)  # ASSUMED: W (x) x H (y) x D (z incl. lens)
-CAM_LENS_D = 8.0  # ASSUMED: lens window diameter in the clip's front wall
-CAM_FPC_LEN = 80.0  # brief: camera FPC length, board CSI connector -> camera module
-# TaishanPi 1M: its CSI connector (FPC1, 30P 0.5) sits mid-board, so 80 mm
-# can't reach the top edge; shortest that reaches: see export ("camera FFC
-# needed"). ASSUMED: 100 mm, the next common stock length above it.
-CAM_FPC_LEN_BOARD = {"taishanpi_1m": 100.0}
-CAM_FPC_EXIT = 3.0  # ASSUMED: module FPC exit above the clip floor
-
-# ---------------------------------------------------------------------------
-# Sensor pod (modular; fits the top clip and the standalone base)
-# ---------------------------------------------------------------------------
-SENSOR_MCU = "C3"  # brief: ESP32-C3 running ESPHome; "C6" for Thread / Matter
-MCU_BOARDS = {  # ASSUMED: SuperMini-size boards, W (x) x H (y) x board thickness incl. parts
-    "C3": (22.5, 18.0, 4.0),
-    "C6": (25.4, 18.0, 4.0),
-}
-QWIIC_MODULE = (25.4, 25.4)  # ASSUMED (brief): 1" x 1" Qwiic boards (ambient light, temp/humidity)
-QWIIC_HOLE_INSET = 2.54  # ASSUMED: M2.5 hole centres 0.1" in from the module edges
-QWIIC_BACK_H = 3.0  # ASSUMED: Qwiic connectors behind the module PCB
-MMWAVE_MODULE = (22.0, 16.0, 3.0)  # ASSUMED: UART mmWave module (LD2410C class), W x H x T
-LIGHT_PIPE_D = 3.0  # ASSUMED: light pipe hole for the ambient light sensor (module centre)
-POD_LID_T = WALL  # back lid of the pod
-POD_SLOTS = ("temp_humidity", "ambient_light", "mmwave", "mcu")  # brief order: temp/humidity far from the MCU
-_mcu = MCU_BOARDS[SENSOR_MCU]
-POD_OUTLINE = (  # derived: W (x) x H (y) x D (z, incl. the lid)
-    2 * QWIIC_MODULE[0] + MMWAVE_MODULE[0] + _mcu[0] + 5 * WALL,
-    max(QWIIC_MODULE[1], MMWAVE_MODULE[1], _mcu[1]) + 2 * WALL,
-    WALL + BOSS_H + PCB_T + QWIIC_BACK_H + POD_LID_T,
-)
-# Hardware wake: a 3-wire lead (5V, GND, WAKE) from the pod
-WAKE_LEAD_LEN = 250.0  # ASSUMED: lead length
-# WAKE line of the sensor pod: owner's decision = 40-pin header PHYSICAL pin 15
-# (docs/wake-gpio.md). Per board, from the vendor PCBs:
-#   taishanpi_3m: U13 pin 15 -> R486 -> GPIO0_C7 (ball 1Y23); in the PMUIO1 part
-#     of the RK3576 symbol, PMUIO1_VCC = VCC_3V3_S3 (3.3 V, on in suspend);
-#     net GPIO0_C7 reaches only R486 and the SoC.
-#   raspberry_pi: pin 15 = GPIO22 (standard 40-pin pinout).
-#   taishanpi_1m: no 40-pin header -> TODO: FPC5 pin 38 GPIO0_A5 or pin 39
-#     GPIO0_C5 (both RK3566 PMU domain, VCC3V3_PMU), owner decides.
-#   driver_board: TP_BL_EN, no GPIO.
-WAKE_HEADER_PIN = 15
-WAKE_GPIO = {"taishanpi_3m": "GPIO0_C7", "raspberry_pi": "GPIO22",
-             "taishanpi_1m": None}  # None = TODO (see above)
-
-# ---------------------------------------------------------------------------
-# PoE splitter (optional part, off by default): a printed cradle on the back
-# plate's outer face for a small 802.3af PoE -> USB-C 5 V splitter, RJ45
-# entry facing DOWN (front -y). Held by 2 cable ties, no glue; the cradle is
-# screwed to the back plate from inside (M2.5 into heat-set inserts). Only
-# when enabled does the back plate get the cradle's screw holes.
-# Layout, checks and cable route: src/poe_mount.py.
-# ---------------------------------------------------------------------------
-POE_MOUNT_ENABLED = False  # brief: optional, off by default (the part is still exported)
-# Splitter body envelope W (x) x L (y, RJ45 end -> USB-C end) x H (z, off the plate).
-# ASSUMED: compact 802.3af PoE -> USB-C 5 V splitter dongles (plastic body,
-# RJ45 jack on one end, USB-C out on the other). Upper envelope of the
-# listings found: Adafruit 4552 ~82 x 28.5 x 23.2, a generic 48 V -> 5 V USB-C
-# unit 80 x 27 x 22, Waveshare POE-SPLITTER-TYPE-C 86 x 30 x 25. Not measured:
-# measure the part you buy.
-POE_SPLITTER = (30.0, 86.0, 25.0)  # ASSUMED (see above)
-POE_SPLITTER_MASS = 80.0 * MASS_SAFETY  # ASSUMED: no weight published; 80 g errs heavy for a
-                                        # plastic dongle, x MASS_SAFETY
-POE_FIT_CLEARANCE = 0.5  # ASSUMED: per side, splitter -> cradle walls (loose: the ties clamp it)
-# RJ45 plug in the splitter's bottom end (jack centred on the end face, ASSUMED):
-POE_RJ45_PLUG = (14.0, 12.0, 25.0)  # ASSUMED: W (x) x T (z) x rigid length (8P8C plug ~21-23 + short
-                                    # boot); PLUG_BEND_SPACE follows it before the cable bends
-# USB-C out of the splitter's top end (centred on the end face, ASSUMED): an
-# integral pigtail's strain relief or a right-angle USB-C plug head. A straight
-# USB-C plug (PLUGS["usb_c"], 22 long) does not fit the plate height (see
-# DECISIONS.md), so the cradle is drawn for this short exit.
-POE_USBC_EXIT = (PLUGS["usb_c"][0], PLUGS["usb_c"][1], 10.0)  # W x T reuse the USB-C plug overmold;
-                                                              # length 10 ASSUMED
-POE_USBC_CABLE_D = 4.0  # ASSUMED: USB-C cable outer diameter (typical 3.5-4.5)
-POE_USBC_CABLE_LEN = 500.0  # ASSUMED: splitter -> board power input (a common 0.5 m cable; most
-                            # integral pigtails are shorter: then a USB-C extension, TO VERIFY)
-POE_END_LIP_H = 3.0  # ASSUMED: end stops above the cradle floor, below the RJ45 / USB-C openings
-                     # (asserted against the centred plug envelopes)
-POE_TIE = (3.6, 1.2)  # ASSUMED: common 3.6 mm nylon cable tie, width x thickness
-POE_TIE_CLEARANCE = 0.2  # ASSUMED: per side, tie -> printed tunnel
-POE_SCREW_L = 8  # M2.5 from inside the case into the cradle's inserts; checked in poe_mount.py
+TOP_RAIL_W = WALL  # rail width (y)
+TOP_RAIL_H = 1.0  # ASSUMED: rail height off the outer face = an add-on's snap undercut
+TOP_EDGE_GAP = 0.25  # ASSUMED: fit gap an add-on keeps to the case, per side
+TOP_EDGE_KEEP = TOP_RAIL_W + TOP_EDGE_GAP + WALL + TOP_RAIL_H  # derived: band below the top edge
+#   (outer face) kept free of tray / feet: rail + gap + a WALL-thick hook arm + its undercut.
+#   addons/top-clip asserts its snap arm fits in it.
 
 # ---------------------------------------------------------------------------
 # Board tray (owner decision): the board's standoffs sit on a separate printed

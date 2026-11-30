@@ -11,11 +11,10 @@ Supported boards (one fitted at a time, on the back):
 - Display driver board (USB-C / mini HDMI in, MIPI-DSI out; not designed yet,
   only its constraints)
 
-Optional modules (off by default):
-
-- Top clip: camera, sensor pod, both, or blank
-- Sensor pod (also stands alone)
-- PoE splitter mount
+The core is the frame, the back plate, the board tray, the stand, the wall
+keyholes and the case feet. `export.py` builds and checks only the core.
+Optional add-ons live in [addons/](addons/), each with its own parameters,
+export script, checks and BOM (see the last section).
 
 The display is a 10.1" MIPI-DSI touch module (CC10128007-31C, 800×1280,
 ILI9881C). The model is written in Python with
@@ -123,43 +122,6 @@ The frame halves meet in a **45° stepped lap** (±2 mm) with **2 dowel pins**
 thin for a pin with WALL around it. It gets a pad in the gap layer behind
 the LCM, outside the LCM's projection, like the frame bosses. The 45° ramp
 prints without supports.
-
-### Top module clip (optional)
-
-A separate PETG part clips onto the case's top edge, outside the glass:
-the cover glass covers the whole front and its border is opaque, so a
-camera can't sit behind it. There are four variants, exported as
-`top_clip_camera_only`, `_sensors_only`, `_both` and `_blank`.
-`TOP_CLIP_ENABLED` (off by default) only puts one into the full assembly.
-
-- A cantilever snap arm catches under a rail along the back plate's top
-  edge. Its strain is computed and asserted: 2.5 % < 4 %.
-- The arm segments skip the frame screw heads and the camera FFC.
-- The camera FFC (`CAM_FPC_LEN` 80 mm) from TaishanPi FPC5 sets where the
-  camera may sit: X 145.3–159.8 (asserted).
-- Raspberry Pi CSI: TODO. **Driver board mode has no CSI: use
-  `sensors_only` or `blank`.**
-- The module outlines (`CAM_MODULE`, `POD_OUTLINE`) are ASSUMED.
-
-### Sensor pod (optional)
-
-A modular sensor box (`sensor_pod` + `sensor_pod_lid`): ESP32-C3 (or C6)
-running ESPHome, two Qwiic slots (ambient light, temperature / humidity) and
-a UART mmWave slot. Data goes over WiFi / BLE to Home Assistant, not USB. A
-3-wire lead (5V, GND, WAKE) wakes the dev board through a 40-pin GPIO
-(`WAKE_GPIO`: TODO), or turns on the driver board's backlight through
-BL_EN. The pod fits the top clip or `sensor_pod_standalone` (desk or wall).
-See [docs/sensor-module.md](docs/sensor-module.md).
-
-There is no speaker on purpose: every board does audio differently.
-
-### PoE splitter mount (optional)
-
-`poe_mount`: a printed cradle left of the stand for a small 802.3af PoE →
-USB-C splitter (outline ASSUMED), RJ45 facing down, held by 2 cable ties and
-screwed on from inside (4 × M2.5 × 8 into inserts). `POE_MOUNT_ENABLED` (off
-by default) only adds the 4 holes to the back plate and the masses to the
-tip check; the part is always exported and checked. See DECISIONS.md 56–62.
 
 ### Wall mounting
 
@@ -277,8 +239,9 @@ The boards sit on purchased **M2.5 brass hex standoffs**, `STANDOFF_HEX_AF`
   above the plate, 1.6 mm above the tray, asserted ≥ 1.0). The touch FPC
   and its 6P adapter lie on the tray top.
 - The outline stops at the bay's left edge (the stand is one WALL further
-  left), `TRAY_GAP` before the right edge rib, and `CLIP_GAP` below the top
-  clip's snap arm; the top screw pads sit in the arm gaps, below the rail.
+  left), `TRAY_GAP` before the right edge rib, and `TOP_EDGE_GAP` below the
+  top-edge band (`TOP_EDGE_KEEP`, kept free for an add-on hook); the top
+  screw pads reach up to just below the rail.
 - Deflection (asserted): `BOARD_PRESS_N` 20 N on the 4 standoffs of one
   board (every board set is tried, the worst governs), grillage model of
   the tray with its openings, pinned at the 4 screws, back plate ignored:
@@ -378,7 +341,7 @@ the design rules to
   keep-out are unknown (TODO in `boards.py`). These are WARNINGs and never
   fail the export. The panel is 31-pin, so a Pi needs an adapter board.
 
-### Added in phases 2–5 (ASSUMED / TODO, check on real parts)
+### Board bay and driver board (ASSUMED / TODO)
 
 - **Board bay**: `BOARD_TOP_H` 17 mm (tallest part on the board top) is
   ASSUMED. Check it against the board and the plugs.
@@ -386,15 +349,6 @@ the design rules to
   the plug overmolds (`PLUGS`) are ASSUMED. Lying flat, the plugs reach about
   5 mm below the board top; the case feet (see "Case feet" below) keep them
   15 mm off the table (asserted). See docs/driver-board-constraints.md.
-- **Top clip**: snap strain 2.5 % (≤ 4 % allowed) is computed from PETG
-  data; print one clip and check the snap by hand. `CAM_MODULE` and
-  `CAM_FPC_LEN` 80 mm are ASSUMED; the allowed camera X range is
-  145.3–159.8.
-- **Raspberry Pi CSI**: position TODO, camera reach not checked (warning).
-- **Sensor pod**: module sizes and holes, the light-sensor position and
-  the mmWave range through 2.4 mm PETG are ASSUMED (docs/sensor-module.md).
-- **`WAKE_GPIO`**: decided, physical pin 15 (see below and docs/wake-gpio.md).
-- **`WAKE_LEAD_LEN`** 250 mm and the 10 mm pod → plate drop are ASSUMED.
 - **BOM** (docs/BOM.md): the 31P / 6P adapters are not chosen yet, and the
   board-side M2.5 screw length assumes a 1.6 mm board.
 
@@ -408,32 +362,9 @@ the design rules to
   datasheets.
 - **1M backlight**: the current (SY7201ABC, R95 ‖ R96) is still to be
   checked against 140 mA.
-- **1M camera FFC**: it must be ≥ 92.7 mm. 100 mm is **ASSUMED**; no camera
-  or FFC spec has been chosen.
-- **1M wake lead**: needs a 39P FPC5 breakout (TODO), and the owner picks
-  GPIO0_A5 or GPIO0_C5.
 - **Raspberry Pi**: outline, holes (Ø2.7) and the header X (32.5) come from
   the Pi 5 drawing RP-008347-DS-1. The header Y, the MIPI connectors and the
   hole keep-out are not dimensioned there, so they stay TODO.
-- **`WAKE_GPIO`**: physical pin 15 (3M GPIO0_C7, PMUIO1, 3.3 V; Pi GPIO22). TODO: check that the 3M device tree doesn't mux it to I2C3 / SPI0 / SAI0.
-
-### PoE splitter mount (ASSUMED / TODO, check on real parts)
-
-- **Splitter outline** `POE_SPLITTER` 30 × 86 × 25 (upper envelope of
-  listings, not measured), mass 80 g, RJ45 jack and USB-C exit centred on
-  the end faces: ASSUMED. Measure the splitter you buy.
-- **RJ45 plug** 14 × 12 × 25 rigid: ASSUMED. The plug space ends **3.18 mm**
-  above the table (min 2): thin margin, check with your cable.
-- **USB-C exit** 10 mm (pigtail strain relief or right-angle plug head):
-  ASSUMED. A straight USB-C plug does not fit (RJ45 space would be 8 mm
-  below the table).
-- **USB-C cable** Ø4, 500 mm: ASSUMED. Route to the driver board J_USBC is
-  327 mm; most integral pigtails are shorter (then an extension).
-- **Cable ties** 3.6 × 1.2, tunnel clearance 0.2, end lips 3 mm,
-  fit 0.5 mm: ASSUMED.
-- **Power input position**: TaishanPi 3M and Raspberry Pi are TODO in
-  `boards.py`, so their route is not checked (warning).
-- With the splitter on the back the case can't hang flat on the keyholes.
 
 ### Board tray (ASSUMED / open, check on real parts)
 
@@ -539,11 +470,10 @@ Not checked, follow these when building:
 ## Previews and BOM
 
 - `tools/previews.py` writes `out/preview_case_plan.svg` (all boards),
-  `out/preview_mode_devboard.svg`, `out/preview_mode_driver.svg`,
-  `out/preview_side.svg` (section through the stand) and
-  `out/preview_clip_<variant>.svg`.
-- `tools/bom.py` writes [docs/BOM.md](docs/BOM.md), with counts taken from
-  the model.
+  `out/preview_mode_<board>.svg` (one per board) and `out/preview_side.svg`
+  (section through the stand). Core only.
+- `tools/bom.py` writes the core BOM, [docs/BOM.md](docs/BOM.md), with counts
+  taken from the model. Each add-on writes its own `addons/<name>/BOM.md`.
 
 ## Print orientation
 
@@ -575,6 +505,20 @@ Assembly:
    the M2.5 × 6 frame screws). Lay the touch FPC on the tray.
 
 Parts are joined with screws, not glue.
+
+## Optional add-ons
+
+Not part of the core: run their own scripts, which build, check and export
+them, and write their own BOMs. The core keeps only a rail along the top edge
+of the back plate for the clip to hook onto.
+
+- [Top clip](addons/top-clip/README.md): a snap-on module on the top edge
+  for a camera, the sensor pod, both, or blank.
+- [Sensor pod](addons/sensor-pod/README.md): an ESP32 box with presence,
+  light and temperature sensors. It connects with one USB-C cable (power +
+  serial) and sits in the top clip or on its own base.
+- [PoE mount](addons/poe-mount/README.md): a cradle for a PoE → USB-C
+  splitter. It comes with its own back-plate half with four holes.
 
 ## License
 

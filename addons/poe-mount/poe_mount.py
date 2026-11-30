@@ -25,13 +25,22 @@ Printing: floor down (the face against the plate on the bed). Walls are
 vertical, holes vertical, the tunnels' roofs are 45 degrees: no supports.
 """
 
+import os
+import sys
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+for _d in (os.path.join(_HERE, "..", "..", "src"), _HERE):
+    _d = os.path.abspath(_d)
+    if _d not in sys.path:
+        sys.path.insert(0, _d)
+
 import math
 
 from build123d import Align, Cone, Cylinder, Polyline, Pos, Rot, extrude, make_face
 
-import boards as B
-import params as P
-import stand as S
+import boards as B  # noqa: E402
+import poe_params as P  # noqa: E402  (core params + this add-on's)
+import stand as S  # noqa: E402
 
 
 def _prism_yz(pts, x0, x1):
@@ -71,8 +80,7 @@ def keyhole_openings(L):
 def clip_arm_zone(L):
     """Where the optional top clip's snap arm + hook sit behind the back plate
     (whole width, conservative): from the hook's lead-in up to the top edge."""
-    y_c = L["outline"][3] - P.RAIL_W - P.CLIP_GAP
-    return (L["outline"][0], y_c - P.WALL - P.CLIP_HOOK, L["outline"][2], L["outline"][3])
+    return (L["outline"][0], L["outline"][3] - P.TOP_EDGE_KEEP, L["outline"][2], L["outline"][3])
 
 
 def route_channel_y(L):
@@ -87,7 +95,7 @@ def route_channel_y(L):
 
 def mount_layout(L):
     """Every derived number of the PoE mount (front coords). Runs the plan
-    checks (asserts). Independent of POE_MOUNT_ENABLED."""
+    checks (asserts). """
     T, fit = P.WALL, P.POE_FIT_CLEARANCE
     sw, sl, sh = P.POE_SPLITTER
     tie_w = P.POE_TIE[0] + 2 * P.POE_TIE_CLEARANCE
@@ -145,7 +153,7 @@ def _obstacles(L, boards=None):
     reach = max(v[2] for v in P.PLUGS.values()) + P.PLUG_BEND_SPACE
     out = [("stand footprint", L["stand_rect"]), ("board bay", L["bay"]),
            ("bay outer-edge plug zone", (bx1, by0, bx1 + reach, by1)),
-           ("touch FPC run", L["touch_run"]["band"]), ("top clip rail", (L["outline"][0], L["outline"][3] - P.RAIL_W,
+           ("touch FPC run", L["touch_run"]["band"]), ("top clip rail", (L["outline"][0], L["outline"][3] - P.TOP_RAIL_W,
                                                                           L["outline"][2], L["outline"][3]))]
     out += [(f"{k} FPC slot collar", c) for k, c in L["collars"].items()]
     out += [("rib", r) for r in L["ribs"]]

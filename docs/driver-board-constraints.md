@@ -21,8 +21,8 @@ four standoffs, and:
 - **Touch over USB HID**, so no driver is needed on the host. The panel's touch FPC (6P, I2C
   touch controller) goes to a small MCU or a USB-HID touch bridge on the board.
 - **BL_EN input** (pad `TP_BL_EN`): backlight enable, 3.3 V logic, active high, with a pull-up
-  so the backlight is on when nothing drives it. The sensor pod's WAKE line connects here
-  (docs/sensor-module.md).
+  so the backlight is on when nothing drives it. Optional: an external switch can pull it
+  low; nothing in the case connects to it.
 - Backlight supply: the panel LED string is 12 V typ. at 140 mA ([SPEC] p.6). It needs a
   boost LED driver, dimmable, enabled by BL_EN.
 
@@ -48,7 +48,7 @@ four standoffs, and:
 - **Touch**: 6-pin, 0.5 mm pitch, ≤ 2.0 mm tall (e.g. AFC01-S06FCC-00). It goes on the **bottom
   side**, centred at **(3.09, 28.38)** like TaishanPi FPC3, with the
   FFC entering from **−X** (from above, front view). The 6P FFC extension from the touch
-  adapter is about 76 mm in plan (≤ TOUCH_EXT_LEN 100).
+  adapter is about 86 mm in plan (≤ TOUCH_EXT_LEN 100).
 - **BL_EN** pad: ASSUMED at (40, 20), bottom side. Any position that a 3-wire
   lead from the top of the case can reach works.
 
@@ -69,18 +69,18 @@ Allowed receptacle centre positions (mm along the edge, board coords, 1 mm grid)
 |---|---|---|---|---|
 | usb_c | -y: long edge y = 0 -> case outer edge (right) | bottom | **none** | flat: rib, back_plate (53); hole keep-out (61.5, 3.5) (16) |
 | usb_c | -y: long edge y = 0 -> case outer edge (right) | top | 12–53, 70–80 | hole keep-out (61.5, 3.5) (16); outside the board (10) |
-| usb_c | +y: long edge y = 56 -> towards the stand / VESA (left) | bottom | **none** | flat: VESA seat (39); hole keep-out (61.5, 52.5) (16) |
-| usb_c | +y: long edge y = 56 -> towards the stand / VESA (left) | top | 70–80 | standing: stand (42); hole keep-out (61.5, 52.5) (16) |
+| usb_c | +y: long edge y = 56 -> towards the stand / VESA (left) | bottom | **none** | flat: VESA seat (38); hole keep-out (61.5, 52.5) (16) |
+| usb_c | +y: long edge y = 56 -> towards the stand / VESA (left) | top | 12–19, 75–80 | standing: stand (39); hole keep-out (61.5, 52.5) (16) |
 | usb_c | +x: short edge x = 85 -> down (table) | bottom | 47–51 | flat: back_plate (42); outside the board (10) |
 | usb_c | +x: short edge x = 85 -> down (table) | top | 5–51 | outside the board (10) |
 | usb_c | -x: short edge x = 0 -> up (top of the case) | bottom | 12–19, 38–44 | J_TOUCH connector (16); outside the board (10) |
 | usb_c | -x: short edge x = 0 -> up (top of the case) | top | 12–44 | outside the board (10); hole keep-out (3.5, 3.5) (7) |
 | mini_hdmi | -y: long edge y = 0 -> case outer edge (right) | bottom | **none** | flat: rib, back_plate (49); hole keep-out (61.5, 3.5) (18) |
 | mini_hdmi | -y: long edge y = 0 -> case outer edge (right) | top | 13–52, 71–79 | hole keep-out (61.5, 3.5) (18); outside the board (12) |
-| mini_hdmi | +y: long edge y = 56 -> towards the stand / VESA (left) | bottom | **none** | flat: VESA seat (36); hole keep-out (61.5, 52.5) (18) |
-| mini_hdmi | +y: long edge y = 56 -> towards the stand / VESA (left) | top | 71–79 | standing: stand (40); hole keep-out (61.5, 52.5) (18) |
+| mini_hdmi | +y: long edge y = 56 -> towards the stand / VESA (left) | bottom | **none** | flat: VESA seat (35); hole keep-out (61.5, 52.5) (18) |
+| mini_hdmi | +y: long edge y = 56 -> towards the stand / VESA (left) | top | 13–19, 76–79 | standing: stand (38); hole keep-out (61.5, 52.5) (18) |
 | mini_hdmi | +x: short edge x = 85 -> down (table) | bottom | 48–50 | flat: back_plate (42); outside the board (12) |
-| mini_hdmi | +x: short edge x = 85 -> down (table) | top | **none** | standing: table (45); outside the board (12) |
+| mini_hdmi | +x: short edge x = 85 -> down (table) | top | 6–50 | outside the board (12) |
 | mini_hdmi | -x: short edge x = 0 -> up (top of the case) | bottom | 13–18, 38–43 | J_TOUCH connector (18); outside the board (12) |
 | mini_hdmi | -x: short edge x = 0 -> up (top of the case) | top | 13–43 | outside the board (12); hole keep-out (3.5, 3.5) (7) |
 
