@@ -1192,7 +1192,7 @@ def build(tmp, t_start):
         add_board(pi, "树莓派 5", "真实",
                   f"Raspberry Pi Ltd 官方 STEP：{PI5_STEP['file']}（{PI5_STEP['url']}，sha256 {PI5_STEP['sha256'][:16]}…，"
                   f"{PI5_STEP['licence']}）。网格由 {t0} 简化到 {t1} 个三角形；颜色来自 STEP。",
-                  "board_raspberry_pi_5", note="官方模型仅供外观和装配参考，不保证精度（见其 LICENSE.txt）",
+                  "board_raspberry_pi_5", note="官方模型仅供外观和装配参考，不保证精度（MIT 许可，见同目录 LICENSE-raspberry-pi-5-step.txt）",
                   bid="raspberry_pi_5")
         manifest["pi5_step"] = {k: str(v) for k, v in PI5_STEP.items() if k != "path"}
     except Exception as e:  # noqa: BLE001
@@ -1207,6 +1207,16 @@ def build(tmp, t_start):
     placeholder(B.DRIVER_BOARD, "drv", "驱动板（未设计）",
                 "驱动板还没设计：boards.DRIVER_BOARD 的外形、孔位和接口约束位置（docs/driver-board-constraints.md），"
                 "接口尺寸均为 ASSUMED")
+
+    # --- removable case feet (core part, fitted only to lie the case flat) ---
+    if C.get("feet"):
+        fp = [(f.label, f"外壳脚 {i + 1}（可拆，PETG；平放时装上）", "petg", f, (0, 0, -60))
+              for i, f in enumerate(C["feet"])]
+        for pid, _, _, _, ex in fp:
+            manifest["explode"][pid] = explode(ex)
+        write_group("case_feet", [(a, b_, c, s_) for a, b_, c, s_, _ in fp], tmp, manifest, to_world=W)
+        manifest["addons"].append({"id": "case_feet", "label": "外壳脚（可拆，平放用）", "file": "case_feet",
+                                   "needs": None})
 
     # --- optional modules ---------------------------------------------------
     print("[optional modules]")
@@ -1238,6 +1248,9 @@ def build(tmp, t_start):
     html = html.replace("__MANIFEST__", json.dumps(manifest, ensure_ascii=False, separators=(",", ":"))
                         .replace("</", "<\\/"))
     (OUT / "index.html").write_text(html, encoding="utf-8")
+    lic = REF / "rpi5" / "step" / "LICENSE.txt"  # the Pi 5 STEP's MIT licence ships next to its model
+    if lic.exists():
+        shutil.copy2(lic, OUT / "LICENSE-raspberry-pi-5-step.txt")
     (OUT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
     (OUT / "README.md").write_text(README_SNIPPET, encoding="utf-8")
 

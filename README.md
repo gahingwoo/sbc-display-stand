@@ -15,6 +15,9 @@ Supported boards, one fitted at a time:
 | Raspberry Pi 4 Model B | official drawing RP-008343-DS-1 | its 15P DSI needs an adapter to the 31P panel (TODO) |
 | Display driver board | constraint proposal, not designed | placeholder ([constraints](docs/driver-board-constraints.md)) |
 
+**3D preview:** <https://blog.gahingwoo.com/sbc-display-stand/>. It is built
+by `tools/build_viewer.py` and served from the `gh-pages` branch.
+
 Every dimension is in `src/params.py`, and every design decision is in
 [DECISIONS.md](DECISIONS.md).
 
