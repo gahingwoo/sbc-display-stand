@@ -51,8 +51,14 @@ class Board:
 
 
 # Raspberry Pi 3B+, 4B and 5 share the same footprint.
-# Source: official Raspberry Pi mechanical drawings: board 85 x 56,
-# holes on a 58 x 49 rectangle, 3.5 in from the board edge, 2.75 holes (M2.5 only).
+# Source [PI5-DRW]: "Raspberry Pi 5" mechanical drawing, Raspberry Pi Ltd,
+#   RP-008347-DS-1 (1 page, A4 1:1), downloaded 2026-11-30 from
+#   https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-mechanical-drawing.pdf
+#   (redirects to pip-assets.raspberrypi.com/.../RP-008347-DS-1-raspberry-pi-5-mechanical-drawing.pdf),
+#   sha256 5dd680d6c1f5e7aa9c7b020695e315d04aac862df82ff01d4e9041cd0668d7f2.
+#   Kept outside the repo in ~/sbc-display-stand-ref/rpi5/.
+# Read from it: board 85 x 56; holes Ø2.7 on a 58 x 49 rectangle, 3.5 in
+# from the left and bottom edges.
 _PI_EDGE = 3.5
 _PI_HOLES = [
     (_PI_EDGE, _PI_EDGE),
@@ -60,17 +66,42 @@ _PI_HOLES = [
     (_PI_EDGE, _PI_EDGE + 49.0),
     (_PI_EDGE + 58.0, _PI_EDGE + 49.0),
 ]
+# 40-pin header: centre X = 3.5 + 29 = 32.5 [PI5-DRW]. Its Y is drawn on the
+# top hole line but NOT dimensioned -> TODO.
+PI5_HEADER40_X = 32.5
+PI5_HEADER40_Y = None  # TODO: measure from drawing  (not dimensioned on [PI5-DRW])
+# Also on [PI5-DRW]: a Ø3 hole 6 below the top-right mounting hole, i.e.
+# (61.5, 46.5) (fan / heatsink); a 4-pin header (PoE) centred 6 above the
+# bottom-right hole. Not used by the case.
+PI5_EXTRA_HOLE = (61.5, 46.5, 3.0)
 
 RASPBERRY_PI = Board(
     name="raspberry_pi",
     outline=(85.0, 56.0),
     holes=_PI_HOLES,
-    pcb_hole_d=2.75,  # official drawing: 2.75 holes -> M2.5 only
-    keepout_d=None,  # TODO: measure from drawing  (keep-out around the mounting holes)
-    connectors=None,  # TODO: measure from drawing  (DSI / CSI connector positions differ
-                      # between Pi 3B+/4B/5; not dimensioned on the drawings we have)
+    pcb_hole_d=2.7,  # [PI5-DRW] Ø2.7 -> M2.5 only
+    keepout_d=None,  # TODO: measure from drawing  (the pad ring is drawn, not dimensioned on [PI5-DRW])
+    connectors=None,  # TODO: measure from drawing  ([PI5-DRW] draws the two 22-pin MIPI
+                      # CAM/DISP connectors next to the RJ45 but does not dimension them;
+                      # the header Y is not dimensioned either, see above)
     standoff_h=P.STANDOFF_H,
-    source="Raspberry Pi 3B+/4B/5 official mechanical drawing",
+    source="Raspberry Pi 5 mechanical drawing RP-008347-DS-1 [PI5-DRW]",
+)
+
+# LCSC TaishanPi 1M (立创·泰山派1M, RK3566). NOT YET READ: the PCB project
+# (oshwhub.com/li-chuang-kai-fa-ban/li-chuang-tai-shan-pai-kai-fa-ban, GPL 3.0)
+# only opens in the online editor after login, and the download centre is a
+# Baidu Netdisk share (login). Every value stays None until the .epro2 is in
+# ~/sbc-display-stand-ref/ and read with tools/lceda_board.py. Not enabled.
+TAISHANPI_1M = Board(
+    name="taishanpi_1m",
+    outline=None,  # TODO: measure from drawing  (.epro2 not downloaded: login required)
+    holes=None,  # TODO: measure from drawing
+    pcb_hole_d=None,  # TODO: measure from drawing
+    connectors=None,  # TODO: measure from drawing  (MIPI DSI, touch, CSI)
+    keepout_d=None,  # TODO: measure from drawing
+    standoff_h=P.STANDOFF_H,
+    source="TODO: LCEDA project not downloaded (login required)",
 )
 
 # LCSC TaishanPi 3M (立创·泰山派3M, RK3576).
@@ -193,7 +224,7 @@ DRIVER_BOARD = Board(
     source="ASSUMED: driver board not designed yet; constraints for the board designer",
 )
 
-ALL_BOARDS = {b.name: b for b in (RASPBERRY_PI, TAISHANPI_3M, ESP32_P4, DRIVER_BOARD)}
+ALL_BOARDS = {b.name: b for b in (RASPBERRY_PI, TAISHANPI_3M, TAISHANPI_1M, ESP32_P4, DRIVER_BOARD)}
 
 # Boards whose hole patterns go on the back plate.
 # Boards the case must support (one is installed at a time: dev board OR driver board).
