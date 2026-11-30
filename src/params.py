@@ -263,14 +263,11 @@ MASS_BOARD = 62.0 * MASS_SAFETY  # ASSUMED: Raspberry Pi 5, 62 g (HiFiBerry list
 BAY_W, BAY_H = 85.0, 57.0  # largest supported outline (Pi 85 x 56, TaishanPi 3M 85 x 57)
 BAY_HOLES = ((3.5, 3.5), (61.5, 3.5), (3.5, 52.5), (61.5, 52.5))  # 58 x 49 (Pi / TaishanPi 3M),
                                                                   # bay coords seen from behind
-# Bay position, derived once for the TaishanPi 3M and then frozen:
-#  - right edge (front X): the right standoff column clears the touch FPC run
-#    (stiffener X0 = COVER_W - TOUCH_FPC_RIGHT - TOUCH_FPC_W = 189.81) by
-#    FFC_STANDOFF_CLEARANCE: 189.81 - 1.0 - 5.774/2 + 3.5 = 189.42
-#  - bottom edge: the DSI FFC runs straight out of the LCM slot (Y = FPC_EXIT_Y)
-#    past the bay top: FPC_EXIT_Y - (BAY_H + LCM_FFC_W/2 + 1.0) = 40.156
-BAY_X1 = 189.42
-BAY_Y0 = 40.156
+# Bay position: derived in stand.case_layout (portrait, next to the centred
+# VESA / stand on BOARD_SIDE, vertically centred).
+BOARD_SIDE = "right"  # brief: "right" (front view) or "left"
+BOARD_TOP_H = 17.0  # ASSUMED: tallest part above a board's top side (Pi USB/Ethernet stack)
+LATERAL_MARGIN = 15.0  # brief: CoM to the stand base's side ends, minimum
 
 # ---------------------------------------------------------------------------
 # Vents behind the board bay (inside the standoff ring)

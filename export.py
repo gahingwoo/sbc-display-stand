@@ -247,6 +247,12 @@ def export_stand(C):
         print(f"  {name}: {m:.0f} g, CoM ({com[0]:.1f}, {com[1]:.1f}, {com[2]:.1f}); "
               f"{margin:.1f} mm inside the support area; {ahead:.1f} mm behind the front contact, "
               f"{behind:.1f} mm ahead of the rear foot")
+    print("  side-to-side: " + ", ".join(f"{n} {v:.1f} mm" for n, v in r["lateral"])
+          + f" from the base's ends X {r['foot_x'][0]:.1f}..{r['foot_x'][1]:.1f} (min {P.LATERAL_MARGIN:g})")
+    print("  stand clear of: " + ", ".join(f"{k} ({'ok' if v <= 1e-3 else 'BLOCKED'})" for k, v in r["zones"].items()))
+    bx0, by0, bx1, by1 = L["bay"]
+    print(f"  board bay: portrait {bx1 - bx0:g} x {by1 - by0:g} at ({bx0:.2f}, {by0:.2f}), BOARD_SIDE {P.BOARD_SIDE}; "
+          f"VESA centred at ({L['vesa_centre'][0]:.2f}, {L['vesa_centre'][1]:.2f})")
     hits = S.interference([R["stand"]], [p for p in R["assembly"].children if p.label != "stand"])
     print("  interference (stand vs case, glass): " + ("none" if not hits else
           "; ".join(f"{a} x {b} {v:.2f} mm^3" for a, b, v in hits)))

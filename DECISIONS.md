@@ -109,3 +109,40 @@ of each section. Numbers come from `export.py` output unless noted.
     computed and warned, listed to verify, not fixed in this round →
     reason: needs an architecture choice (tray, thicker plate or stiff
     joint).
+
+## Phase 2: layout
+
+24. **VESA position** — original: VESA 75 left of the boards (x 55) →
+    problem: the board sat to one side and the whole unit could tip
+    sideways; the stand needed a 220 mm foot bar → decision: VESA 75 at the
+    back plate's centre, stand centred → reason: side-to-side margin is now
+    34–35 mm (≥ 15 asserted) with no extra foot bar; the stand prints 84 mm
+    tall instead of 220.
+25. **Board orientation** — original: landscape bay (85 wide) left of
+    centre → problem: with VESA centred only ~77 mm is free on each side →
+    decision: portrait bay (57 wide × 85 tall) one WALL right of the stand
+    (`BOARD_SIDE = "right"`); the board's USB/Ethernet short edge (x = 85)
+    faces down, its y = 0 long edge faces the outer edge → reason: fits; the
+    downward cables and the side ports stay clear of the stand (asserted).
+26. **`BOARD_SIDE = "left"`** — original: a mirror image of "right" →
+    problem: a board can only be rotated, not mirrored; with USB down its
+    long-edge ports then face the stand → decision: allowed as an option,
+    but the check reports that the stand blocks the outer-edge plugs (and
+    the touch extension gets too long) → reason: honest; use "right".
+27. **180° rotation** — original: evaluate if a path failed → problem: none
+    failed with the chosen orientation (DSI 64.8 mm, 1.23 mm to a standoff;
+    touch extension 75.9 mm) → decision: keep it → reason: rotated 180°,
+    a standoff lands 1.16 mm inside the touch FPC run, USB would point up and
+    the side ports would face the stand.
+28. **Back plate split** — original: one WALL left of the landscape bay →
+    problem: the bay moved → decision: one WALL outside the stand on the side
+    away from the board (x 75.94) → reason: stand and board share one half;
+    staggered 44.6 mm from the frame split.
+29. **Vents and the LCM slot** — original: vent slots across the whole
+    standoff rectangle → problem: two slots crossed the LCM slot collar and
+    left a ceiling (overhang) inside it → decision: slots within WALL of a
+    collar are dropped and asserted → reason: printable; 5 slots remain.
+30. **Driver board during phase 2** — original: enabled → problem: its
+    USB-C / mini HDMI were on the edge that now faces the stand (flagged) →
+    decision: disabled until phase 3 re-places its connectors → reason:
+    each phase passes all checks before the next starts.

@@ -191,31 +191,50 @@ def case_layout(boards=None, thermal_check=True):
                     P.LCM_FPC_ZONE[3]),
     }
 
-    # Board bay (fixed, params.BAY_*): the case body does not depend on the
-    # enabled boards. Boards that don't fit the bay need an adapter plate.
-    # Splits: frame at the cover centre; back plate one WALL left of the bay,
-    # so the bay sits on one back plate half. Stagger >= 2 frame-boss
-    # diameters (the middle joint boss then has one diameter to each split).
-    L["split_frame"] = P.COVER_W / 2
-    L["board_x"] = (P.BAY_X1 - P.BAY_W, P.BAY_X1)
-    L["split_back"] = L["board_x"][0] - P.WALL
-    if L["split_frame"] - L["split_back"] < 2 * sb - 1e-9:
-        raise AssertionError(f"split stagger {L['split_frame'] - L['split_back']:.2f} < 2 boss diameters "
-                             f"{2 * sb:.2f}: move the bay (BAY_X1) right")
-    L["board_origin"] = (to_back(P.BAY_X1), P.BAY_Y0)  # bay lower-left, back-view coords
-    L["bay"] = (L["board_x"][0], P.BAY_Y0, L["board_x"][1], P.BAY_Y0 + P.BAY_H)
+    # VESA 75 (stand attachment) at the back plate's centre, front coords.
+    # The M4 screws go in from the inside (heads in the gap behind the LCM).
+    L["stand_margin"] = max(P.M4_CLEAR_D / 2 + P.WALL, P.M4_NUT_S / math.cos(math.radians(30)) / 2)
+    vx, vy = P.COVER_W / 2, P.COVER_H / 2
+    h = P.VESA_PITCH / 2
+    sm = L["stand_margin"]
+    if P.VESA_ENABLED:
+        L["vesa_centre"] = (vx, vy)
+        L["vesa_holes"] = [(vx + dx, vy + dy) for dx in (-h, h) for dy in (-h, h)]
+        L["stand_rect"] = (vx - h - sm, vy - h - sm, vx + h + sm, vy + h + sm)
+    else:
+        L["vesa_holes"], L["stand_rect"] = [], None
+    sr = (vx - h - sm, vy - h - sm, vx + h + sm, vy + h + sm)  # stand footprint even if VESA is off
+
+    # Board bay (fixed; the case body does not depend on the enabled boards).
+    # Portrait: the board's long X (BAY_W, 85) runs along front Y, its X = 85
+    # short edge (USB / Ethernet on a Pi) at the bottom, its Y = 0 long edge
+    # at the bay's right edge. BOARD_SIDE "right" puts the bay one WALL right
+    # of the stand (front view): that long edge faces the outer edge. "left":
+    # one WALL left of the stand; the board cannot be mirrored, so with USB
+    # down its Y = 0 long edge then faces the stand (see DECISIONS.md).
+    # Vertically centred on the cover.
+    if P.BOARD_SIDE == "right":
+        bx0 = sr[2] + P.WALL
+    elif P.BOARD_SIDE == "left":
+        bx0 = sr[0] - P.WALL - P.BAY_H
+    else:
+        raise ValueError(f"BOARD_SIDE must be 'right' or 'left', got {P.BOARD_SIDE!r}")
+    by0 = P.COVER_H / 2 - P.BAY_W / 2
+    L["board_origin"] = {"x0": bx0, "y0": by0, "side": P.BOARD_SIDE}
+    L["bay"] = (bx0, by0, bx0 + P.BAY_H, by0 + P.BAY_W)
+    L["board_x"] = (L["bay"][0], L["bay"][2])
     bay_board = B.Board("bay", (P.BAY_W, P.BAY_H), list(P.BAY_HOLES), pcb_hole_d=P.SCREW_D + 0.25)
-    ox, oy = L["board_origin"]
-    L["board_holes"] = [(bay_board, to_back(ox + x), oy + y) for x, y in P.BAY_HOLES]
+    L["board_holes"] = [(bay_board, *bay_map(L["board_origin"], x, y)) for x, y in P.BAY_HOLES]
     L["bay_warnings"] = [f"{b.name}: does not fit the board bay, needs an adapter plate (boards.py hook)"
                          for b in boards if not B.fits_bay(b)]
-    # frozen bay position still matches its derivation (params.BAY_X1 / BAY_Y0)
-    stiff_x0 = P.COVER_W - P.TOUCH_FPC_RIGHT - P.TOUCH_FPC_W
-    x1_rule = stiff_x0 - P.FFC_STANDOFF_CLEARANCE - standoff_corner_d() / 2 + P.BAY_HOLES[0][0]
-    y0_rule = P.FPC_EXIT_Y - (P.BAY_H + P.LCM_FFC_W / 2 + P.FFC_STANDOFF_CLEARANCE)
-    if abs(x1_rule - P.BAY_X1) > 0.01 or abs(y0_rule - P.BAY_Y0) > 0.01:
-        raise AssertionError(f"BAY_X1/BAY_Y0 ({P.BAY_X1}, {P.BAY_Y0}) no longer match their derivation "
-                             f"({x1_rule:.3f}, {y0_rule:.3f}): update params")
+
+    # Splits: frame at the cover centre; back plate one WALL outside the stand
+    # on the side away from the board, so stand + board share one back plate
+    # half. Stagger >= 2 frame-boss diameters.
+    L["split_frame"] = P.COVER_W / 2
+    L["split_back"] = sr[0] - P.WALL if P.BOARD_SIDE == "right" else sr[2] + P.WALL
+    if abs(L["split_frame"] - L["split_back"]) < 2 * sb - 1e-9:
+        raise AssertionError(f"split stagger {abs(L['split_frame'] - L['split_back']):.2f} < 2 boss diameters")
 
     # Frame screws (insert in frame boss, clearance hole in back plate):
     # the 4 sensor-pocket corners, plus top and bottom screws that tie the
@@ -283,39 +302,22 @@ def case_layout(boards=None, thermal_check=True):
             x0 = ox0 if side == "left" else ox1 - P.RIB_W
             L["ribs"].append((x0, oy0 + r, x0 + P.RIB_W, oy1 - r))
 
-    # VESA 75 pattern (stand attachment), front coords. Hole centres must lie
-    # inside the LCM pocket (the screws go in from the inside, heads in the gap
-    # behind the LCM) and left of the back plate split by a stand boss radius,
-    # so the stand sits on one back plate half, clear of the boards. Centred in
-    # that free range in X, on the cover centre in Y.
-    L["stand_margin"] = max(P.M4_CLEAR_D / 2 + P.WALL, P.M4_NUT_S / math.cos(math.radians(30)) / 2)
-    if P.VESA_ENABLED:
-        head_r = P.M4_HEAD_KEEP_D / 2
-        x_lo = L["pocket_lcm"][0] + head_r
-        x_hi = L["split_back"] - L["stand_margin"]
-        if x_hi - x_lo < P.VESA_PITCH:
-            raise AssertionError(f"VESA {P.VESA_PITCH}: only {x_hi - x_lo:.1f} mm free left of the boards")
-        vx, vy = (x_lo + x_hi) / 2, P.COVER_H / 2
-        h = P.VESA_PITCH / 2
-        L["vesa_centre"] = (vx, vy)
-        L["vesa_holes"] = [(vx + dx, vy + dy) for dx in (-h, h) for dy in (-h, h)]
-        sm = L["stand_margin"]
-        L["stand_rect"] = (vx - h - sm, vy - h - sm, vx + h + sm, vy + h + sm)
-    else:
-        L["vesa_holes"], L["stand_rect"] = [], None
-
-    # Vents: slots along Y between the two standoff rows of the board bay
-    # (one WALL clear of every standoff), inset from the bay's side edges.
+    # Vents: slots inside the standoff rectangle of the bay (one WALL clear
+    # of every standoff), along its longer side.
     sr_w = standoff_corner_d() / 2 + P.WALL
-    hy = [y for b, x, y in L["board_holes"]]
-    vx0 = L["bay"][0] + P.BAY_HOLES[0][0] + sr_w
-    vx1 = L["bay"][2] - P.BAY_HOLES[0][0] - sr_w
-    vy0, vy1 = min(hy) + sr_w, max(hy) - sr_w
+    hxs = [x for b, x, y in L["board_holes"]]
+    hys = [y for b, x, y in L["board_holes"]]
+    vx0, vx1 = min(hxs) + sr_w, max(hxs) - sr_w
+    vy0, vy1 = min(hys) + sr_w, max(hys) - sr_w
     n = int((vx1 - vx0 + P.WALL) // P.VENT_PITCH)
     span = n * P.VENT_PITCH - P.WALL
     xs0 = (vx0 + vx1) / 2 - span / 2
     L["vent_slot_l"] = vy1 - vy0
-    L["vents"] = [(xs0 + i * P.VENT_PITCH, vy0, xs0 + i * P.VENT_PITCH + P.VENT_SLOT_W, vy1) for i in range(n)]
+    vents = [(xs0 + i * P.VENT_PITCH, vy0, xs0 + i * P.VENT_PITCH + P.VENT_SLOT_W, vy1) for i in range(n)]
+    # no vent through a slot collar (it would leave a ceiling inside the collar)
+    keep_out = [_grow(c, P.WALL) for c in L["collars"].values()]
+    L["vents"] = [v for v in vents if not any(_overlap(v, k) for k in keep_out)]
+    L["vents_dropped"] = len(vents) - len(L["vents"])
 
     # Keyholes: symmetric about the cover centre; the head hole low, the
     # shank slot above it (the case drops onto the screws). The head slides
@@ -444,6 +446,9 @@ def check_vents_keyholes(L):
     bad = []
     mr = board_mount_r()
     for v in L["vents"]:
+        for k, c in L["collars"].items():
+            if _overlap(v, _grow(c, P.WALL)):
+                bad.append(f"vent {v} within WALL of the {k} slot collar")
         for b, x, y in L["board_holes"]:
             if _rect_dist(x, y, v) < mr + P.WALL - 1e-9:
                 bad.append(f"vent {v} within WALL of a standoff ({x:.2f}, {y:.2f})")
@@ -590,9 +595,11 @@ def check_vesa(L):
             if math.hypot(x - fx, y - fy) < hr + L["frame_boss_d"] / 2:
                 bad.append(f"VESA hole ({x:.2f}, {y:.2f}) on frame boss ({fx:.2f}, {fy:.2f})")
     sr = L["stand_rect"]
-    bx0, bx1 = L["board_x"]
-    if _overlap(sr, (bx0 - board_mount_r(), -1e3, bx1, 1e3)):
-        bad.append(f"stand footprint {sr} overlaps the board area x {bx0:.2f}..{bx1:.2f}")
+    if _overlap(sr, L["bay"]):
+        bad.append(f"stand footprint {sr} overlaps the board bay {L['bay']}")
+    for b, x, y in L["board_holes"]:
+        if _rect_dist(x, y, sr) < board_mount_r() + P.WALL - 1e-9:
+            bad.append(f"stand footprint within WALL of the standoff ({x:.2f}, {y:.2f})")
     for fx, fy in L["frame_screws"]:
         if _rect_dist(fx, fy, sr) < P.SCREW_HEAD_KEEP_D / 2:
             bad.append(f"stand footprint on frame screw head ({fx:.2f}, {fy:.2f})")
@@ -643,11 +650,24 @@ def check_fpc_slots(L):
         raise AssertionError("FPC slot check:\n  " + "\n  ".join(bad))
 
 
+def bay_map(origin, bx, by):
+    """Board coords (top view, the component side seen from behind the case)
+    -> front coords. Portrait bay: board X = 85 at the bottom, board Y = 0 at
+    the bay's right edge (front view). Seen from behind this is a proper
+    rotation (board coords x, y -> back view y, -x), not a mirror."""
+    return (origin["x0"] + P.BAY_H - by, origin["y0"] + P.BAY_W - bx)
+
+
+def bay_dir(d):
+    """Board-coords direction (dx, dy) -> front-coords direction."""
+    return (-d[1], -d[0])
+
+
 def _front_rect(board, rect, boards, origin=None):
-    """Board-coords rect -> front coords on the back plate (board seen from behind)."""
-    ox, oy = B.group_placement(board, boards, P.COVER_W, P.COVER_H, origin)
+    """Board-coords rect -> front coords on the back plate."""
     x0, y0, x1, y1 = rect
-    return (to_back(ox + x1), oy + y0, to_back(ox + x0), oy + y1)
+    (ax, ay), (bx, by) = bay_map(origin, x0, y0), bay_map(origin, x1, y1)
+    return (min(ax, bx), min(ay, by), max(ax, bx), max(ay, by))
 
 
 def standoff_corner_d():
@@ -766,7 +786,6 @@ def board_connector_report(L, boards=None):
             warnings.append(f"{b.name}: DSI/touch connector positions unknown (TODO in boards.py); the 31-pin "
                             f"panel needs an adapter board for it, path not checked")
             continue
-        ox, oy = B.group_placement(b, boards, P.COVER_W, P.COVER_H, L["board_origin"])
         bw, bh = b.outline
         for con in b.connectors:
             rect = _front_rect(b, con.rect, boards, L["board_origin"])
@@ -794,8 +813,8 @@ def board_connector_report(L, boards=None):
             c = P.FFC_STANDOFF_CLEARANCE
             ax = ccx if dx == 0 else (bw + hw + c if dx > 0 else -hw - c)
             ay = ccy if dy == 0 else (bh + hw + c if dy > 0 else -hw - c)
-            pa = (to_back(ox + ax), oy + ay)
-            pc = (to_back(ox + ccx), oy + ccy)
+            pa = bay_map(L["board_origin"], ax, ay)
+            pc = bay_map(L["board_origin"], ccx, ccy)
             circles = [("frame screw head", x, y, head_r) for x, y in L["frame_screws"]]
             rects = [("rib", r) for r in L["ribs"]]
             rects += [(f"{k} slot collar", c) for k, c in L["collars"].items()
@@ -832,7 +851,6 @@ def plug_envelope(L, board, con, boards=None):
     PLUG_BEND_SPACE, centred on the receptacle housing height."""
     boards = boards if boards is not None else B.ENABLED_BOARDS
     w, t, length = P.PLUGS[con.kind]
-    ox, oy = B.group_placement(board, boards, P.COVER_W, P.COVER_H, L["board_origin"])
     x0, y0, x1, y1 = con.rect
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     bw, bh = board.outline
@@ -846,8 +864,8 @@ def plug_envelope(L, board, con, boards=None):
         ex = bw if dx > 0 else 0.0
         by = (cy - w / 2, cy + w / 2)
         bx = (ex, ex + run) if dx > 0 else (ex - run, ex)
-    fx = sorted((to_back(ox + bx[0]), to_back(ox + bx[1])))
-    fy = (oy + by[0], oy + by[1])
+    r = _front_rect(board, (bx[0], by[0], bx[1], by[1]), boards, L["board_origin"])
+    fx, fy = (r[0], r[2]), (r[1], r[3])
     zb = -(P.PLATE_T + P.STANDOFF_H)  # board bottom (side facing the plate)
     zc = zb + con.height / 2 if con.side == "bottom" else zb - P.PCB_T - con.height / 2
     return (fx[0], fy[0], zc - t / 2, fx[1], fy[1], zc + t / 2)
@@ -1336,8 +1354,8 @@ def build_stand(C=None):
     for p in case_parts:
         c = p.center()
         items.append((p.volume / 1000 * P.PRINT_DENSITY, (c.X, c.Y, c.Z)))
-    bx = sum(L["board_x"]) / 2
-    by = L["board_origin"][1] + max(b.outline[1] for b in B.ENABLED_BOARDS) / 2
+    bx = (L["bay"][0] + L["bay"][2]) / 2
+    by = (L["bay"][1] + L["bay"][3]) / 2
     wy, wz = _world_yz(by, -P.PLATE_T - P.STANDOFF_H, dz)
     items.append((P.MASS_BOARD, (bx, wy, wz)))
     m_pay, com_pay = _com(items)
@@ -1371,17 +1389,25 @@ def build_stand(C=None):
     for x, y in L["vesa_holes"]:
         oy_, oz_ = _world_yz(y, -P.PLATE_T, dz)
         stand -= _teardrop_cutter(Vector(x, oy_, oz_) - axis * 1, axis, P.M4_CLEAR_D / 2, T + 2)
-    # Foot bar: the base member, lengthened along X to span the payload's
-    # centre of mass symmetrically (covering the bracket), within the case width.
+    # Base / foot bar: by default the stand's own width. If the payload CoM
+    # is closer than LATERAL_MARGIN to a side end, the foot bar is lengthened
+    # on the side AWAY from the board (cables from the board go down on its
+    # side), keeping the total length <= the bed size (it is the print height).
     xc = com_pay[0]
-    half = max(xc - sx0, sx1 - xc)
-    # The foot starts flush with the bracket (no step = no overhang when printed
-    # on its side) and its total length is the print height (<= bed size).
-    fx0 = sx0
-    fx1 = min(xc + half, L["outline"][2], sx0 + min(P.BED_W, P.BED_D))
-    foot_face = make_face(Polyline(*[(fx0, yy, zz) for yy, zz in
-                                     [(g[0], 0), (f[0], 0), (f[0], T), (g[0], T)]], close=True))
-    stand += extrude(foot_face, amount=fx1 - fx0, dir=(1, 0, 0))
+    fx0, fx1 = sx0, sx1
+    away_left = P.BOARD_SIDE == "right"
+    for _ in range(2):  # payload CoM first; the stand mass shifts it a little
+        need = P.LATERAL_MARGIN + 1.0
+        if away_left and xc - fx0 < need:
+            fx0 = max(xc - need, L["outline"][0], fx1 - min(P.BED_W, P.BED_D))
+        if not away_left and fx1 - xc < need:
+            fx1 = min(xc + need, L["outline"][2], fx0 + min(P.BED_W, P.BED_D))
+        if fx1 - xc < need and away_left or xc - fx0 < need and not away_left:
+            break  # the board side would have to grow: reported by the check below
+    if (fx0, fx1) != (sx0, sx1):
+        foot_face = make_face(Polyline(*[(fx0, yy, zz) for yy, zz in
+                                         [(g[0], 0), (f[0], 0), (f[0], T), (g[0], T)]], close=True))
+        stand += extrude(foot_face, amount=fx1 - fx0, dir=(1, 0, 0))
     stand.label = "stand"
 
     m_stand = stand.volume / 1000 * P.PRINT_DENSITY
@@ -1397,6 +1423,34 @@ def build_stand(C=None):
                                 com[1] - y_front, y_foot - com[1]))
     bad = [f"{n}: centre of mass {mg:.1f} mm outside the support area" for n, _, _, mg, _, _ in report["cases"]
            if mg <= 0]
+    # side-to-side: CoM to the base's X ends (the board sits off to one side)
+    report["lateral"] = []
+    for n, m, com, *_ in report["cases"]:
+        lat = min(com[0] - fx0, fx1 - com[0])
+        report["lateral"].append((n, lat))
+        if lat < P.LATERAL_MARGIN - 1e-9:
+            bad.append(f"{n}: CoM {lat:.1f} mm from the base's side end (< LATERAL_MARGIN {P.LATERAL_MARGIN:g})")
+    report["foot_x"] = (fx0, fx1)
+    # the stand must not reach into the board, the cables going down from it,
+    # or the plug space of its outer long edge (standing posture)
+    zb_top = -(P.PLATE_T + P.STANDOFF_H + P.PCB_T + P.BOARD_TOP_H)
+    zb_bot = -P.PLATE_T
+    bx0, by0, bx1, by1 = L["bay"]
+    reach = max(v[2] for v in P.PLUGS.values()) + P.PLUG_BEND_SPACE
+    # the board's Y = 0 long edge (ports) is always the bay's right edge (bay_map);
+    # with BOARD_SIDE "left" that edge faces the stand
+    out_rng = (bx1, bx1 + reach)
+    zones = {
+        "board (incl. BOARD_TOP_H)": _box(bx0, by0, bx1, by1, zb_top, zb_bot),
+        "cables going down": _box(bx0, L["outline"][1] - 80, bx1, by0, zb_top, -(P.PLATE_T + P.STANDOFF_H)),
+        "outer-edge plugs": _box(out_rng[0], by0, out_rng[1], by1, zb_top, -(P.PLATE_T + P.STANDOFF_H)),
+    }
+    report["zones"] = {}
+    for name, z in zones.items():
+        v = ((lift * (tilt * z)) & stand).volume
+        report["zones"][name] = v
+        if v > 1e-3:
+            bad.append(f"stand reaches into the {name} space ({v:.0f} mm^3)")
     if bad:
         raise AssertionError("Tip-over check:\n  " + "\n  ".join(bad))
 

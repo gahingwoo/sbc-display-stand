@@ -211,14 +211,20 @@ insert is longer than the 2.4 mm plate. `check_standoffs()` asserts:
 
 ### Board bay: the case body does not change with the board
 
-The back plate has one fixed **board bay** (`params.BAY_*`): 85 × 57 mm
-with the 58 × 49 hole pattern, 12 vent slots between the standoff rows
-(`VENT_SLOT_W` 3 mm, ASSUMED), and a fixed position. The position was
-derived once for the TaishanPi 3M FFC routing and then frozen; an assert
-checks it still matches its derivation.
+The back plate has one fixed **board bay**, 57 × 85 mm with the 58 × 49 hole
+pattern, in **portrait**, one WALL to the right of the centred stand / VESA
+75 (`BOARD_SIDE = "right"`).
 
-- Boards that match the bay (Raspberry Pi, TaishanPi 3M) mount directly.
-  `boards.fits_bay()` checks this.
+- The board's USB / Ethernet short edge faces **down**.
+- Its long-edge ports face the **outer edge**.
+- Vent slots sit inside the standoff rectangle (`VENT_SLOT_W` 3 mm,
+  ASSUMED). Slots that would cross a slot collar are left out.
+- The stand must stay clear of the board (incl. `BOARD_TOP_H` 17 mm,
+  ASSUMED), the cables going down and the outer-edge plug space. This is
+  asserted standing on the stand.
+- The board's centre of mass must sit ≥ `LATERAL_MARGIN` (15 mm) inside
+  the stand base's side ends. Currently 34–35 mm.
+
 - Board-specific parts are made in `boards.py` per board, through the
   `adapter_plate` and `io_panel` hooks and `boards.board_parts()`. A board
   that doesn't fit the bay gets an adapter plate there; the body stays the

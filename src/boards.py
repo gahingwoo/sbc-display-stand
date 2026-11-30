@@ -177,7 +177,7 @@ ALL_BOARDS = {b.name: b for b in (RASPBERRY_PI, TAISHANPI_3M, ESP32_P4, DRIVER_B
 
 # Boards whose hole patterns go on the back plate.
 # Boards the case must support (one is installed at a time: dev board OR driver board).
-ENABLED_BOARDS = [RASPBERRY_PI, TAISHANPI_3M, DRIVER_BOARD]
+ENABLED_BOARDS = [RASPBERRY_PI, TAISHANPI_3M]  # DRIVER_BOARD re-enabled in phase 3 (portrait connectors)
 
 
 def fits_bay(board):
