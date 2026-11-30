@@ -174,15 +174,53 @@ def case_layout(boards=None):
     L["frame_screws"] = [(x, y) for x in xs for y in (yb, yt)]
     L["frame_boss_d"] = sb
 
+    # Short edges: try one boss at mid-height, outside the LCM projection.
+    # Where none fits (check_frame_bosses fails), the back plate gets a rib.
+    lx0, _, lx1, _ = L["pocket_lcm"]
+    L["short_edges"] = {}
+    for side, x in (("left", lx0 - sb / 2 - P.LCM_BOSS_CLEARANCE),
+                    ("right", lx1 + sb / 2 + P.LCM_BOSS_CLEARANCE)):
+        trial = dict(L, frame_screws=[(x, P.COVER_H / 2)])
+        try:
+            check_frame_bosses(trial)
+            L["frame_screws"].append((x, P.COVER_H / 2))
+            L["short_edges"][side] = ("boss", x)
+        except AssertionError as e:
+            L["short_edges"][side] = ("rib", str(e).splitlines()[-1].strip())
+    ox0, oy0, ox1, oy1 = L["outline"]
+    r = L["outline_r"]
+    L["ribs"] = []  # (x0, y0, x1, y1) front coords, on the back plate's outer face
+    for side, (kind, _) in L["short_edges"].items():
+        if kind == "rib":
+            x0 = ox0 if side == "left" else ox1 - P.RIB_W
+            L["ribs"].append((x0, oy0 + r, x0 + P.RIB_W, oy1 - r))
+
     # Features that a split line must not cross: (name, x, radius)
     feats = [(f"{b.name} mount", x, (boss_d(hole_d[b.name]) if P.HOLE_MODE == "insert" else hole_d[b.name]) / 2)
              for b, x, y in L["board_holes"]]
     feats += [("frame screw boss", x, sb / 2) for x, y in L["frame_screws"]]
+    feats += [("rib", (a + c) / 2, (c - a) / 2) for a, b, c, d in L["ribs"]]
     feats += [("vent", x, r) for x, r in L.get("vents_x", [])]  # vents not modelled yet
     L["split_features"] = feats
     check_splits(L)
     check_frame_bosses(L)
+    L["edge_spans"] = edge_spans(L)
     return L
+
+
+def edge_spans(L):
+    """Largest distance between neighbouring frame screws along each back
+    plate edge: the longest stretch where the plate edge is not held down."""
+    pts = L["frame_screws"]
+    xs = sorted(x for x, _ in pts)
+    ys = sorted(y for _, y in pts)
+    groups = {
+        "bottom": sorted(x for x, y in pts if y == ys[0]),
+        "top": sorted(x for x, y in pts if y == ys[-1]),
+        "left": sorted(y for x, y in pts if x <= xs[0] + L["frame_boss_d"]),
+        "right": sorted(y for x, y in pts if x >= xs[-1] - L["frame_boss_d"]),
+    }
+    return {k: (v, max(b - a for a, b in zip(v, v[1:]))) for k, v in groups.items()}
 
 
 def _rect_dist(x, y, rect):
@@ -275,6 +313,8 @@ def build_back_plate(L):
     plate = _rbox(to_back(x1), y0, to_back(x0), y1, L["outline_r"], 0, t)
     for x, y in L["frame_screws"]:
         plate -= Pos(to_back(x), y, t / 2) * Cylinder(P.SCREW_CLEAR_D / 2, t * 3)
+    for x0, y0, x1, y1 in L["ribs"]:
+        plate += _box(to_back(x1), y0, to_back(x0), y1, t, t + P.RIB_H)
     plate = add_board_mounts(plate, [(b, to_back(x), y) for b, x, y in L["board_holes"]], t)
     plate.label = "back_plate"
     return plate
@@ -327,7 +367,7 @@ def build_display_case(boards=None):
         notes.append("FIT_CLEARANCE is None: sensor/LCM pocket = drawing max-material size, no print clearance.")
     if P.ADHESIVE_T is None:
         notes.append("ADHESIVE_T is None: recess depth = glass only; the glass stands proud by the adhesive thickness.")
-    notes.append(f"Touch FPC and LCM FPC pass-throughs not cut yet (FPC_EXIT_W / FPC_MIN_BEND_R are None).")
+    notes.append("Touch FPC and LCM FPC pass-throughs not cut yet (FPC_MIN_BEND_R is None; exit zone known: LCM_FPC_ZONE).")
     notes.append("Vents not cut yet (VENT_* are None).")
     return {
         "layout": L, "frame": frame, "back_plate": back,
@@ -357,6 +397,26 @@ def build_corner_tests(clearances=None):
             out.append((c, part))
     finally:
         P.FIT_CLEARANCE, P.GLASS_CLEARANCE = saved
+    return out
+
+
+def build_strip_tests(clearances=None):
+    """Thin strip across the glass's short edge: the frame's left end, full
+    height (Y), only the glass-recess layer on a STRIP_TEST_BASE_T base.
+    The glass rests on the base; both long-edge recess walls and the left
+    wall with its corners are there. One part per GLASS_CLEARANCE value."""
+    clearances = clearances if clearances is not None else P.STRIP_TEST_CLEARANCES
+    out = []
+    for c in clearances:
+        lip = c + P.WALL
+        x0, y0, x1, y1 = -lip, -lip, P.COVER_W + lip, P.COVER_H + lip
+        base = P.STRIP_TEST_BASE_T
+        depth = P.COVER_T + (P.ADHESIVE_T or 0.0)
+        body = _rbox(x0, y0, x1, y1, P.COVER_R + lip, 0, base + depth)
+        body -= _rbox(-c, -c, P.COVER_W + c, P.COVER_H + c, P.COVER_R + c, base, base + depth + 1)
+        part = body & _box(x0, y0, x0 + P.STRIP_TEST_W, y1, -1, base + depth + 1)
+        part.label = f"strip_test_c{round(c * 100):03d}"
+        out.append((c, part))
     return out
 
 

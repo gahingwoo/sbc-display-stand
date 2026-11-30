@@ -9,6 +9,7 @@ Outputs:
   STL, split to fit the bed, for FDM: frame_left/right, back_plate_left/right
   back_plate_test (STEP + STL): small plate to test-print bosses and inserts
   corner_test_c015/c025/c035 (STEP + STL): 30 x 30 frame corner per clearance
+  strip_test_c015/c025/c035 (STEP + STL): thin strip across the glass short edge
 
 Each file is checked: valid solid, STEP re-imports with the same volume,
 STL has triangles; every STL part fits the bed and has no overhangs.
@@ -123,6 +124,12 @@ def export_display_case():
     bc = L["boss_clearance"]
     print(f"  frame bosses: worst-case clearance LCM {bc['LCM']:.3f} mm, sensor {bc['sensor']:.3f} mm "
           f"(min {P.LCM_BOSS_CLEARANCE}, asserted)")
+    for side, (kind, info) in L["short_edges"].items():
+        print(f"  {side} short edge: " + (f"mid boss at x = {info:.2f}" if kind == "boss"
+              else f"no boss fits ({info}); back plate rib {P.RIB_W} x {P.RIB_H} mm"))
+    for edge, (pos, span) in L["edge_spans"].items():
+        print(f"  back plate {edge} edge: screws at {', '.join(f'{p:.1f}' for p in pos)}; "
+              f"max unsupported span {span:.1f} mm" + (" (rib)" if edge == "right" and L["ribs"] else ""))
     print(f"  stack: ledge at z = {L['z_ledge']:.3f}, gap behind LCM {P.GAP_BEHIND_LCM} mm, "
           f"frame height {L['z_top']:.3f} mm")
 
@@ -156,6 +163,16 @@ def export_corner_tests():
         write_stl(part, part.label)
 
 
+def export_strip_tests():
+    print("\n[strip test: glass short edge, recess layer + base]")
+    for c, part in S.build_strip_tests():
+        inner = P.COVER_H + 2 * c
+        print(f"  GLASS_CLEARANCE {c:.2f}: recess {inner:.2f} mm across for {P.COVER_H} mm glass "
+              f"(max glass {P.COVER_H + P.COVER_TOL:.2f}), base {P.STRIP_TEST_BASE_T} + recess {P.COVER_T}")
+        write_step(part, part.label)
+        write_stl(part, part.label)
+
+
 def main():
     strict = "--strict" in sys.argv
     OUT.mkdir(exist_ok=True)
@@ -165,6 +182,7 @@ def main():
     export_test_plate()
     export_display_case()
     export_corner_tests()
+    export_strip_tests()
 
     for label, fn in (("stand", S.build_stand), ("tip-over check", S.tip_over_check)):
         print(f"\n[{label}]")

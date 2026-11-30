@@ -68,11 +68,23 @@ DISPLAY_HOLES = ()  # [DWG] none: adhesive mount
 ADHESIVE_T = None  # TODO: measure from drawing  (back adhesive thickness; TP_T excludes it)
 
 # LCM FPC (31-pin MIPI): leaves the LCM's right short edge in front view
-# (the side with the 3.415 gap; DWG back view "LCM 座子" on the left).
-FPC_EXIT_X_FROM_RIGHT_BACK = 52.91  # [SPEC] p.11 portrait back view, reference dim
-FPC_TAIL_L = 11.48  # [SPEC] p.11, reference dim
-FPC_EXIT_W = None  # TODO: measure from drawing  (31-pin FH26-compatible FPC width)
-FPC_MIN_BEND_R = None  # TODO: measure from drawing  (FPC datasheet; minimum bend radius)
+# (the side with the 3.415 gap) and folds onto the LCM back.
+# [DWG] block "FDA" (the LCM) has a box labelled "LCM 座子" (LCM connector
+# area) on the LCM back, against the FPC edge: 55.919 along the edge x 26.169
+# deep. Back view on the right sheet: x 1923.025..1949.195,
+# y -453.023..-397.103; converted to front coords below.
+# The DWG does NOT draw the bare 31-pin FPC, so this zone (FPC + connector)
+# is an upper bound for the FPC width.
+LCM_FPC_ZONE = (211.400, 74.996, 237.570, 130.916)  # [DWG] front coords x0, y0, x1, y1
+FPC_EXIT_W = LCM_FPC_ZONE[3] - LCM_FPC_ZONE[1]  # [DWG] 55.919: exit zone width along
+                                                # the LCM edge (>= the real FPC width)
+FPC_EXIT_Y = (LCM_FPC_ZONE[1] + LCM_FPC_ZONE[3]) / 2  # [DWG] 102.956: zone centre (front Y)
+# [SPEC] p.11 portrait back view, reference dims. Cross-check: measured from the
+# LCM's other long edge, 52.91 -> front Y = LCM_Y + LCM_H - 52.91 = 98.15,
+# inside LCM_FPC_ZONE (75.00..130.92).
+FPC_EXIT_X_FROM_RIGHT_BACK = 52.91
+FPC_TAIL_L = 11.48
+FPC_MIN_BEND_R = None  # TODO: measure from drawing  (not on the DWG or the spec; FPC datasheet)
 
 # Touch FPC (6-pin, 0.5 pitch, H2.0 back-lock connector): leaves the bottom
 # long edge, near the right in front view.
@@ -129,12 +141,21 @@ GAP_BEHIND_LCM = BOSS_H  # derived: the frame bosses are BOSS_H tall
 # Worst-case clearance between a frame boss and the LCM / sensor glass
 # (lateral, outside their back projection, or vertical). Asserted in stand.py.
 LCM_BOSS_CLEARANCE = 1.0  # brief
+# Back plate stiffening rib, added along a short edge where no frame boss
+# fits outside the LCM projection. Sizes reuse existing values (derived).
+RIB_W = WALL
+RIB_H = BOSS_H
 
 # Corner test block: the frame's lower-left corner (glass recess corner +
 # one insert boss), one per clearance. Each version sets BOTH FIT_CLEARANCE
 # (sensor/LCM pocket) and GLASS_CLEARANCE (glass recess) to the value.
 CORNER_TEST_SIZE = 30.0  # brief: 30 x 30 mm
 CORNER_TEST_CLEARANCES = (0.15, 0.25, 0.35)  # brief
+# Thin strip across the glass's SHORT edge (two opposite recess walls), to
+# measure the real per-side glass clearance: only the recess layer + a base.
+STRIP_TEST_W = 30.0  # approved strip width (same as the corner block)
+STRIP_TEST_BASE_T = 1.0  # brief: 1 mm base under the recess layer
+STRIP_TEST_CLEARANCES = CORNER_TEST_CLEARANCES  # brief: 0.15 / 0.25 / 0.35
 # Frame split: at the centre of the cover (approved: staggered halves).
 # Back plate split: just past the board group, so all boards are on one half.
 # Both are computed in stand.py and checked against holes/bosses/vents.

@@ -31,6 +31,7 @@ on the cover glass's rear border holds it on the frame ledge.
 | assembly | Frame + back plate + nominal glass stack, for checking | `display_case_assembly.step` |
 | back_plate_test | Small plate to test-print the board bosses and inserts | `.step` + `.stl` |
 | corner_test_c015 / c025 / c035 | 30 × 30 frame corner (glass recess + one insert boss), with FIT_CLEARANCE = GLASS_CLEARANCE = 0.15 / 0.25 / 0.35 | `.step` + `.stl` |
+| strip_test_c015 / c025 / c035 | Thin strip across the glass short edge: recess layer (1.1) on a 1 mm base, GLASS_CLEARANCE 0.15 / 0.25 / 0.35. Measures the real per-side gap. | `.step` + `.stl` |
 
 STEP files are always unsplit, for CNC or moulding. STL files are split to
 fit the bed. The frame and back plate split at different X positions
@@ -42,6 +43,12 @@ The frame's insert bosses sit outside the LCM's worst-case back projection.
 `check_frame_bosses()` asserts they clear both the LCM and the sensor glass
 by at least `LCM_BOSS_CLEARANCE` (1.0 mm), assuming no adhesive, the thickest
 stack, and the glass anywhere in its pocket.
+
+Short edges: each short edge tries one mid boss outside the LCM projection.
+The left edge gets one. On the right (LCM FPC side) the LCM sits 3.415 mm
+from the glass edge, so no boss fits there, and the back plate gets a
+`RIB_W` × `RIB_H` rib along that edge instead. `export.py` prints the
+longest unsupported span on every back plate edge.
 
 ## Layout
 
