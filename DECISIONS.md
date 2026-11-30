@@ -538,7 +538,8 @@ of each section. Numbers come from `export.py` output unless noted.
     Finding: the full path is 3M 87–110, 1M 77–100, driver board 85–108 mm
     (`stand.dsi_ffc_length`, square corners). That makes 60 mm too short,
     and path + 15 = 92–125 mm, i.e. 150 (or 120 where sold) → decision: keep
-    the supplied 150 mm (40–73 mm spare); export reports the length and
+    the supplied 150 mm (40–73 mm spare). The owner confirmed: the spare
+    keeps the FFC from being pulled out or torn during assembly. Export reports the length and
     fails if a path is longer than `LCM_FFC_LEN`. Spec: 9.6 × 0.15,
     same-side contacts (ASSUMED, confirm). The spare can't be folded inside
     with `FPC_MIN_BEND_R` 3 (an S-fold needs about 6.3 mm, and there are
