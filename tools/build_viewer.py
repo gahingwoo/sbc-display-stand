@@ -293,12 +293,17 @@ def merged(solids):
 
 def standoffs(L, positions):
     """Hex standoffs of one board (display coords): from the tray top (or
-    the back plate's outer face, without a tray) up to the board's bottom."""
+    the back plate's outer face, without a tray) up to the board's bottom,
+    plus the lid standoffs on top of the board when the board cover is on."""
     tray = bool(getattr(P, "TRAY_ENABLED", False)) and "tray" in L
     z_base = -(P.PLATE_T + (P.TRAY_T if tray else 0.0))
     z_top = -(P.PLATE_T + P.STANDOFF_H)
     hexagon = RegularPolygon(S.standoff_corner_d() / 2, 6)
     out = [Pos(x, y, z_top) * extrude(hexagon, amount=z_base - z_top) for x, y in positions]
+    if L.get("cover"):  # second standoff on the board, up to the lid
+        zb = L["cover"]["z"]["board_top"]
+        h = L["cover"]["standoff_h"]
+        out += [Pos(x, y, zb - h) * extrude(hexagon, amount=h) for x, y in positions]
     return merged(out), z_base - z_top
 
 
@@ -1465,6 +1470,8 @@ def build(tmp, t_start, finish=FRAME_FINISH):
             (back_r.label, "背板 右半（PETG）", "petg_back", S.back_plate_to_assembly(back_r), (30, 0, -40))]
     if C.get("tray") is not None:
         core.append(("board_tray", "板托（PETG，拧在边框铜螺母上）", "petg", C["tray"], (0, 0, -75)))
+    if C.get("cover") is not None:
+        core.append(("board_cover", "板区罩壳（盖板，架在板子上方的 20 mm 铜柱上）", "petg", C["cover"], (0, 0, -230)))
     for d in C["dummy"]:
         zh, cat, ex = zh_dummy[d.label]
         core.append((d.label, zh, cat, d, ex))
