@@ -20,8 +20,8 @@ Print orientations (no supports, no overhangs):
 import math
 from math import cos, radians
 
-from build123d import (Align, Box, Compound, Cone, Cylinder, Face, Line, Pos, RectangleRounded, Rot,
-                       ThreePointArc, Vector, Wire, extrude, sweep)
+from build123d import (Align, Box, Circle, Compound, Cone, Cylinder, Face, Kind, Line, Plane, Polygon, Polyline,
+                       Pos, RectangleRounded, Rot, ThreePointArc, Vector, Wire, extrude, make_face, offset, sweep)
 
 import boards as B
 import params as P
@@ -143,23 +143,63 @@ def case_layout(boards=None):
     L["pocket_sensor"] = _grow(sensor, P.SENSOR_TOL / 2 + fit)
     L["pocket_lcm"] = _grow(lcm, P.LCM_TOL / 2 + fit)
 
-    # Boards: placed in back-view coords on the cover-sized area (centred),
-    # converted to front coords.
-    hole_d = {b.name: board_hole_d(b) for b in boards}
-    L["board_holes"] = [(b, to_back(x), y) for b, x, y in B.unique_holes(boards, P.COVER_W, P.COVER_H)]
-    gw = max(b.outline[0] for b in boards)
-    L["board_x"] = (P.COVER_W / 2 - gw / 2, P.COVER_W / 2 + gw / 2)  # symmetric
+    sb = boss_d(P.INSERT_HOLE_D)
+    px0, py0, px1, py1 = L["pocket_sensor"]
 
-    # Splits. Frame: cover centre. Back plate: one WALL past the board group's
-    # left edge (front view), so every board sits on one back-plate half.
+    # FPC slots in the back plate (front coords). Width = FFC width +
+    # FPC_SLOT_MARGIN per side; length along the FFC = 2 R + margins so both
+    # mouth rounds fit. Plan corners and both mouth edges are rounded with
+    # FPC_MIN_BEND_R, so the plate is thickened to 2 R by a collar there.
+    R, mg = P.FPC_MIN_BEND_R, P.FPC_SLOT_MARGIN
+    zx0 = P.LCM_FPC_ZONE[0]
+    L["slots"] = {
+        # LCM: only the 9.6 mm FFC crosses (see params.LCM_FFC_W). Centred on
+        # the "LCM 座子" zone in Y, at the zone's edge facing the boards in X.
+        "lcm": (zx0 - mg, P.FPC_EXIT_Y - P.LCM_FFC_W / 2 - mg,
+                zx0 - mg + 2 * R + 2 * mg, P.FPC_EXIT_Y + P.LCM_FFC_W / 2 + mg),
+        # touch FPC: drops behind the LCM's bottom edge, next to the frame wall
+        "touch": (P.TOUCH_FPC_X[0] - mg, py0, P.TOUCH_FPC_X[1] + mg, py0 + 2 * R + 2 * mg),
+    }
+    L["slot_t"] = max(P.PLATE_T, 2 * R)
+    L["collar_w"] = R + P.WALL
+    L["collars"] = {k: _grow(v, L["collar_w"]) for k, v in L["slots"].items()}
+
+    # Splits and board group position.
+    # Frame split: cover centre. Back plate split: one WALL left of the board
+    # group (front view), so all boards sit on one back plate half. The two
+    # splits are staggered by 2 frame-boss diameters (the middle joint boss
+    # then has one boss diameter to each split).
+    # Board group: as far towards the LCM slot (+X front) as that stagger
+    # allows, and in Y so the DSI FFC runs straight out of the LCM slot, past
+    # the board edge by FFC_STANDOFF_CLEARANCE, then turns into the connector.
     L["split_frame"] = P.COVER_W / 2
-    L["split_back"] = L["board_x"][0] - P.WALL
+    L["split_back"] = L["split_frame"] - 2 * sb
+    gw = max(b.outline[0] for b in boards)
+    bx0 = L["split_back"] + P.WALL  # group left edge, front coords
+    L["board_x"] = (bx0, bx0 + gw)
+    ox = to_back(bx0 + gw)  # group lower-left corner, back-view coords
+    oy = (P.COVER_H - max(b.outline[1] for b in boards)) / 2
+    for b in boards:
+        dsi = [c for c in (b.connectors or ()) if c.kind == "dsi"]
+        if dsi:
+            con = dsi[0]
+            hw = (con.ffc_w or 0) / 2
+            slot_cy = (L["slots"]["lcm"][1] + L["slots"]["lcm"][3]) / 2
+            if con.entry == "+y":
+                oy = slot_cy - (b.outline[1] + hw + P.FFC_STANDOFF_CLEARANCE)
+            elif con.entry == "-y":
+                oy = slot_cy + hw + P.FFC_STANDOFF_CLEARANCE
+            else:
+                raise NotImplementedError(f"{b.name} {con.name}: entry {con.entry} not routed yet")
+            break
+    L["board_origin"] = (ox, oy)
+    hole_d = {b.name: board_hole_d(b) for b in boards}
+    L["board_holes"] = [(b, to_back(x), y) for b, x, y in
+                        B.unique_holes(boards, P.COVER_W, P.COVER_H, L["board_origin"])]
 
     # Frame screws (insert in frame boss, clearance hole in back plate):
     # the 4 sensor-pocket corners, plus top and bottom screws that tie the
     # staggered halves together.
-    sb = boss_d(P.INSERT_HOLE_D)
-    px0, py0, px1, py1 = L["pocket_sensor"]
     xb, xf = L["split_back"], L["split_frame"]
     lo, hi = min(xb, xf), max(xb, xf)
     # X: corners a quarter hole diameter inside the sensor pocket's ends (so
@@ -174,23 +214,6 @@ def case_layout(boards=None):
     yt = ly1 + sb / 2 + P.LCM_BOSS_CLEARANCE
     L["frame_screws"] = [(x, y) for x in xs for y in (yb, yt)]
     L["frame_boss_d"] = sb
-
-    # FPC slots in the back plate (front coords). Width = FPC width +
-    # FPC_SLOT_MARGIN per side. Plan corners and both mouth edges are rounded
-    # with FPC_MIN_BEND_R, so the plate is thickened to 2 R by a collar there.
-    R, mg = P.FPC_MIN_BEND_R, P.FPC_SLOT_MARGIN
-    zx0, zy0, zx1, zy1 = P.LCM_FPC_ZONE
-    L["slots"] = {
-        # LCM FPC: over the "LCM 座子" zone; stops at the LCM pocket wall,
-        # beyond which the frame wall sits on the plate
-        "lcm": (zx0 - mg, zy0 - mg, min(zx1 + mg, L["pocket_lcm"][2]), zy1 + mg),
-        # touch FPC: drops behind the LCM's bottom edge, next to the frame wall;
-        # 2 R + margins long so both mouth rounds fit
-        "touch": (P.TOUCH_FPC_X[0] - mg, py0, P.TOUCH_FPC_X[1] + mg, py0 + 2 * R + 2 * mg),
-    }
-    L["slot_t"] = max(P.PLATE_T, 2 * R)
-    L["collar_w"] = R + P.WALL
-    L["collars"] = {k: _grow(v, L["collar_w"]) for k, v in L["slots"].items()}
 
     # Long edges: add bosses until neighbouring screws are <= LONG_EDGE_MAX_SPAN
     # apart. A spot is blocked if the frame boss would sit over an FPC slot or
@@ -240,17 +263,38 @@ def case_layout(boards=None):
             x0 = ox0 if side == "left" else ox1 - P.RIB_W
             L["ribs"].append((x0, oy0 + r, x0 + P.RIB_W, oy1 - r))
 
+    # VESA 75 pattern (stand attachment), front coords. Hole centres must lie
+    # inside the LCM pocket (the screws go in from the inside, heads in the gap
+    # behind the LCM) and left of the back plate split by a stand boss radius,
+    # so the stand sits on one back plate half, clear of the boards. Centred in
+    # that free range in X, on the cover centre in Y.
+    if P.VESA_ENABLED:
+        head_r = P.SCREW_HEAD_D / 2
+        x_lo = L["pocket_lcm"][0] + head_r
+        x_hi = L["split_back"] - sb / 2
+        if x_hi - x_lo < P.VESA_PITCH:
+            raise AssertionError(f"VESA {P.VESA_PITCH}: only {x_hi - x_lo:.1f} mm free left of the boards")
+        vx, vy = (x_lo + x_hi) / 2, P.COVER_H / 2
+        h = P.VESA_PITCH / 2
+        L["vesa_centre"] = (vx, vy)
+        L["vesa_holes"] = [(vx + dx, vy + dy) for dx in (-h, h) for dy in (-h, h)]
+        L["stand_rect"] = (vx - h - sb / 2, vy - h - sb / 2, vx + h + sb / 2, vy + h + sb / 2)
+    else:
+        L["vesa_holes"], L["stand_rect"] = [], None
+
     # Features that a split line must not cross: (name, x, radius)
     feats = [(f"{b.name} mount", x, board_mount_r()) for b, x, y in L["board_holes"]]
     feats += [("frame screw boss", x, sb / 2) for x, y in L["frame_screws"]]
     feats += [("rib", (a + c) / 2, (c - a) / 2) for a, b, c, d in L["ribs"]]
     feats += [(f"{k} FPC slot + collar", (a + c) / 2, (c - a) / 2) for k, (a, b, c, d) in L["collars"].items()]
+    feats += [("VESA / stand boss", x, sb / 2) for x, y in L["vesa_holes"]]
     feats += [("vent", x, r) for x, r in L.get("vents_x", [])]  # vents not modelled yet
     L["split_features"] = feats
     check_splits(L)
     check_frame_bosses(L)
     check_fpc_slots(L)
     L["standoff_warnings"] = check_standoffs(L, boards)
+    check_vesa(L)
     L["edge_spans"] = edge_spans(L)
     return L
 
@@ -268,6 +312,42 @@ def edge_spans(L):
         "right": sorted(y for x, y in pts if x >= xs[-1] - L["frame_boss_d"]),
     }
     return {k: (v, max(b - a for a, b in zip(v, v[1:]))) for k, v in groups.items()}
+
+
+def check_vesa(L):
+    """Assert the VESA screws and the stand footprint fit:
+    - screw heads (inside, in the gap) clear the LCM worst case, sit inside
+      the LCM pocket and miss the frame bosses;
+    - the stand footprint on the outer face misses the boards (+ standoffs),
+      the frame screw heads, the slot collars and the ribs."""
+    if not L["vesa_holes"]:
+        return
+    bad = []
+    hr = P.SCREW_HEAD_D / 2
+    lcm_low = L["z_ledge"] + P.COVER_T - (P.STACK_T + P.STACK_TOL)
+    if lcm_low - P.SCREW_HEAD_K < P.LCM_BOSS_CLEARANCE - 1e-9:
+        bad.append(f"VESA screw heads: {lcm_low - P.SCREW_HEAD_K:.2f} mm to the LCM")
+    for x, y in L["vesa_holes"]:
+        if _rect_dist(x, y, _grow(L["pocket_lcm"], -hr)) > 0:
+            bad.append(f"VESA hole ({x:.2f}, {y:.2f}): head not inside the LCM pocket")
+        for fx, fy in L["frame_screws"]:
+            if math.hypot(x - fx, y - fy) < hr + L["frame_boss_d"] / 2:
+                bad.append(f"VESA hole ({x:.2f}, {y:.2f}) on frame boss ({fx:.2f}, {fy:.2f})")
+    sr = L["stand_rect"]
+    bx0, bx1 = L["board_x"]
+    if _overlap(sr, (bx0 - board_mount_r(), -1e3, bx1, 1e3)):
+        bad.append(f"stand footprint {sr} overlaps the board area x {bx0:.2f}..{bx1:.2f}")
+    for fx, fy in L["frame_screws"]:
+        if _rect_dist(fx, fy, sr) < hr:
+            bad.append(f"stand footprint on frame screw head ({fx:.2f}, {fy:.2f})")
+    for k, c in L["collars"].items():
+        if _overlap(sr, c):
+            bad.append(f"stand footprint overlaps the {k} slot collar")
+    for r in L["ribs"]:
+        if _overlap(sr, r):
+            bad.append("stand footprint overlaps a rib")
+    if bad:
+        raise AssertionError("VESA / stand check:\n  " + "\n  ".join(bad))
 
 
 def _overlap(a, b):
@@ -307,9 +387,9 @@ def check_fpc_slots(L):
         raise AssertionError("FPC slot check:\n  " + "\n  ".join(bad))
 
 
-def _front_rect(board, rect, boards):
+def _front_rect(board, rect, boards, origin=None):
     """Board-coords rect -> front coords on the back plate (board seen from behind)."""
-    ox, oy = B.group_placement(board, boards, P.COVER_W, P.COVER_H)
+    ox, oy = B.group_placement(board, boards, P.COVER_W, P.COVER_H, origin)
     x0, y0, x1, y1 = rect
     return (to_back(ox + x1), oy + y0, to_back(ox + x0), oy + y1)
 
@@ -395,6 +475,20 @@ def _band_hits(p0, p1, hw, circles, rects, step=0.25):
     return list(hits)
 
 
+def _band_gap(p0, p1, hw, centres, r, step=0.1):
+    """Smallest gap between a band (segment p0-p1, half width hw) and circles."""
+    best, where = 1e9, None
+    n = max(2, int(math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / step))
+    for i in range(n + 1):
+        px = p0[0] + (p1[0] - p0[0]) * i / n
+        py = p0[1] + (p1[1] - p0[1]) * i / n
+        for cx, cy in centres:
+            g = math.hypot(px - cx, py - cy) - r - hw
+            if g < best:
+                best, where = g, (cx, cy)
+    return best, where
+
+
 def board_connector_report(L, boards=None):
     """Check every enabled board's display connectors.
 
@@ -416,10 +510,10 @@ def board_connector_report(L, boards=None):
             warnings.append(f"{b.name}: DSI/touch connector positions unknown (TODO in boards.py); the 31-pin "
                             f"panel needs an adapter board for it, path not checked")
             continue
-        ox, oy = B.group_placement(b, boards, P.COVER_W, P.COVER_H)
+        ox, oy = B.group_placement(b, boards, P.COVER_W, P.COVER_H, L["board_origin"])
         bw, bh = b.outline
         for con in b.connectors:
-            rect = _front_rect(b, con.rect, boards)
+            rect = _front_rect(b, con.rect, boards, L["board_origin"])
             if con.side == "bottom":
                 for x, y in mounts:
                     d = _rect_dist(x, y, rect)
@@ -435,19 +529,30 @@ def board_connector_report(L, boards=None):
             # board edge on the entry side by half the band width
             ccx, ccy = (cx0 + cx1) / 2, (cy0 + cy1) / 2
             dx, dy = _ENTRY[con.entry]
-            ax = ccx if dx == 0 else (bw + hw if dx > 0 else -hw)
-            ay = ccy if dy == 0 else (bh + hw if dy > 0 else -hw)
+            c = P.FFC_STANDOFF_CLEARANCE
+            ax = ccx if dx == 0 else (bw + hw + c if dx > 0 else -hw - c)
+            ay = ccy if dy == 0 else (bh + hw + c if dy > 0 else -hw - c)
             pa = (to_back(ox + ax), oy + ay)
             pc = (to_back(ox + ccx), oy + ccy)
-            circles = [("standoff", x, y, mr) for x, y in mounts]
-            circles += [("frame screw head", x, y, head_r) for x, y in L["frame_screws"]]
+            circles = [("frame screw head", x, y, head_r) for x, y in L["frame_screws"]]
             rects = [("rib", r) for r in L["ribs"]]
             rects += [(f"{k} slot collar", c) for k, c in L["collars"].items() if k != slot_key]
             hits = _band_hits(p0, pa, hw, circles, rects) + _band_hits(pa, pc, hw, circles, rects)
+            # standoffs: FFC band edge to the standoff's across-corners circle
+            gap, where = _band_gap(p0, pa, hw, mounts, mr)
+            gap2, where2 = _band_gap(pa, pc, hw, mounts, mr)
+            seg = "slot -> board edge"
+            if gap2 < gap:
+                gap, where, seg = gap2, where2, "board edge -> connector"
+            if gap < c - 1e-9:
+                hits.append(f"standoff at ({where[0]:.2f}, {where[1]:.2f}) only {gap:.2f} mm from the FFC "
+                            f"({seg}; need >= {c})")
+            L.setdefault("ffc_gaps", {})[f"{b.name} {con.name}"] = (gap, seg)
             length = math.hypot(pa[0] - p0[0], pa[1] - p0[1]) + math.hypot(pc[0] - pa[0], pc[1] - pa[1])
             what = (f"{b.name} {con.name} ({con.kind}, entry {con.entry}): {slot_key} slot "
                     f"({p0[0]:.1f}, {p0[1]:.1f}) -> ({pa[0]:.1f}, {pa[1]:.1f}) -> connector "
-                    f"({pc[0]:.1f}, {pc[1]:.1f}), {2 * hw:.1f} wide, {length:.1f} mm")
+                    f"({pc[0]:.1f}, {pc[1]:.1f}), {2 * hw:.1f} wide, {length:.1f} mm, "
+                    f"nearest standoff {gap:.2f} mm ({seg})")
             if hits:
                 problems.append(what + ", blocked by: " + "; ".join(sorted(set(hits))))
             else:
@@ -568,6 +673,8 @@ def build_back_plate(L):
         plate += collar
     for k, (a, b, c, d) in L["slots"].items():
         plate -= _slot_cutter((to_back(c), b, to_back(a), d), R, T)
+    for x, y in L["vesa_holes"]:
+        plate -= Pos(to_back(x), y, t / 2) * Cylinder(P.SCREW_CLEAR_D / 2, t * 3)
     plate = add_board_mounts(plate, [(b, to_back(x), y) for b, x, y in L["board_holes"]], t)
     plate.label = "back_plate"
     return plate
@@ -719,33 +826,173 @@ def interference(parts_a, parts_b):
     return out
 
 
-def build_stand():
-    """Full stand. Stops with a clear error while dimensions are missing."""
-    P.require(
-        ADHESIVE_T=P.ADHESIVE_T,
-        FPC_EXIT_X_FROM_RIGHT_BACK=P.FPC_EXIT_X_FROM_RIGHT_BACK,
-        FPC_EXIT_W=P.FPC_EXIT_W,
-        FPC_MIN_BEND_R=P.FPC_MIN_BEND_R,
-        STANDOFF_H=P.STANDOFF_H,
-        FOOT_DEPTH=P.FOOT_DEPTH,
-        FOOT_W=P.FOOT_W,
-        VENT_SLOT_W=P.VENT_SLOT_W,
-        VENT_SLOT_L=P.VENT_SLOT_L,
-        VENT_PITCH=P.VENT_PITCH,
-    )
-    raise NotImplementedError("Full stand geometry comes after the dimensions are confirmed.")
+# ---------------------------------------------------------------------------
+# Stand (separate part on the VESA pattern) and tip-over check
+# ---------------------------------------------------------------------------
+# World frame: X = display width, Y = backwards (away from the viewer),
+# Z = up from the table. The display leans back TILT_DEG from horizontal:
+# world = Rot about X by TILT_DEG applied to display coords, then lifted so
+# the lowest point of the case touches the table (Z = 0).
+
+def _tilt():
+    return Rot(P.TILT_DEG, 0, 0)
+
+
+def _world_yz(y, z, dz):
+    a = math.radians(P.TILT_DEG)
+    return (y * math.cos(a) - z * math.sin(a), y * math.sin(a) + z * math.cos(a) + dz)
+
+
+def _low_points(parts, z_min, tol=0.05):
+    pts = []
+    for p in parts:
+        for v in p.vertices():
+            if v.Z < z_min + tol:
+                pts.append((v.X, v.Y))
+        for e in p.edges():
+            for q in e.positions([i / 8 for i in range(9)]):
+                if q.Z < z_min + tol:
+                    pts.append((q.X, q.Y))
+    return pts
+
+
+def _hull(pts):
+    pts = sorted(set((round(x, 4), round(y, 4)) for x, y in pts))
+    if len(pts) < 3:
+        return pts
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lower, upper = [], []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+    return lower[:-1] + upper[:-1]
+
+
+def _inside_margin(pt, hull):
+    """Signed distance from pt to the convex hull boundary (> 0 inside)."""
+    best = 1e9
+    inside = True
+    n = len(hull)
+    for i in range(n):
+        a, b = hull[i], hull[(i + 1) % n]
+        ex, ey = b[0] - a[0], b[1] - a[1]
+        L2 = ex * ex + ey * ey
+        cr = ex * (pt[1] - a[1]) - ey * (pt[0] - a[0])
+        if cr < 0:
+            inside = False
+        t = max(0, min(1, ((pt[0] - a[0]) * ex + (pt[1] - a[1]) * ey) / L2))
+        best = min(best, math.hypot(pt[0] - a[0] - t * ex, pt[1] - a[1] - t * ey))
+    return best if inside else -best
+
+
+def _com(items):
+    m = sum(w for w, _ in items)
+    return m, tuple(sum(w * c[i] for w, c in items) / m for i in range(3))
+
+
+def _teardrop_cutter(origin, axis, r, depth):
+    """Horizontal-in-print hole: circle + 45-degree point towards world +X
+    (print up after stand_to_print)."""
+    pl = Plane(origin=origin, x_dir=(1, 0, 0), z_dir=axis)
+    k = 1 / math.sqrt(2)
+    td = pl * (Circle(r) + Polygon((r * math.sqrt(2), 0), (r * k, r * k), (r * k, -r * k), align=None))
+    return extrude(td, amount=depth)
+
+
+def build_stand(C=None):
+    """Stand part + tip-over check. Returns a dict with the part (world
+    coords), the print-oriented part, the world assembly and the report."""
+    C = C or build_display_case()
+    L = C["layout"]
+    if not L["vesa_holes"]:
+        raise ValueError("VESA_ENABLED is False: the stand attaches to the VESA holes")
+    tilt = _tilt()
+    case_parts = [tilt * C["frame"], tilt * C["back_asm"]]
+    glass = [tilt * d for d in C["dummy"]]
+    z_min = min(p.bounding_box(optimal=True).min.Z for p in case_parts)
+    dz = -z_min
+    lift = Pos(0, 0, dz)
+    case_parts = [lift * p for p in case_parts]
+    glass = [lift * g for g in glass]
+
+    # payload masses (g) and centres (world)
+    items = []
+    gv = sum(g.volume for g in glass)
+    for g in glass:
+        c = g.center()
+        items.append((P.MASS_DISPLAY * g.volume / gv, (c.X, c.Y, c.Z)))
+    for p in case_parts:
+        c = p.center()
+        items.append((p.volume / 1000 * P.PLA_DENSITY, (c.X, c.Y, c.Z)))
+    bx = sum(L["board_x"]) / 2
+    by = L["board_origin"][1] + max(b.outline[1] for b in B.ENABLED_BOARDS) / 2
+    wy, wz = _world_yz(by, -P.PLATE_T - P.STANDOFF_H, dz)
+    items.append((P.MASS_BOARD, (bx, wy, wz)))
+    m_pay, com_pay = _com(items)
+
+    front = _low_points(case_parts, 0.0)
+    y_front = min(y for _, y in front)
+
+    # stand profile in the world YZ plane, extruded along X
+    T = P.STAND_T
+    sx0, sy0, sx1, sy1 = L["stand_rect"]
+    q0 = _world_yz(sy0, -P.PLATE_T, dz)
+    q1 = _world_yz(sy1, -P.PLATE_T, dz)
+    g = (q0[0], 0.0)
+    y_foot = 2 * com_pay[1] - y_front  # payload CoM midway front contact .. foot
+    y_foot = max(y_foot, g[0] + 3 * T, q1[0] + T)
+    f = (y_foot, 0.0)
+    pts = [q0, q1, f, g]
+    outer = make_face(Polyline(*[(sx0, yy, zz) for yy, zz in pts], close=True))
+    inner = offset(outer, -T, kind=Kind.INTERSECTION)
+    stand = extrude(outer - inner, amount=sx1 - sx0, dir=(1, 0, 0))
+    a = math.radians(P.TILT_DEG)
+    axis = Vector(0, math.sin(a), -math.cos(a))  # display -z in world
+    for x, y in L["vesa_holes"]:
+        oy_, oz_ = _world_yz(y, -P.PLATE_T, dz)
+        stand -= _teardrop_cutter(Vector(x, oy_, oz_) - axis * 1, axis, P.INSERT_HOLE_D / 2, T + 2)
+    stand.label = "stand"
+
+    m_stand = stand.volume / 1000 * P.PLA_DENSITY
+    c = stand.center()
+    contacts = _low_points(case_parts + [stand], 0.0)
+    hull = _hull(contacts)
+    report = {"payload_mass": m_pay, "payload_com": com_pay, "stand_mass": m_stand,
+              "y_front": y_front, "y_foot": y_foot, "hull": hull, "cases": []}
+    for name, its in (("with stand mass", items + [(m_stand, (c.X, c.Y, c.Z))]),
+                      ("without stand mass", items)):
+        m, com = _com(its)
+        report["cases"].append((name, m, com, _inside_margin((com[0], com[1]), hull),
+                                com[1] - y_front, y_foot - com[1]))
+    bad = [f"{n}: centre of mass {mg:.1f} mm outside the support area" for n, _, _, mg, _, _ in report["cases"]
+           if mg <= 0]
+    if bad:
+        raise AssertionError("Tip-over check:\n  " + "\n  ".join(bad))
+
+    assembly = Compound(label="full_assembly", children=case_parts + glass + [stand])
+    return {"stand": stand, "stand_print": stand_to_print(stand), "assembly": assembly,
+            "report": report, "case": C}
+
+
+def stand_to_print(stand):
+    """World -> print orientation: on its side, profile flat, world X up."""
+    p = Rot(0, -90, 0) * stand
+    bb = p.bounding_box()
+    p = Pos(-bb.min.X, -bb.min.Y, -bb.min.Z) * p
+    p.label = "stand"
+    return p
 
 
 def tip_over_check():
-    """Centre of mass vs footprint. Needs the mass and foot parameters."""
-    P.require(
-        MASS_DISPLAY=P.MASS_DISPLAY,
-        MASS_BOARD=P.MASS_BOARD,
-        MASS_STAND=P.MASS_STAND,
-        COVER_H=P.COVER_H,
-        FOOT_DEPTH=P.FOOT_DEPTH,
-    )
-    raise NotImplementedError
+    """Kept for export.py's blocked-items loop: the check now runs in build_stand()."""
+    return build_stand()["report"]
 
 
 # ---------------------------------------------------------------------------

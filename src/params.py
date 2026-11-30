@@ -88,6 +88,13 @@ FPC_MIN_BEND_R = 3.0  # ASSUMED: not on the DWG or the spec. Conservative value 
                       # static bend of a typical 0.1-0.3 mm FPC (~10x thickness).
                       # To be verified at assembly (README "待验证").
 FPC_SLOT_MARGIN = 1.0  # brief: slot = FPC width + this on each side
+# What crosses the LCM slot: only a 31-pin 0.3 mm FFC. The panel's own FPC
+# tail is 11.48 long ([SPEC] p.11), far too short to leave the case, so the
+# joint (connector / adapter) sits inside, on the LCM back in the "LCM 座子"
+# zone the DWG reserves for it, within the GAP_BEHIND_LCM gap. Only the FFC
+# from that joint to the board passes through the back plate.
+LCM_FFC_W = 31 * 0.3 + 0.3  # [datasheet C262545] FFC width (N*0.3)+0.3 for N = 31 -> 9.6
+FFC_STANDOFF_CLEARANCE = 2.0  # brief: FFC path to any standoff, minimum
 
 # Touch FPC (6-pin, 0.5 pitch, H2.0 back-lock connector): leaves the bottom
 # long edge, near the right in front view.
@@ -188,21 +195,36 @@ STRIP_TEST_CLEARANCES = CORNER_TEST_CLEARANCES  # brief: 0.15 / 0.25 / 0.35
 # ---------------------------------------------------------------------------
 # VESA (optional)
 # ---------------------------------------------------------------------------
-VESA_ENABLED = False
+VESA_ENABLED = True  # brief: the stand attaches through the back plate's VESA 75 holes
 VESA_PITCH = 75.0  # brief: VESA MIS-D 75 x 75
-M4_CLEAR_D = 4.5  # ISO 273 "medium" clearance hole for M4
+# NOTE: the VESA standard uses M4. This project uses ONE screw size (SCREW,
+# M2.5) everywhere, so the 75 x 75 pattern takes M2.5 screws into heat-set
+# inserts in the stand. A standard VESA arm (M4) cannot be used as is.
+M4_CLEAR_D = 4.5  # ISO 273 "medium" clearance hole for M4 (not used while SCREW = M2.5)
 
 # ---------------------------------------------------------------------------
 # Stand
 # ---------------------------------------------------------------------------
 TILT_DEG = 70.0  # brief: viewing angle from horizontal
-FOOT_DEPTH = None  # TODO: measure from drawing  (set after the tip-over check)
-FOOT_W = None  # TODO: measure from drawing
+# The stand is a separate part: a side profile (bracket on the back plate,
+# leg, base on the table, front brace) extruded along X, printed on its side.
+STAND_T = BOSS_H  # member thickness: the bracket holds INSERT_LENGTH + 1 deep inserts
+# Foot position: derived in stand.py so the payload's centre of mass sits
+# midway between the front table contact and the rear foot.
 
-# Rough masses for the tip-over check (grams). Weigh the real parts.
-MASS_DISPLAY = None  # TODO: measure from drawing  (weigh panel + backlight)
-MASS_BOARD = None  # TODO: measure from drawing  (weigh Pi 5 + cooler)
-MASS_STAND = None  # TODO: measure from drawing  (slicer estimate, or weigh print)
+# Masses for the tip-over check (grams). The display spec and the DWG give NO
+# weight, so the display is estimated from the drawing volumes x density.
+MASS_SAFETY = 1.3  # brief: safety factor on the payload masses
+GLASS_DENSITY = 2.5  # ASSUMED g/cm3, soda-lime glass; applied to the WHOLE stack
+                     # (cover + sensor + LCM incl. backlight) -> errs heavy
+PLA_DENSITY = 1.24  # ASSUMED g/cm3, PLA, solid (real prints with infill are lighter)
+MASS_DISPLAY = ((COVER_W * COVER_H * COVER_T + SENSOR_W * SENSOR_H * SENSOR_T
+                 + LCM_W * LCM_H * LCM_T) / 1000 * GLASS_DENSITY
+                * MASS_SAFETY)  # ASSUMED: drawing volumes x GLASS_DENSITY x MASS_SAFETY
+MASS_BOARD = 62.0 * MASS_SAFETY  # ASSUMED: Raspberry Pi 5, 62 g (HiFiBerry listing; Raspberry Pi
+                                 # publishes no official weight, other listings say 45 g) x 1.3.
+                                 # TaishanPi 3M: no weight published, same value assumed.
+# Printed parts (frame, back plate, stand): CAD volume x PLA_DENSITY, computed in stand.py.
 
 # ---------------------------------------------------------------------------
 # Vents behind the board area

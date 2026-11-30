@@ -10,9 +10,10 @@ Outputs:
 - **STEP** for CNC or injection-mould prototyping
 - **STL** for FDM printing, with no support material where possible
 
-> **Status:** the display case (frame + back plate) is modelled. The stand
-> stops with an error until its dimensions in `src/params.py` are filled
-> in. Run `export.py` to see what's missing.
+> **Status:** the display case (frame + back plate) and the stand are
+> modelled. `export.py` currently exits 1 on one known problem: the FFC
+> into TaishanPi FPC2 passes 1.23 mm from a standoff, and 2.0 is required
+> (see "To verify").
 
 ## Display
 
@@ -29,7 +30,9 @@ on the cover glass's rear border holds it on the frame ledge.
 | frame | Holds the glass in a recess (WALL lip around it). Open back, M2.5 insert bosses in the 5 mm gap behind the LCM | `frame.step` (unsplit); `frame_left.stl`, `frame_right.stl` |
 | back plate | Screws to the frame from behind; SBCs mount on M2.5 brass standoffs on the outside | `back_plate.step` (unsplit); `back_plate_left.stl`, `back_plate_right.stl` |
 | assembly | Frame + back plate + nominal glass stack, for checking | `display_case_assembly.step` |
-| back_plate_test | Small plate to test-print the board bosses and inserts | `.step` + `.stl` |
+| stand | Separate part on the back plate's VESA 75 pattern: bracket, leg, base, brace (side profile extruded) | `stand.step` (world position), `stand.stl` (on its side) |
+| full assembly | Case + glass + stand, standing on the table at `TILT_DEG` | `full_assembly.step` |
+| back_plate_test | Small plate to test the board hole pattern | `.step` + `.stl` |
 | corner_test_c015 / c025 / c035 | 30 × 30 frame corner (glass recess + one insert boss), with FIT_CLEARANCE = GLASS_CLEARANCE = 0.15 / 0.25 / 0.35 | `.step` + `.stl` |
 | strip_test_c015 / c025 / c035 | Thin strip across the glass short edge: recess layer (1.1) on a 1 mm base, GLASS_CLEARANCE 0.15 / 0.25 / 0.35. Measures the real per-side gap. | `.step` + `.stl` |
 
@@ -56,21 +59,65 @@ their collars.
 
 ### FPC slots
 
-The back plate has two through-slots: one over the LCM connector zone
-(`LCM_FPC_ZONE`, from the DWG) and one for the touch FPC behind the LCM's
-bottom edge. Each slot is the FPC width plus `FPC_SLOT_MARGIN` (1 mm) on
-each side. Plan corners and both mouth edges are rounded with
+The back plate has two through-slots. Each is the FFC width plus
+`FPC_SLOT_MARGIN` (1 mm) on each side, and 2 R + 2 margins long.
+
+- **LCM slot**: 11.6 × 8.0 mm, at the edge of the `LCM_FPC_ZONE` facing the
+  boards. Only the 9.6 mm, 31-pin FFC crosses it. The panel's own FPC tail
+  is 11.48 mm long, too short to leave the case, so the joint
+  (connector / adapter) sits inside on the LCM back, in the "LCM 座子" zone
+  the DWG reserves for it. Plug the FFC in before closing the back plate.
+- **Touch slot**: 40.18 × 8.0 mm, behind the LCM's bottom edge.
+
+ Plan corners and both mouth edges are rounded with
 `FPC_MIN_BEND_R`. A collar thickens the plate to 2 R around each slot so the
 rounds fit. The bed-side mouth is an R round down to 45°, then a 45° line,
 so there's no overhang. `check_fpc_slots()` asserts that no rib overlaps
 the FPC zone or a slot, that no screw head or frame boss sits in a slot's
 way, and that every slot stays on the plate.
 
-`board_connector_report()` checks every board's display connectors. No
-board boss may sit under a bottom-side connector, and the straight path
-from the slot to the connector must be clear of bosses, screw heads, ribs
-and the other collar. `export.py` writes all files first, then exits 1 if
-this check fails.
+The board group is placed by rule, not by hand. In X it sits as far
+towards the LCM slot as the split stagger allows: the back plate split is
+2 boss diameters left of the frame split, and the boards start one WALL
+past it. In Y the DSI FFC runs straight out of the LCM slot.
+
+`board_connector_report()` checks every board's display connectors:
+
+- no standoff may sit under a bottom-side connector;
+- the FFC path (slot → `FFC_STANDOFF_CLEARANCE` past the board edge →
+  connector) must stay at least `FFC_STANDOFF_CLEARANCE` (2 mm) from every
+  standoff;
+- the path must also be clear of frame screw heads, ribs and the other
+  collar.
+
+`export.py` writes all files first, then exits 1 if this check fails.
+
+### Stand
+
+The stand is a separate printed part, screwed to the back plate's 75 × 75
+pattern with M2.5 screws from inside into heat-set inserts. The VESA
+standard uses M4; this project keeps one screw size, so a standard VESA arm
+won't fit as is. Its side profile is a closed four-bar frame, `STAND_T`
+thick:
+
+- the bracket on the back plate;
+- the leg;
+- the base on the table;
+- the front brace.
+
+The profile is extruded along X and printed on its side, so every wall is
+vertical and the insert holes are teardrops. The rear foot is placed so the
+payload's centre of mass sits midway between the front table contact and
+the foot. The tip-over check builds the whole assembly at `TILT_DEG`, finds
+the table contacts and asserts that the centre of mass is inside their
+convex hull, both with and without the stand's own mass.
+
+Masses (`params.py`, all ASSUMED):
+
+- display: drawing volumes × 2.5 g/cm³ glass for the whole stack, × 1.3.
+  The spec and the DWG give no weight.
+- board: 62 g (Raspberry Pi 5, third-party figure) × 1.3.
+- printed parts: solid PLA, 1.24 g/cm³.
 
 ## Layout
 
@@ -153,8 +200,9 @@ Assumed or upper-bound values, to be checked on real parts:
 - `FPC_MIN_BEND_R = 3.0` mm is **ASSUMED**. It's not on the DWG or in the
   spec: it's a conservative static bend for a typical 0.1–0.3 mm FPC
   (about 10× its thickness). Check it at assembly.
-- `FPC_EXIT_W = 55.919` is an upper bound: the DWG "LCM 座子" zone (FPC +
-  connector). The bare FPC isn't drawn.
+- The LCM slot now only passes the 9.6 mm FFC. The connector / adapter that
+  joins it to the panel's 11.48 mm FPC tail must fit inside the 5 mm gap,
+  in the "LCM 座子" zone.
 - `GLASS_CLEARANCE`: print `strip_test_c015/c025/c035` and test-fit the glass.
 - `FIT_CLEARANCE`: still None. The pocket is the drawing's max-material
   size; test with `corner_test_*`.
@@ -170,10 +218,17 @@ Assumed or upper-bound values, to be checked on real parts:
   tracks.
 - `STANDOFF_HEX_AF = 5.0`: check the standoffs you buy. Across corners
   must stay ≤ 6.096 for the TaishanPi 3M.
-- FFC path to TaishanPi FPC2: the straight-line model clears the nearest
-  standoff by only **0.35 mm** (FFC 9.6 mm wide). The real cable can curve
-  away from it, but check it at assembly.
-- TaishanPi 3M FPC3 extent: the union of both bottom-side mirror conventions.
+- **FAILS:** the FFC into TaishanPi FPC2 passes **1.23 mm** from the board's
+  own standoff, and 2.0 is required. This is the last stretch, from the
+  board edge into the connector. It's fixed by the TaishanPi layout
+  (connector 3.35 mm from the hole centre), so moving the board can't fix
+  it. Moving the boards did make the stretch from the slot to the board edge
+  clear by ≥ 2 mm, and shortened the path from 82 to 46 mm.
+- Masses are ASSUMED (see Stand). Weigh the display and the board.
+- The case's lowest point is the touch-slot collar on the back plate, not
+  the frame edge. The case stands on that collar (X 191.7–225.9) plus the
+  stand's base.
+- VESA pattern takes M2.5, not the standard M4 (one screw size rule).
 
 ## Print orientation
 
@@ -183,11 +238,20 @@ Every STL is written in its print orientation. None needs supports, and
 - **back_plate_test:** flat, bosses up.
 - **frame_left / frame_right:** back face down, glass recess up. The insert
   holes end in a 45° drill point instead of a flat ceiling.
-- **back_plate_left / back_plate_right:** inner face down, board bosses up.
+- **back_plate_left / back_plate_right:** inner face down, slot collars and
+  rib up.
+- **stand:** on its side, profile flat, insert holes as teardrops pointing up.
 
-Assembly: press the M2.5 heat-set inserts (INSERT_LENGTH 4 mm) into the
-frame bosses from the back and into the board bosses. Screw the back plate
-halves to the frame halves, then stick the glass into the recess.
+Assembly:
+
+1. Press the M2.5 heat-set inserts (`INSERT_LENGTH` 4 mm) into the frame
+   bosses (from the back) and into the stand.
+2. Screw the standoffs and the stand to the back plate from the inside.
+3. Stick the glass into the frame recess, from the front.
+4. From behind (the frame has an open back), plug the FFCs into the
+   connector / adapter on the LCM back and the touch FPC, and route them
+   through the slots.
+5. Screw the back plate halves to the frame halves.
 
 Parts are joined with screws, not glue.
 

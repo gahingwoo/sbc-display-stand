@@ -169,7 +169,7 @@ def export_display_case():
     write_step(C["assembly"], "display_case_assembly")
     for part in C["split"]:
         write_stl(part, part.label)
-    return L
+    return C
 
 
 def export_corner_tests():
@@ -206,6 +206,34 @@ def export_strip_tests():
         write_stl(part, part.label)
 
 
+def export_stand(C):
+    print("\n[stand: separate part on the VESA 75 pattern, tip-over check]")
+    R = S.build_stand(C)
+    L, r = C["layout"], R["report"]
+    vx, vy = L["vesa_centre"]
+    print(f"  VESA {P.VESA_PITCH:g} x {P.VESA_PITCH:g} pattern, centre ({vx:.2f}, {vy:.2f}) front coords, "
+          f"{P.SCREW} screws from inside into heat-set inserts (VESA standard would be M4)")
+    print(f"  tilt {P.TILT_DEG:g} deg; front table contact Y = {r['y_front']:.1f}, rear foot Y = {r['y_foot']:.1f} "
+          f"(world Y = backwards)")
+    front_x = [x for x, y in r["hull"] if abs(y - r["y_front"]) < 0.5]
+    print(f"  case touches the table at X {min(front_x):.1f}..{max(front_x):.1f} (lowest point of the case)")
+    print(f"  masses: payload {r['payload_mass']:.0f} g (display {P.MASS_DISPLAY:.0f} g and board "
+          f"{P.MASS_BOARD:.0f} g incl. x{P.MASS_SAFETY}, printed case parts solid PLA), stand {r['stand_mass']:.0f} g")
+    for name, m, com, margin, ahead, behind in r["cases"]:
+        print(f"  {name}: {m:.0f} g, CoM ({com[0]:.1f}, {com[1]:.1f}, {com[2]:.1f}); "
+              f"{margin:.1f} mm inside the support area; {ahead:.1f} mm behind the front contact, "
+              f"{behind:.1f} mm ahead of the rear foot")
+    hits = S.interference([R["stand"]], [p for p in R["assembly"].children if p.label != "stand"])
+    print("  interference (stand vs case, glass): " + ("none" if not hits else
+          "; ".join(f"{a} x {b} {v:.2f} mm^3" for a, b, v in hits)))
+    if hits:
+        raise RuntimeError("stand interferes with the case")
+    write_step(R["stand"], "stand")
+    write_stl(R["stand_print"], "stand")
+    write_step(R["assembly"], "full_assembly")
+    return R
+
+
 def main():
     strict = "--strict" in sys.argv
     OUT.mkdir(exist_ok=True)
@@ -213,7 +241,8 @@ def main():
 
     print("Enabled boards:", ", ".join(b.name for b in B.ENABLED_BOARDS))
     export_test_plate()
-    L = export_display_case()
+    C = export_display_case()
+    L = C["layout"]
     export_corner_tests()
     export_strip_tests()
 
@@ -228,13 +257,7 @@ def main():
     for line in warnings:
         print("  WARNING", line)
 
-    for label, fn in (("stand", S.build_stand), ("tip-over check", S.tip_over_check)):
-        print(f"\n[{label}]")
-        try:
-            fn()
-        except (ValueError, NotImplementedError) as e:
-            print(f"  BLOCKED: {e or 'not implemented yet'}")
-            blocked.append(label)
+    export_stand(C)
 
     print("\nDone." + (f" Blocked: {', '.join(blocked)}" if blocked else ""))
     if problems:

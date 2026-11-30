@@ -147,31 +147,35 @@ def placement(board, plate_w, plate_h):
     return ((plate_w - w) / 2, (plate_h - h) / 2)
 
 
-def group_placement(board, boards, plate_w, plate_h):
+def group_placement(board, boards, plate_w, plate_h, origin=None):
     """Lower-left corner of `board` when placed together with `boards`.
 
     BOARD_ALIGN = "lower_left": all boards not in BOARD_PLACEMENT share one
     lower-left corner; the group's bounding box (largest w x largest h) is
     centred on the plate. Boards with the same hole pattern then share holes.
     BOARD_ALIGN = "center": each board is centred on its own.
+    origin: explicit shared lower-left corner for the "lower_left" group
+    (the display case computes it from the FFC routing); None = centred.
     """
     if board.name in P.BOARD_PLACEMENT or P.BOARD_ALIGN == "center":
         return placement(board, plate_w, plate_h)
     if P.BOARD_ALIGN != "lower_left":
         raise ValueError(f"params.BOARD_ALIGN must be 'lower_left' or 'center', got {P.BOARD_ALIGN!r}")
+    if origin is not None:
+        return origin
     free = [b for b in boards if b.name not in P.BOARD_PLACEMENT]
     gw = max(b.outline[0] for b in free)
     gh = max(b.outline[1] for b in free)
     return ((plate_w - gw) / 2, (plate_h - gh) / 2)
 
 
-def placed_holes(boards, plate_w, plate_h):
+def placed_holes(boards, plate_w, plate_h, origin=None):
     """[(board, x, y)] for every hole, in plate coordinates."""
     for b in boards:
         b.check()
     out = []
     for b in boards:
-        ox, oy = group_placement(b, boards, plate_w, plate_h)
+        ox, oy = group_placement(b, boards, plate_w, plate_h, origin)
         out += [(b, ox + x, oy + y) for x, y in b.holes]
     return out
 
@@ -202,10 +206,10 @@ def clash_report(boards, plate_w, plate_h, min_spacing=P.MIN_HOLE_SPACING):
     return problems, shared
 
 
-def unique_holes(boards, plate_w, plate_h):
+def unique_holes(boards, plate_w, plate_h, origin=None):
     """[(board, x, y)] with shared holes listed once."""
     out = []
-    for b, x, y in placed_holes(boards, plate_w, plate_h):
+    for b, x, y in placed_holes(boards, plate_w, plate_h, origin):
         if not any(
             hypot(x - ox, y - oy) < SHARED_TOL
             for ob, ox, oy in out
