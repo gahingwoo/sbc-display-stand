@@ -492,3 +492,15 @@ of each section. Numbers come from `export.py` output unless noted.
     The core warns for any board without a 31P DSI connector (adapter TODO);
     the clip warns for top-entry CSI (not checked) → reason: only what the
     official drawing gives; the 15P → 31P adapter is still to be chosen.
+76. **Removable screw-on feet** — original: four 31.6 mm posts printed onto
+    the back plate and the tray (67–69) → problem: they are in the way when
+    the case stands on the stand or hangs on the wall (31.6 mm off the
+    wall), and they look odd → decision (owner): screw-on feet. The case
+    keeps a seat per foot: an M2.5 insert in a `FOOT_SEAT_H` (5) boss on the
+    back plate, or straight in the 5 mm tray. Each foot is a separate
+    26.6 mm post (`case_foot`, ×4, one STL), with an M2.5 × 8 through its
+    `FOOT_FLOOR` into the insert (2.7 mm engagement, asserted 2–4). The head
+    sits in a counterbore; the bumper style's pad covers it. The positions,
+    height and flat-posture checks are unchanged (feet fitted); the feet are
+    in the assembly for the interference check → reason: flat use keeps
+    working, and the feet cost nothing when they're off.

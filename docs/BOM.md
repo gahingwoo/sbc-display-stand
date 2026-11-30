@@ -15,6 +15,7 @@ supports (`export.py` checks overhangs ≤ 45° and the 220 × 220 bed).
 | back_plate_left / back_plate_right | out/back_plate_left.stl, out/back_plate_right.stl | 1 | inner face down, collars and rib up |
 | stand | out/stand.stl | 1 | on its side, profile flat; M4 holes as teardrops |
 | board_tray | out/board_tray.stl | 1 | plate-side face down (as exported); all openings through |
+| case_foot (removable feet, for lying flat) | out/case_foot.stl | 4 | seat face down (as exported) |
 | Test pieces (print first) | out/strip_test_c015/c025/c035.stl, out/corner_test_c015/c025/c035.stl | 1 each | flat, as exported |
 
 ## Screws, nuts, inserts, standoffs
@@ -24,11 +25,12 @@ supports (`export.py` checks overhangs ≤ 45° and the 220 × 220 bed).
 | M2.5 × 6 pan / cheese head (ISO 7045 / 1207) | 9 | back plate → frame inserts (3.1 mm in the insert) |
 | M2.5 × 10 pan / cheese head | 4 | board tray + back plate → frame inserts (2.1 mm in the insert) |
 | M2.5 × 6 | 4 | board → M-F standoffs (3.9 mm in) |
-| M2.5 washer ISO 7089 (Ø6 × 0.5) | 17 | under every M2.5 head |
+| M2.5 × 8 | 4 | removable feet → seat inserts (from the foot's free end) |
+| M2.5 washer ISO 7089 (Ø6 × 0.5) | 21 | under every M2.5 head |
 | M4 × 16 (ISO 7045) | 4 | VESA 75: stand → back plate |
 | M4 washer ISO 7089 (Ø9 × 0.8) | 8 | head side + nut side |
 | M4 hex nut ISO 4032 (7 AF × 3.2) | 4 | inside the stand frame |
-| M2.5 heat-set insert, 4 long, hole Ø3.6 | 21 | frame 13 + board tray seats 8 |
+| M2.5 heat-set insert, 4 long, hole Ø3.6 | 25 | frame 13 + board tray seats 8 + foot seats 4 |
 | M2.5 M-F hex standoff, 5 AF × 5 mm + 6 mm stud (stud ASSUMED) | 4 | into the tray inserts; fit the 4 for the board in use; across corners ≤ 6.096 |
 | Dowel pin ISO 2338, Ø2 × 4 (ASSUMED) | 2 | frame lap joint |
 | Silicone bumper pad Ø10 × 3 (ASSUMED) | 0 | case feet seats (FEET_STYLE = "bumper") |

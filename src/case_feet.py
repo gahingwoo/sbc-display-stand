@@ -8,12 +8,19 @@ Height (derived): the foot end must be FOOT_MARGIN below the lowest thing
 behind the case: the bay envelope (board top + BOARD_TOP_H) and every
 enabled board's cable plug + PLUG_BEND_SPACE (plug_envelope).
 
+Removable (owner decision): the case carries only a seat per foot, an M2.5
+heat-set insert in a FOOT_SEAT_H boss on the back plate, or straight in the
+board tray (TRAY_T thick). Each foot is a separate printed post
+(`case_foot`, 4 off, one STL), fixed by one M2.5 x FOOT_SCREW_L from its
+free end, the head sunk in a counterbore. Fit them to lie the case flat;
+take them off to stand it or hang it on the wall.
+
 FEET_STYLE:
   "printed" - the post end is the foot;
   "bumper"  - the post is shorter by the pad's protrusion and has a shallow
-              seat (BUMPER_SEAT_DEPTH) for a silicone bumper pad.
-Feet over the board tray grow from the tray, the others from the back
-plate; both print with the feet up (no overhang: a cylinder and a seat that
+              seat (BUMPER_SEAT_DEPTH) for a silicone bumper pad, which also
+              covers the screw head.
+The foot prints seat face down (no overhang: a cylinder, a counterbore that
 opens upwards).
 
 Placement: one foot per quarter of the case, as close to that corner as
@@ -149,32 +156,94 @@ def feet_layout(L, boards=None):
             "height": -P.PLATE_T - z_table, "why_not": why_not}
 
 
+def seat_z(f):
+    """Display z of a foot's seat face (where the foot's base sits)."""
+    return -(P.PLATE_T + (P.TRAY_T if f["host"] == "tray" else P.FOOT_SEAT_H))
+
+
+def foot_length(L):
+    """Length of the removable foot (one part for all four)."""
+    F = L["feet"]
+    lens = {round(seat_z(f) - F["z_post"], 6) for f in F["feet"]}
+    if len(lens) != 1:
+        raise AssertionError(f"case feet: different foot lengths {sorted(lens)} (TRAY_T != FOOT_SEAT_H)")
+    return lens.pop()
+
+
+def check_foot_screw(L):
+    """M2.5 x FOOT_SCREW_L + washer through the foot floor into the seat
+    insert: a standard length, 2..INSERT_LENGTH engagement, blind seat hole."""
+    eng = P.FOOT_SCREW_L - P.WASHER_T - P.FOOT_FLOOR
+    bad = []
+    if P.FOOT_SCREW_L not in P.SCREW_LENGTHS:
+        bad.append(f"FOOT_SCREW_L {P.FOOT_SCREW_L} not a standard length")
+    if not P.INSERT_LENGTH / 2 <= eng <= P.INSERT_LENGTH:
+        bad.append(f"foot screw engagement {eng:.1f} outside {P.INSERT_LENGTH / 2}..{P.INSERT_LENGTH}")
+    if seat_hole_depth() > min(P.FOOT_SEAT_H, P.TRAY_T) - 0.4:
+        bad.append("foot seat hole would break through into the case")
+    if foot_length(L) - P.FOOT_FLOOR < P.SCREW_HEAD_K + P.WASHER_T + (P.BUMPER_SEAT_DEPTH if L["feet"]["pad"] else 0):
+        bad.append("foot too short for the counterbore")
+    if bad:
+        raise AssertionError("Case foot screw:\n  " + "\n  ".join(bad))
+    return eng
+
+
+def seat_hole_depth():
+    return P.INSERT_LENGTH + 0.5  # insert + 0.5 below it, blind
+
+
 def add_feet(part, L, host, to_print=None):
-    """Add the feet of `host` ("back_plate" / "tray") to `part`.
+    """Add the foot SEATS of `host` ("back_plate" / "tray") to `part`: a boss
+    with an insert hole on the back plate, an insert hole in the tray.
     Back plate: print coords (back view, outer face at z = PLATE_T, up);
-    tray: assembly coords (board side at z1, posts towards -z)."""
+    tray: assembly coords (plate side at z1, outer face at z1 - TRAY_T)."""
     F = L["feet"]
     r = F["r"]
     up = (Align.CENTER, Align.CENTER, Align.MIN)
     down = (Align.CENTER, Align.CENTER, Align.MAX)
-    seat_r = P.BUMPER_D / 2 + P.FOOT_SEAT_GAP
+    hd = seat_hole_depth()
     for f in F["feet"]:
         if f["host"] != host:
             continue
-        h = f["z_base"] - F["z_post"]  # post length
         if host == "back_plate":
             x, z0 = S.to_back(f["x"]), P.PLATE_T
-            part += Pos(x, f["y"], z0) * Cylinder(r, h, align=up)
-            if F["pad"]:
-                part -= Pos(x, f["y"], z0 + h - P.BUMPER_SEAT_DEPTH) * Cylinder(
-                    seat_r, P.BUMPER_SEAT_DEPTH + 1, align=up)
+            part += Pos(x, f["y"], z0) * Cylinder(r, P.FOOT_SEAT_H, align=up)
+            part -= Pos(x, f["y"], z0 + P.FOOT_SEAT_H - hd) * Cylinder(P.INSERT_HOLE_D / 2, hd + 1, align=up)
         else:
-            z0 = f["z_base"]
-            part += Pos(f["x"], f["y"], z0 + 0.01) * Cylinder(r, h + 0.01, align=down)
-            if F["pad"]:
-                part -= Pos(f["x"], f["y"], z0 - h + P.BUMPER_SEAT_DEPTH) * Cylinder(
-                    seat_r, P.BUMPER_SEAT_DEPTH + 1, align=down)
+            zo = f["z_base"] - P.TRAY_T  # tray outer face
+            part -= Pos(f["x"], f["y"], zo - 1) * Cylinder(P.INSERT_HOLE_D / 2, hd + 1, align=up)
     return part
+
+
+def build_foot(L):
+    """One removable foot in PRINT orientation: seat face on the bed (z = 0),
+    free end up; clearance hole through the floor, counterbore from the
+    free end, bumper seat at the free end for FEET_STYLE "bumper"."""
+    F = L["feet"]
+    r, h = F["r"], foot_length(L)
+    up = (Align.CENTER, Align.CENTER, Align.MIN)
+    foot = Cylinder(r, h, align=up)
+    foot -= Pos(0, 0, -1) * Cylinder(P.SCREW_CLEAR_D / 2, h + 2, align=up)
+    foot -= Pos(0, 0, P.FOOT_FLOOR) * Cylinder(P.FOOT_CB_D / 2, h, align=up)
+    foot -= S._ef_chamfer(0, 0, P.SCREW_CLEAR_D / 2, 0)
+    if F["pad"]:
+        seat_r = P.BUMPER_D / 2 + P.FOOT_SEAT_GAP
+        foot -= Pos(0, 0, h - P.BUMPER_SEAT_DEPTH) * Cylinder(seat_r, P.BUMPER_SEAT_DEPTH + 1, align=up)
+    foot.label = "case_foot"
+    return foot
+
+
+def feet_in_assembly(L, foot=None):
+    """The four feet placed on their seats (display coords), for the
+    assembly and the interference check."""
+    from build123d import Rot
+    foot = foot or build_foot(L)
+    out = []
+    for i, f in enumerate(L["feet"]["feet"]):
+        p = Pos(f["x"], f["y"], seat_z(f)) * Rot(180, 0, 0) * foot
+        p.label = f"case_foot_{i + 1}"
+        out.append(p)
+    return out
 
 
 def check_feet_flat(L, boards=None):

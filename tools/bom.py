@@ -42,6 +42,8 @@ def main():
         ("stand", "out/stand.stl", 1, "on its side, profile flat; M4 holes as teardrops"),
     ] + ([("board_tray", "out/board_tray.stl", 1, "plate-side face down (as exported); all openings through")]
          if tray else []) + [
+    ] + ([("case_foot (removable feet, for lying flat)", "out/case_foot.stl", len(L["feet"]["feet"]),
+           "seat face down (as exported)")] if L.get("feet") else []) + [
         ("Test pieces (print first)", "out/strip_test_c015/c025/c035.stl, out/corner_test_c015/c025/c035.stl",
          "1 each", "flat, as exported"),
     ]
@@ -65,18 +67,20 @@ def main():
         standoff_row = [("M2.5 F-F hex standoff, %g AF × %g mm" % (P.STANDOFF_HEX_AF, P.STANDOFF_H), n_board,
                          "across corners ≤ 6.096 (TaishanPi keep-out)")]
     n_board_washers = n_fit if tray else 2 * n_board
+    n_feet = len(L["feet"]["feet"]) if L.get("feet") else 0
     hw = [
         ("M2.5 × %d pan / cheese head (ISO 7045 / 1207)" % P.FRAME_SCREW_L, n_frame - n_tray_scr,
          f"back plate → frame inserts ({engagement(P.FRAME_SCREW_L, P.PLATE_T):.1f} mm in the insert)"),
     ] + board_rows + [
-        ("M2.5 washer ISO 7089 (Ø%g × %g)" % (P.WASHER_D, P.WASHER_T), n_frame + n_board_washers,
+        ("M2.5 × %d" % P.FOOT_SCREW_L, n_feet, "removable feet → seat inserts (from the foot's free end)"),
+        ("M2.5 washer ISO 7089 (Ø%g × %g)" % (P.WASHER_D, P.WASHER_T), n_frame + n_board_washers + n_feet,
          "under every M2.5 head"),
         ("M4 × %d (ISO 7045)" % P.VESA_SCREW_L, n_vesa, "VESA 75: stand → back plate"),
         ("M4 washer ISO 7089 (Ø%g × %g)" % (P.M4_WASHER_D, P.M4_WASHER_T), 2 * n_vesa, "head side + nut side"),
         ("M4 hex nut ISO 4032 (%g AF × %g)" % (P.M4_NUT_S, P.M4_NUT_M), n_vesa, "inside the stand frame"),
         ("M2.5 heat-set insert, %g long, hole Ø%g" % (P.INSERT_LENGTH, P.INSERT_HOLE_D),
-         n_frame + n_seats,
-         f"frame {n_frame} + board tray seats {n_seats}"),
+         n_frame + n_seats + n_feet,
+         f"frame {n_frame} + board tray seats {n_seats} + foot seats {n_feet}"),
     ] + standoff_row + [
         ("Dowel pin ISO 2338, Ø%g × %g (ASSUMED)" % (P.DOWEL_D, P.DOWEL_L), n_dowel, "frame lap joint"),
         ("Silicone bumper pad Ø%g × %g (ASSUMED)" % (P.BUMPER_D, P.BUMPER_H),

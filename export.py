@@ -1,6 +1,6 @@
 """Build the CORE parts and write STEP + STL to out/.
 
-Core: frame, back plate, board tray, stand (with keyholes and case feet),
+Core: frame, back plate, board tray, stand, removable case feet (keyholes on the plate),
 test pieces. Optional add-ons (top clip, sensor pod + standalone base, PoE
 mount) are NOT built here: each has its own script in addons/<name>/export.py.
 
@@ -361,6 +361,18 @@ def main():
               + (f", post {F['height'] - F['pad']:.1f} + bumper pad {P.BUMPER_D:g} x {P.BUMPER_H:g} (ASSUMED) in a "
                  f"{P.BUMPER_SEAT_DEPTH:g} mm seat" if F["pad"] else ""))
         print("  feet at " + ", ".join(f"({f['x']:.1f}, {f['y']:.1f}) on the {f['host']}" for f in F["feet"]))
+        eng = CF.check_foot_screw(L)
+        print(f"  removable: seats = M2.5 inserts (back plate: {P.FOOT_SEAT_H:g} mm boss; tray: in the tray); "
+              f"foot {CF.foot_length(L):.1f} mm long x4, M2.5x{P.FOOT_SCREW_L} + washer from the free end, "
+              f"{eng:.1f} mm into the insert, head in a d{P.FOOT_CB_D:.1f} counterbore; with the feet off the "
+              f"seats stand {P.FOOT_SEAT_H:g} mm off the back plate")
+        foot = CF.build_foot(L)
+        hits = S.interference(C["feet"], [C["frame"], C["back_asm"]] + ([C["tray"]] if C["tray"] is not None else []))
+        print("  fitted feet vs case: " + ("no interference" if not hits else str(hits)))
+        if hits:
+            problems.append("case feet interfere with the case")
+        write_step(foot, "case_foot")
+        write_stl(foot, "case_foot")
         feet_problems, feet_ok = CF.check_feet_flat(L)
         for line in feet_ok:
             print("  OK     ", line)

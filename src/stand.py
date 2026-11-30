@@ -1242,7 +1242,13 @@ def build_display_case(boards=None, extra_holes=()):
     if P.TRAY_ENABLED:
         import board_tray
         tray = board_tray.build_tray(L)
-    assembly = Compound(label="display_case_assembly", children=[frame, back_asm, *dummy] + ([tray] if tray else []))
+    feet = []
+    if L.get("feet"):  # removable feet, fitted (lying-flat configuration)
+        import case_feet
+        case_feet.check_foot_screw(L)
+        feet = case_feet.feet_in_assembly(L)
+    assembly = Compound(label="display_case_assembly",
+                        children=[frame, back_asm, *dummy] + ([tray] if tray else []) + feet)
 
     notes = []
     if P.FIT_CLEARANCE is None:
@@ -1254,6 +1260,7 @@ def build_display_case(boards=None, extra_holes=()):
         "layout": L, "frame": frame, "back_plate": back,
         "split": [frame_l, frame_r, back_l, back_r],
         "assembly": assembly, "dummy": dummy, "back_asm": back_asm, "notes": notes, "tray": tray,
+        "feet": feet,
     }
 
 

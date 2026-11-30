@@ -392,7 +392,7 @@ TRAY_GRID = 2.5  # deflection model grid (mm); 1.25 gives 4 % less (the coarser 
 # Case feet (owner decision): 4 feet on the back so the case can lie flat on
 # its back with the board and its cables plugged in. case_feet.py.
 # ---------------------------------------------------------------------------
-FEET_ENABLED = True  # owner decision
+FEET_ENABLED = True  # owner decision: removable screw-on feet (seats on the case, feet separate)
 FEET_STYLE = "printed"  # "printed" (foot end printed) or "bumper" (shallow seat for a silicone pad)
 FOOT_MARGIN = 3.0  # brief (owner): the table stays this far below the lowest board / plug / bend space
 BUMPER_D = 10.0  # ASSUMED: round self-adhesive silicone bumper pad, diameter
@@ -401,3 +401,11 @@ BUMPER_SEAT_DEPTH = 1.0  # ASSUMED: depth of the shallow seat the pad sits in
 FOOT_SEAT_GAP = 0.25  # ASSUMED: radial gap pad <-> seat
 FOOT_D = BUMPER_D + 2 * (FOOT_SEAT_GAP + WALL)  # derived: seat + one WALL; printed feet use the same post
 FOOT_GAP = TRAY_GAP  # clearance of a foot to other back plate / tray features (same fit gap)
+# Removable feet (owner decision): the case only carries a seat per foot (an
+# M2.5 heat-set insert: in a BOSS_H boss on the back plate, or straight in
+# the board tray, which is BOSS_H thick too). Each foot is a separate printed
+# post, fixed by one M2.5 screw from its free end, head sunk in a counterbore.
+FOOT_SEAT_H = BOSS_H  # derived: back plate seat boss height = the tray thickness (one foot length)
+FOOT_FLOOR = 2 * WALL  # derived: clamped floor of the foot under the screw head
+FOOT_CB_D = SCREW_HEAD_KEEP_D + 2 * 0.25  # ASSUMED 0.25 per side: counterbore for the head + washer
+FOOT_SCREW_L = 8  # M2.5 through the floor into the seat insert; checked in case_feet.py
