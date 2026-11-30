@@ -1,438 +1,759 @@
 {
  "nodes": {
   "frame_left": {
-   "label": "边框 左半（PETG）",
+   "label": {
+    "zh": "边框 左半（PETG）",
+    "en": "Frame, left half (PETG)"
+   },
    "cat": "petg_frame"
   },
   "frame_right": {
-   "label": "边框 右半（PETG）",
+   "label": {
+    "zh": "边框 右半（PETG）",
+    "en": "Frame, right half (PETG)"
+   },
    "cat": "petg_frame"
   },
   "back_plate_left": {
-   "label": "背板 左半（PETG）",
+   "label": {
+    "zh": "背板 左半（PETG）",
+    "en": "Back plate, left half (PETG)"
+   },
    "cat": "petg_back"
   },
   "back_plate_right": {
-   "label": "背板 右半（PETG）",
+   "label": {
+    "zh": "背板 右半（PETG）",
+    "en": "Back plate, right half (PETG)"
+   },
    "cat": "petg_back"
   },
   "board_tray": {
-   "label": "板托（PETG，拧在边框铜螺母上）",
+   "label": {
+    "zh": "板托（PETG，拧在边框铜螺母上）",
+    "en": "Board tray (PETG, screwed to the frame's brass inserts)"
+   },
    "cat": "petg"
   },
   "board_cover": {
-   "label": "板区罩壳（盖板，架在板子上方的 20 mm 铜柱上）",
+   "label": {
+    "zh": "板区罩壳（盖板，架在板子上方的 20 mm 铜柱上）",
+    "en": "Board cover (lid on 20 mm standoffs above the board)"
+   },
    "cat": "petg"
   },
   "cover_glass": {
-   "label": "盖板玻璃 240.98 × 159.12 × 1.1（[DWG]）",
+   "label": {
+    "zh": "盖板玻璃 240.98 × 159.12 × 1.1（[DWG]）",
+    "en": "Cover glass 240.98 × 159.12 × 1.1 ([DWG])"
+   },
    "cat": "glass"
   },
   "touch_sensor": {
-   "label": "触摸 sensor 229.56 × 149.2 × 0.55（[DWG]）",
+   "label": {
+    "zh": "触摸 sensor 229.56 × 149.2 × 0.55（[DWG]）",
+    "en": "Touch sensor 229.56 × 149.2 × 0.55 ([DWG])"
+   },
    "cat": "sensor"
   },
   "lcm": {
-   "label": "LCM 228.6 × 143.0 × 2.5（[DWG]/[SPEC]）",
+   "label": {
+    "zh": "LCM 228.6 × 143.0 × 2.5（[DWG]/[SPEC]）",
+    "en": "LCM 228.6 × 143.0 × 2.5 ([DWG]/[SPEC])"
+   },
    "cat": "lcm"
   },
   "display_active_area": {
-   "label": "显示区 AA 216.58 × 135.36（[SPEC]，画在盖板正面）",
+   "label": {
+    "zh": "显示区 AA 216.58 × 135.36（[SPEC]，画在盖板正面）",
+    "en": "Active area 216.58 × 135.36 ([SPEC], drawn on the front of the cover glass)"
+   },
    "cat": "screen"
   },
   "lcm_fpc_zone": {
-   "label": "LCM FPC / 座子区（[DWG]「LCM 座子」26.2 × 55.9，厚度为示意）",
+   "label": {
+    "zh": "LCM FPC / 座子区（[DWG]「LCM 座子」26.2 × 55.9，厚度为示意）",
+    "en": "LCM FPC / connector zone ([DWG] \"LCM connector\" 26.2 × 55.9; thickness is illustrative)"
+   },
    "cat": "fpc"
   },
   "touch_fpc": {
-   "label": "触摸 FPC 尾巴（[DWG] 宽 26、长 66.27；走线按 stand.touch_run，折弯画成直角）",
+   "label": {
+    "zh": "触摸 FPC 尾巴（[DWG] 宽 26、长 66.27；走线按 stand.touch_run，折弯画成直角）",
+    "en": "Touch FPC tail ([DWG] 26 wide, 66.27 long; routed as stand.touch_run, bends drawn square)"
+   },
    "cat": "fpc"
   },
   "touch_adapter": {
-   "label": "触摸 6P 转接板（外购件，尺寸 TODO，这里只是示意）",
+   "label": {
+    "zh": "触摸 6P 转接板（外购件，尺寸 TODO，这里只是示意）",
+    "en": "Touch 6P adapter board (bought-in; size TODO, shown as a marker only)"
+   },
    "cat": "pcb_placeholder"
   },
   "stand": {
-   "label": "支架（PETG，VESA 75 / M4）",
+   "label": {
+    "zh": "支架（PETG，VESA 75 / M4）",
+    "en": "Stand (PETG, VESA 75 / M4)"
+   },
    "cat": "petg_stand"
   },
   "standoffs_bay": {
-   "label": "M2.5 黄铜六角铜柱 × 4（5 mm，Pi 孔位）",
+   "label": {
+    "zh": "M2.5 黄铜六角铜柱 × 4（5 mm，Pi 孔位）",
+    "en": "M2.5 brass hex standoffs × 4 (5 mm, Pi hole pattern)"
+   },
    "cat": "brass"
   },
   "standoffs_taishanpi_1m": {
-   "label": "M2.5 黄铜六角铜柱 × 4（5 mm，taishanpi_1m 自己的孔位）",
+   "label": {
+    "zh": "M2.5 黄铜六角铜柱 × 4（5 mm，taishanpi_1m 自己的孔位）",
+    "en": "M2.5 brass hex standoffs × 4 (5 mm, taishanpi_1m hole pattern)"
+   },
    "cat": "brass"
   },
   "t3m_pcb": {
-   "label": "泰山派 3M (RK3576) PCB（外形 85.0 × 57.0，R3.00，孔位来自厂商 PCB 工程）",
+   "label": {
+    "zh": "泰山派 3M (RK3576) PCB（外形 85.0 × 57.0，R3.00，孔位来自厂商 PCB 工程）",
+    "en": "TaishanPi 3M (RK3576) PCB (outline 85.0 × 57.0, R3.00; holes from the vendor's PCB project)"
+   },
    "cat": "pcb"
   },
   "t3m_RJ2": {
-   "label": "RJ2 · RJ45-TH_HR911130A（包络盒，顶面，高 13.50 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "RJ2 · RJ45-TH_HR911130A（包络盒，顶面，高 13.50 mm，高度 ASSUMED）",
+    "en": "RJ2 · RJ45-TH_HR911130A (envelope, top side, 13.50 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t3m_U1": {
-   "label": "U1 · FCCSP-698_L17.2-W16.1-TL_RK3576（包络盒，顶面，高 1.01 mm，高度来自 3D model size）",
+   "label": {
+    "zh": "U1 · FCCSP-698_L17.2-W16.1-TL_RK3576（包络盒，顶面，高 1.01 mm，高度来自 3D model size）",
+    "en": "U1 · FCCSP-698_L17.2-W16.1-TL_RK3576 (envelope, top side, 1.01 mm high, height from 3D model size)"
+   },
    "cat": "chip"
   },
   "t3m_USB3": {
-   "label": "USB3 · USB-A-TH_AF-SS-JB17.6（包络盒，顶面，高 7.00 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "USB3 · USB-A-TH_AF-SS-JB17.6（包络盒，顶面，高 7.00 mm，高度 ASSUMED）",
+    "en": "USB3 · USB-A-TH_AF-SS-JB17.6 (envelope, top side, 7.00 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t3m_U13": {
-   "label": "U13 · 40 针排针 · HDR-SMD_40P-P2.54-V-M-R2-C20-S7.4（包络盒，顶面，高 9.84 mm，高度来自 3D model size）",
+   "label": {
+    "zh": "U13 · 40 针排针 · HDR-SMD_40P-P2.54-V-M-R2-C20-S7.4（包络盒，顶面，高 9.84 mm，高度来自 3D model size）",
+    "en": "U13 · 40-pin header · HDR-SMD_40P-P2.54-V-M-R2-C20-S7.4 (envelope, top side, 9.84 mm high, height from 3D model size)"
+   },
    "cat": "conn_black"
   },
   "t3m_CN1": {
-   "label": "CN1 · PCI-SMD_52P-P0.80_1759547-1（包络盒，底面，高 5.20 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "CN1 · PCI-SMD_52P-P0.80_1759547-1（包络盒，底面，高 5.20 mm，高度 ASSUMED）",
+    "en": "CN1 · PCI-SMD_52P-P0.80_1759547-1 (envelope, bottom side, 5.20 mm high, height ASSUMED)"
+   },
    "cat": "conn_black"
   },
   "t3m_U65": {
-   "label": "U65 · USB-A-TH_UEA1112C-UHS6-4F（包络盒，顶面，高 19.56 mm，高度来自 3D model size）",
+   "label": {
+    "zh": "U65 · USB-A-TH_UEA1112C-UHS6-4F（包络盒，顶面，高 19.56 mm，高度来自 3D model size）",
+    "en": "U65 · USB-A-TH_UEA1112C-UHS6-4F (envelope, top side, 19.56 mm high, height from 3D model size)"
+   },
    "cat": "conn_metal"
   },
   "t3m_CARD3": {
-   "label": "CARD3 · TF-SMD_MCS-204（包络盒，底面，高 1.90 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "CARD3 · TF-SMD_MCS-204（包络盒，底面，高 1.90 mm，高度 ASSUMED）",
+    "en": "CARD3 · TF-SMD_MCS-204 (envelope, bottom side, 1.90 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t3m_U10": {
-   "label": "U10 · LPDDR5-315ball（包络盒，顶面，高 1.20 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "U10 · LPDDR5-315ball（包络盒，顶面，高 1.20 mm，高度 ASSUMED）",
+    "en": "U10 · LPDDR5-315ball (envelope, top side, 1.20 mm high, height ASSUMED)"
+   },
    "cat": "chip"
   },
   "t3m_HDMI1": {
-   "label": "HDMI1 · HDMI-SMD_HDMI-19PIN-043（包络盒，顶面，高 6.00 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "HDMI1 · HDMI-SMD_HDMI-19PIN-043（包络盒，顶面，高 6.00 mm，高度 ASSUMED）",
+    "en": "HDMI1 · HDMI-SMD_HDMI-19PIN-043 (envelope, top side, 6.00 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t3m_U14": {
-   "label": "U14 · FBGA-153_L13.0-W11.5-P0.50_KLMAG1JETD-B041（包络盒，顶面，高 1.10 mm，高度来自 3D model size）",
+   "label": {
+    "zh": "U14 · FBGA-153_L13.0-W11.5-P0.50_KLMAG1JETD-B041（包络盒，顶面，高 1.10 mm，高度来自 3D model size）",
+    "en": "U14 · FBGA-153_L13.0-W11.5-P0.50_KLMAG1JETD-B041 (envelope, top side, 1.10 mm high, height from 3D model size)"
+   },
    "cat": "chip"
   },
   "t3m_U59": {
-   "label": "U59 · QFN-44_L12.0-W12.0-P0.90-TL_AP6256（包络盒，顶面，高 1.51 mm，高度来自 3D model size）",
+   "label": {
+    "zh": "U59 · QFN-44_L12.0-W12.0-P0.90-TL_AP6256（包络盒，顶面，高 1.51 mm，高度来自 3D model size）",
+    "en": "U59 · QFN-44_L12.0-W12.0-P0.90-TL_AP6256 (envelope, top side, 1.51 mm high, height from 3D model size)"
+   },
    "cat": "chip"
   },
   "t3m_FPC4": {
-   "label": "FPC4 · CSI 摄像头座 · FPC-SMD_30P-P0.50_XUNPU_FPC-05F-30PH20（包络盒，底面，高 2.00 mm，高度来自 boards.py）",
+   "label": {
+    "zh": "FPC4 · CSI 摄像头座 · FPC-SMD_30P-P0.50_XUNPU_FPC-05F-30PH20（包络盒，底面，高 2.00 mm，高度来自 boards.py）",
+    "en": "FPC4 · CSI camera connector · FPC-SMD_30P-P0.50_XUNPU_FPC-05F-30PH20 (envelope, bottom side, 2.00 mm high, height from boards.py)"
+   },
    "cat": "conn_fpc"
   },
   "t3m_FPC5": {
-   "label": "FPC5 · CSI 摄像头座 · FPC-SMD_30P-P0.50_XUNPU_FPC-05F-30PH20（包络盒，底面，高 2.00 mm，高度来自 boards.py）",
+   "label": {
+    "zh": "FPC5 · CSI 摄像头座 · FPC-SMD_30P-P0.50_XUNPU_FPC-05F-30PH20（包络盒，底面，高 2.00 mm，高度来自 boards.py）",
+    "en": "FPC5 · CSI camera connector · FPC-SMD_30P-P0.50_XUNPU_FPC-05F-30PH20 (envelope, bottom side, 2.00 mm high, height from boards.py)"
+   },
    "cat": "conn_fpc"
   },
   "t3m_AUDIO1": {
-   "label": "AUDIO1 · AUDIO-SMD_PJ-393（包络盒，顶面，高 5.00 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "AUDIO1 · AUDIO-SMD_PJ-393（包络盒，顶面，高 5.00 mm，高度 ASSUMED）",
+    "en": "AUDIO1 · AUDIO-SMD_PJ-393 (envelope, top side, 5.00 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t3m_USB2": {
-   "label": "USB2 · USB-C-SMD_TYPE-C-24P-QT（包络盒，顶面，高 3.20 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "USB2 · USB-C-SMD_TYPE-C-24P-QT（包络盒，顶面，高 3.20 mm，高度 ASSUMED）",
+    "en": "USB2 · USB-C-SMD_TYPE-C-24P-QT (envelope, top side, 3.20 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t3m_USB1": {
-   "label": "USB1 · USB-C-SMD_TYPE-C-6PIN-2MD-073（包络盒，顶面，高 3.20 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "USB1 · USB-C-SMD_TYPE-C-6PIN-2MD-073（包络盒，顶面，高 3.20 mm，高度 ASSUMED）",
+    "en": "USB1 · USB-C-SMD_TYPE-C-6PIN-2MD-073 (envelope, top side, 3.20 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t3m_U2": {
-   "label": "U2 · QFN-68_L7.0-W7.0-P0.35-BL-EP5.5（包络盒，顶面，高 0.75 mm，高度来自 3D model size）",
+   "label": {
+    "zh": "U2 · QFN-68_L7.0-W7.0-P0.35-BL-EP5.5（包络盒，顶面，高 0.75 mm，高度来自 3D model size）",
+    "en": "U2 · QFN-68_L7.0-W7.0-P0.35-BL-EP5.5 (envelope, top side, 0.75 mm high, height from 3D model size)"
+   },
    "cat": "chip"
   },
   "t3m_U41": {
-   "label": "U41 · LQFP-48_L7.0-W7.0-P0.50-LS9.0-BL（包络盒，顶面，高 1.40 mm，高度来自 package name）",
+   "label": {
+    "zh": "U41 · LQFP-48_L7.0-W7.0-P0.50-LS9.0-BL（包络盒，顶面，高 1.40 mm，高度来自 package name）",
+    "en": "U41 · LQFP-48_L7.0-W7.0-P0.50-LS9.0-BL (envelope, top side, 1.40 mm high, height from package name)"
+   },
    "cat": "chip"
   },
   "t3m_FPC6": {
-   "label": "FPC6 · CONN-SMD-30P_AFC11-S30ICA-00（包络盒，顶面，高 2.00 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "FPC6 · CONN-SMD-30P_AFC11-S30ICA-00（包络盒，顶面，高 2.00 mm，高度 ASSUMED）",
+    "en": "FPC6 · CONN-SMD-30P_AFC11-S30ICA-00 (envelope, top side, 2.00 mm high, height ASSUMED)"
+   },
    "cat": "conn_fpc"
   },
   "t3m_FPC3": {
-   "label": "FPC3 · 触摸座 6P · FPC-SMD_AFC01-S06FCC-00（包络盒，底面，高 2.00 mm，高度来自 boards.py）",
+   "label": {
+    "zh": "FPC3 · 触摸座 6P · FPC-SMD_AFC01-S06FCC-00（包络盒，底面，高 2.00 mm，高度来自 boards.py）",
+    "en": "FPC3 · touch connector, 6P · FPC-SMD_AFC01-S06FCC-00 (envelope, bottom side, 2.00 mm high, height from boards.py)"
+   },
    "cat": "conn_fpc"
   },
   "t3m_FPC2": {
-   "label": "FPC2 · DSI 屏线座 31P · FPC-SMD_P0.30-31P_FGS-XJ-H1.0（包络盒，底面，高 1.00 mm，高度来自 boards.py）",
+   "label": {
+    "zh": "FPC2 · DSI 屏线座 31P · FPC-SMD_P0.30-31P_FGS-XJ-H1.0（包络盒，底面，高 1.00 mm，高度来自 boards.py）",
+    "en": "FPC2 · DSI connector, 31P · FPC-SMD_P0.30-31P_FGS-XJ-H1.0 (envelope, bottom side, 1.00 mm high, height from boards.py)"
+   },
    "cat": "conn_fpc"
   },
   "t3m_U51": {
-   "label": "U51 · WQFN-40_L5.0-W5.0-P0.4-BL-EP（包络盒，顶面，高 0.80 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "U51 · WQFN-40_L5.0-W5.0-P0.4-BL-EP（包络盒，顶面，高 0.80 mm，高度 ASSUMED）",
+    "en": "U51 · WQFN-40_L5.0-W5.0-P0.4-BL-EP (envelope, top side, 0.80 mm high, height ASSUMED)"
+   },
    "cat": "chip"
   },
   "t3m_CN2": {
-   "label": "CN2 · CONN-SMD_HC-1.25-2PLT（包络盒，顶面，高 4.00 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "CN2 · CONN-SMD_HC-1.25-2PLT（包络盒，顶面，高 4.00 mm，高度 ASSUMED）",
+    "en": "CN2 · CONN-SMD_HC-1.25-2PLT (envelope, top side, 4.00 mm high, height ASSUMED)"
+   },
    "cat": "conn_black"
   },
   "t3m_H1": {
-   "label": "H1 · HDR-TH_3P-P2.54-V-M（包络盒，顶面，高 8.50 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "H1 · HDR-TH_3P-P2.54-V-M（包络盒，顶面，高 8.50 mm，高度 ASSUMED）",
+    "en": "H1 · HDR-TH_3P-P2.54-V-M (envelope, top side, 8.50 mm high, height ASSUMED)"
+   },
    "cat": "conn_black"
   },
   "t3m_U60": {
-   "label": "U60 · SMD_BD4.4-L4.4-D2.8（包络盒，底面，高 1.00 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "U60 · SMD_BD4.4-L4.4-D2.8（包络盒，底面，高 1.00 mm，高度 ASSUMED）",
+    "en": "U60 · SMD_BD4.4-L4.4-D2.8 (envelope, bottom side, 1.00 mm high, height ASSUMED)"
+   },
    "cat": "chip"
   },
   "t3m_U117": {
-   "label": "U117 · IND-SMD_L4.5-W4.1_GSSM0420（包络盒，底面，高 2.00 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "U117 · IND-SMD_L4.5-W4.1_GSSM0420（包络盒，底面，高 2.00 mm，高度 ASSUMED）",
+    "en": "U117 · IND-SMD_L4.5-W4.1_GSSM0420 (envelope, bottom side, 2.00 mm high, height ASSUMED)"
+   },
    "cat": "inductor"
   },
   "t3m_MIC1": {
-   "label": "MIC1 · MIC-TH_BD4.0-P1.40-D0.4-L-FD（包络盒，顶面，高 2.00 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "MIC1 · MIC-TH_BD4.0-P1.40-D0.4-L-FD（包络盒，顶面，高 2.00 mm，高度 ASSUMED）",
+    "en": "MIC1 · MIC-TH_BD4.0-P1.40-D0.4-L-FD (envelope, top side, 2.00 mm high, height ASSUMED)"
+   },
    "cat": "conn_black"
   },
   "t3m_U58": {
-   "label": "U58 · QFN-28_L4.0-W4.0-P0.45-BL-EP（包络盒，顶面，高 0.80 mm，高度来自 package name）",
+   "label": {
+    "zh": "U58 · QFN-28_L4.0-W4.0-P0.45-BL-EP（包络盒，顶面，高 0.80 mm，高度来自 package name）",
+    "en": "U58 · QFN-28_L4.0-W4.0-P0.45-BL-EP (envelope, top side, 0.80 mm high, height from package name)"
+   },
    "cat": "chip"
   },
   "t3m_SW6": {
-   "label": "SW6 · SW-SMD_TS-1084-AR03526（包络盒，顶面，高 2.50 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "SW6 · SW-SMD_TS-1084-AR03526（包络盒，顶面，高 2.50 mm，高度 ASSUMED）",
+    "en": "SW6 · SW-SMD_TS-1084-AR03526 (envelope, top side, 2.50 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t3m_SW7": {
-   "label": "SW7 · SW-SMD_TS-1084-AR03526（包络盒，顶面，高 2.50 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "SW7 · SW-SMD_TS-1084-AR03526（包络盒，顶面，高 2.50 mm，高度 ASSUMED）",
+    "en": "SW7 · SW-SMD_TS-1084-AR03526 (envelope, top side, 2.50 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t3m_U11": {
-   "label": "U11 · F1812（包络盒，顶面，高 1.00 mm，高度来自 package name）",
+   "label": {
+    "zh": "U11 · F1812（包络盒，顶面，高 1.00 mm，高度来自 package name）",
+    "en": "U11 · F1812 (envelope, top side, 1.00 mm high, height from package name)"
+   },
    "cat": "chip"
   },
   "t3m_U100": {
-   "label": "U100 · CONN-SMD_2P-P1.00_MEGASTAR_ZX-SH1.0-2PLT（包络盒，顶面，高 4.00 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "U100 · CONN-SMD_2P-P1.00_MEGASTAR_ZX-SH1.0-2PLT（包络盒，顶面，高 4.00 mm，高度 ASSUMED）",
+    "en": "U100 · CONN-SMD_2P-P1.00_MEGASTAR_ZX-SH1.0-2PLT (envelope, top side, 4.00 mm high, height ASSUMED)"
+   },
    "cat": "conn_black"
   },
   "t3m_RF1": {
-   "label": "RF1 · IPEX-SMD_BWIPX-1-001E（包络盒，顶面，高 1.30 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "RF1 · IPEX-SMD_BWIPX-1-001E（包络盒，顶面，高 1.30 mm，高度 ASSUMED）",
+    "en": "RF1 · IPEX-SMD_BWIPX-1-001E (envelope, top side, 1.30 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t3m_small_chip": {
-   "label": "泰山派 3M (RK3576) 小元件：芯片 × 89（包络盒）",
+   "label": {
+    "zh": "泰山派 3M (RK3576) 小元件：芯片 × 89（包络盒）",
+    "en": "TaishanPi 3M (RK3576) small parts: IC × 89 (envelopes)"
+   },
    "cat": "chip"
   },
   "t3m_small_cap": {
-   "label": "泰山派 3M (RK3576) 小元件：电容 × 464（包络盒）",
+   "label": {
+    "zh": "泰山派 3M (RK3576) 小元件：电容 × 464（包络盒）",
+    "en": "TaishanPi 3M (RK3576) small parts: capacitor × 464 (envelopes)"
+   },
    "cat": "cap"
   },
   "t3m_small_inductor": {
-   "label": "泰山派 3M (RK3576) 小元件：电感 × 28（包络盒）",
+   "label": {
+    "zh": "泰山派 3M (RK3576) 小元件：电感 × 28（包络盒）",
+    "en": "TaishanPi 3M (RK3576) small parts: inductor × 28 (envelopes)"
+   },
    "cat": "inductor"
   },
   "t3m_small_crystal": {
-   "label": "泰山派 3M (RK3576) 小元件：晶振 × 5（包络盒）",
+   "label": {
+    "zh": "泰山派 3M (RK3576) 小元件：晶振 × 5（包络盒）",
+    "en": "TaishanPi 3M (RK3576) small parts: crystal × 5 (envelopes)"
+   },
    "cat": "crystal"
   },
   "t3m_small_res": {
-   "label": "泰山派 3M (RK3576) 小元件：电阻 × 317（包络盒）",
+   "label": {
+    "zh": "泰山派 3M (RK3576) 小元件：电阻 × 317（包络盒）",
+    "en": "TaishanPi 3M (RK3576) small parts: resistor × 317 (envelopes)"
+   },
    "cat": "res"
   },
   "t3m_small_led": {
-   "label": "泰山派 3M (RK3576) 小元件：LED × 3（包络盒）",
+   "label": {
+    "zh": "泰山派 3M (RK3576) 小元件：LED × 3（包络盒）",
+    "en": "TaishanPi 3M (RK3576) small parts: LED × 3 (envelopes)"
+   },
    "cat": "led"
   },
   "t1m_pcb": {
-   "label": "泰山派 1M (RK3566) PCB（外形 45.0 × 70.0，R3.81，孔位来自厂商 PCB 工程）",
+   "label": {
+    "zh": "泰山派 1M (RK3566) PCB（外形 45.0 × 70.0，R3.81，孔位来自厂商 PCB 工程）",
+    "en": "TaishanPi 1M (RK3566) PCB (outline 45.0 × 70.0, R3.81; holes from the vendor's PCB project)"
+   },
    "cat": "pcb"
   },
   "t1m_U20": {
-   "label": "U20 · RK3566（包络盒，顶面，高 1.20 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "U20 · RK3566（包络盒，顶面，高 1.20 mm，高度 ASSUMED）",
+    "en": "U20 · RK3566 (envelope, top side, 1.20 mm high, height ASSUMED)"
+   },
    "cat": "chip"
   },
   "t1m_U19": {
-   "label": "U19 · HDR-SMD_40P-P2.54-V-M-R2-C20-S7.4（包络盒，顶面，高 8.50 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "U19 · HDR-SMD_40P-P2.54-V-M-R2-C20-S7.4（包络盒，顶面，高 8.50 mm，高度 ASSUMED）",
+    "en": "U19 · HDR-SMD_40P-P2.54-V-M-R2-C20-S7.4 (envelope, top side, 8.50 mm high, height ASSUMED)"
+   },
    "cat": "conn_black"
   },
   "t1m_CARD1": {
-   "label": "CARD1 · TF-SMD_TF-15-15（包络盒，底面，高 1.90 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "CARD1 · TF-SMD_TF-15-15（包络盒，底面，高 1.90 mm，高度 ASSUMED）",
+    "en": "CARD1 · TF-SMD_TF-15-15 (envelope, bottom side, 1.90 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t1m_U22": {
-   "label": "U22 · LPDDR4（包络盒，顶面，高 1.20 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "U22 · LPDDR4（包络盒，顶面，高 1.20 mm，高度 ASSUMED）",
+    "en": "U22 · LPDDR4 (envelope, top side, 1.20 mm high, height ASSUMED)"
+   },
    "cat": "chip"
   },
   "t1m_U6": {
-   "label": "U6 · FBGA-153_L13.0-W11.5-P0.50_KLMAG1JETD-B041（包络盒，底面，高 1.20 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "U6 · FBGA-153_L13.0-W11.5-P0.50_KLMAG1JETD-B041（包络盒，底面，高 1.20 mm，高度 ASSUMED）",
+    "en": "U6 · FBGA-153_L13.0-W11.5-P0.50_KLMAG1JETD-B041 (envelope, bottom side, 1.20 mm high, height ASSUMED)"
+   },
    "cat": "chip"
   },
   "t1m_U15": {
-   "label": "U15 · QFN-44_L12.0-W12.0-P0.90-TL_AP6212（包络盒，顶面，高 0.80 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "U15 · QFN-44_L12.0-W12.0-P0.90-TL_AP6212（包络盒，顶面，高 0.80 mm，高度 ASSUMED）",
+    "en": "U15 · QFN-44_L12.0-W12.0-P0.90-TL_AP6212 (envelope, top side, 0.80 mm high, height ASSUMED)"
+   },
    "cat": "chip"
   },
   "t1m_USB2": {
-   "label": "USB2 · USB-A-TH_AF-10.0-HC6.3（包络盒，顶面，高 7.00 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "USB2 · USB-A-TH_AF-10.0-HC6.3（包络盒，顶面，高 7.00 mm，高度 ASSUMED）",
+    "en": "USB2 · USB-A-TH_AF-10.0-HC6.3 (envelope, top side, 7.00 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t1m_FPC4": {
-   "label": "FPC4 · FPC-SMD_AFC01-S30FCA-00（包络盒，顶面，高 2.00 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "FPC4 · FPC-SMD_AFC01-S30FCA-00（包络盒，顶面，高 2.00 mm，高度 ASSUMED）",
+    "en": "FPC4 · FPC-SMD_AFC01-S30FCA-00 (envelope, top side, 2.00 mm high, height ASSUMED)"
+   },
    "cat": "conn_fpc"
   },
   "t1m_FPC1": {
-   "label": "FPC1 · CSI 摄像头座 · FPC-SMD_30P-P0.50_XUNPU_FPC-05F-30PH20（包络盒，底面，高 2.00 mm，高度来自 boards.py）",
+   "label": {
+    "zh": "FPC1 · CSI 摄像头座 · FPC-SMD_30P-P0.50_XUNPU_FPC-05F-30PH20（包络盒，底面，高 2.00 mm，高度来自 boards.py）",
+    "en": "FPC1 · CSI camera connector · FPC-SMD_30P-P0.50_XUNPU_FPC-05F-30PH20 (envelope, bottom side, 2.00 mm high, height from boards.py)"
+   },
    "cat": "conn_fpc"
   },
   "t1m_H1": {
-   "label": "H1 · RK调试排针（包络盒，底面，高 8.50 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "H1 · RK调试排针（包络盒，底面，高 8.50 mm，高度 ASSUMED）",
+    "en": "H1 · RK debug header (envelope, bottom side, 8.50 mm high, height ASSUMED)"
+   },
    "cat": "conn_black"
   },
   "t1m_USB1": {
-   "label": "USB1 · USB-C-SMD_KH-TYPE-C-16P（包络盒，顶面，高 3.20 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "USB1 · USB-C-SMD_KH-TYPE-C-16P（包络盒，顶面，高 3.20 mm，高度 ASSUMED）",
+    "en": "USB1 · USB-C-SMD_KH-TYPE-C-16P (envelope, top side, 3.20 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t1m_USB3": {
-   "label": "USB3 · HDMI-SMD_HDMI-101W（包络盒，顶面，高 6.00 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "USB3 · HDMI-SMD_HDMI-101W（包络盒，顶面，高 6.00 mm，高度 ASSUMED）",
+    "en": "USB3 · HDMI-SMD_HDMI-101W (envelope, top side, 6.00 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t1m_FPC5": {
-   "label": "FPC5 · 扩展座 39P · FPC-SMD_P0.30-39P_FGS-XJ-H1.0（包络盒，底面，高 1.00 mm，高度来自 boards.py）",
+   "label": {
+    "zh": "FPC5 · 扩展座 39P · FPC-SMD_P0.30-39P_FGS-XJ-H1.0（包络盒，底面，高 1.00 mm，高度来自 boards.py）",
+    "en": "FPC5 · expansion connector, 39P · FPC-SMD_P0.30-39P_FGS-XJ-H1.0 (envelope, bottom side, 1.00 mm high, height from boards.py)"
+   },
    "cat": "conn_fpc"
   },
   "t1m_FPC3": {
-   "label": "FPC3 · 触摸座 6P · FPC-SMD_AFC01-S06FCC-00（包络盒，底面，高 2.00 mm，高度来自 boards.py）",
+   "label": {
+    "zh": "FPC3 · 触摸座 6P · FPC-SMD_AFC01-S06FCC-00（包络盒，底面，高 2.00 mm，高度来自 boards.py）",
+    "en": "FPC3 · touch connector, 6P · FPC-SMD_AFC01-S06FCC-00 (envelope, bottom side, 2.00 mm high, height from boards.py)"
+   },
    "cat": "conn_fpc"
   },
   "t1m_FPC2": {
-   "label": "FPC2 · DSI 屏线座 31P · FPC-SMD_P0.30-31P_FGS-XJ-H1.0（包络盒，底面，高 1.00 mm，高度来自 boards.py）",
+   "label": {
+    "zh": "FPC2 · DSI 屏线座 31P · FPC-SMD_P0.30-31P_FGS-XJ-H1.0（包络盒，底面，高 1.00 mm，高度来自 boards.py）",
+    "en": "FPC2 · DSI connector, 31P · FPC-SMD_P0.30-31P_FGS-XJ-H1.0 (envelope, bottom side, 1.00 mm high, height from boards.py)"
+   },
    "cat": "conn_fpc"
   },
   "t1m_CN2": {
-   "label": "CN2 · CONN-SMD_4P-P1.27_GH125-S04DCA-00（包络盒，顶面，高 4.00 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "CN2 · CONN-SMD_4P-P1.27_GH125-S04DCA-00（包络盒，顶面，高 4.00 mm，高度 ASSUMED）",
+    "en": "CN2 · CONN-SMD_4P-P1.27_GH125-S04DCA-00 (envelope, top side, 4.00 mm high, height ASSUMED)"
+   },
    "cat": "conn_black"
   },
   "t1m_CN3": {
-   "label": "CN3 · CONN-SMD_4P-P1.27_GH125-S04DCA-00（包络盒，顶面，高 4.00 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "CN3 · CONN-SMD_4P-P1.27_GH125-S04DCA-00（包络盒，顶面，高 4.00 mm，高度 ASSUMED）",
+    "en": "CN3 · CONN-SMD_4P-P1.27_GH125-S04DCA-00 (envelope, top side, 4.00 mm high, height ASSUMED)"
+   },
    "cat": "conn_black"
   },
   "t1m_CN1": {
-   "label": "CN1 · CONN-SMD_A1257WR-S-2P（包络盒，顶面，高 4.00 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "CN1 · CONN-SMD_A1257WR-S-2P（包络盒，顶面，高 4.00 mm，高度 ASSUMED）",
+    "en": "CN1 · CONN-SMD_A1257WR-S-2P (envelope, top side, 4.00 mm high, height ASSUMED)"
+   },
    "cat": "conn_black"
   },
   "t1m_L2": {
-   "label": "L2 · IND-SMD_L4.4-W4.2（包络盒，底面，高 2.00 mm，高度来自 package name）",
+   "label": {
+    "zh": "L2 · IND-SMD_L4.4-W4.2（包络盒，底面，高 2.00 mm，高度来自 package name）",
+    "en": "L2 · IND-SMD_L4.4-W4.2 (envelope, bottom side, 2.00 mm high, height from package name)"
+   },
    "cat": "inductor"
   },
   "t1m_SW3": {
-   "label": "SW3 · SW-SMD_4P-L4.2-W3.3-P2.15-LS5.1（包络盒，顶面，高 2.50 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "SW3 · SW-SMD_4P-L4.2-W3.3-P2.15-LS5.1（包络盒，顶面，高 2.50 mm，高度 ASSUMED）",
+    "en": "SW3 · SW-SMD_4P-L4.2-W3.3-P2.15-LS5.1 (envelope, top side, 2.50 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t1m_SW2": {
-   "label": "SW2 · SW-SMD_4P-L4.2-W3.3-P2.15-LS5.1（包络盒，顶面，高 2.50 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "SW2 · SW-SMD_4P-L4.2-W3.3-P2.15-LS5.1（包络盒，顶面，高 2.50 mm，高度 ASSUMED）",
+    "en": "SW2 · SW-SMD_4P-L4.2-W3.3-P2.15-LS5.1 (envelope, top side, 2.50 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t1m_SW1": {
-   "label": "SW1 · SW-SMD_4P-L4.2-W3.3-P2.15-LS5.1（包络盒，顶面，高 2.50 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "SW1 · SW-SMD_4P-L4.2-W3.3-P2.15-LS5.1（包络盒，顶面，高 2.50 mm，高度 ASSUMED）",
+    "en": "SW1 · SW-SMD_4P-L4.2-W3.3-P2.15-LS5.1 (envelope, top side, 2.50 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t1m_L1": {
-   "label": "L1 · IND-SMD_L4.4-W4.2（包络盒，顶面，高 2.00 mm，高度来自 package name）",
+   "label": {
+    "zh": "L1 · IND-SMD_L4.4-W4.2（包络盒，顶面，高 2.00 mm，高度来自 package name）",
+    "en": "L1 · IND-SMD_L4.4-W4.2 (envelope, top side, 2.00 mm high, height from package name)"
+   },
    "cat": "inductor"
   },
   "t1m_RF1": {
-   "label": "RF1 · IPEX-SMD_BWIPX-1-001E（包络盒，顶面，高 1.30 mm，高度 ASSUMED）",
+   "label": {
+    "zh": "RF1 · IPEX-SMD_BWIPX-1-001E（包络盒，顶面，高 1.30 mm，高度 ASSUMED）",
+    "en": "RF1 · IPEX-SMD_BWIPX-1-001E (envelope, top side, 1.30 mm high, height ASSUMED)"
+   },
    "cat": "conn_metal"
   },
   "t1m_small_inductor": {
-   "label": "泰山派 1M (RK3566) 小元件：电感 × 13（包络盒）",
+   "label": {
+    "zh": "泰山派 1M (RK3566) 小元件：电感 × 13（包络盒）",
+    "en": "TaishanPi 1M (RK3566) small parts: inductor × 13 (envelopes)"
+   },
    "cat": "inductor"
   },
   "t1m_small_crystal": {
-   "label": "泰山派 1M (RK3566) 小元件：晶振 × 3（包络盒）",
+   "label": {
+    "zh": "泰山派 1M (RK3566) 小元件：晶振 × 3（包络盒）",
+    "en": "TaishanPi 1M (RK3566) small parts: crystal × 3 (envelopes)"
+   },
    "cat": "crystal"
   },
   "t1m_small_chip": {
-   "label": "泰山派 1M (RK3566) 小元件：芯片 × 48（包络盒）",
+   "label": {
+    "zh": "泰山派 1M (RK3566) 小元件：芯片 × 48（包络盒）",
+    "en": "TaishanPi 1M (RK3566) small parts: IC × 48 (envelopes)"
+   },
    "cat": "chip"
   },
   "t1m_small_res": {
-   "label": "泰山派 1M (RK3566) 小元件：电阻 × 125（包络盒）",
+   "label": {
+    "zh": "泰山派 1M (RK3566) 小元件：电阻 × 125（包络盒）",
+    "en": "TaishanPi 1M (RK3566) small parts: resistor × 125 (envelopes)"
+   },
    "cat": "res"
   },
   "t1m_small_led": {
-   "label": "泰山派 1M (RK3566) 小元件：LED × 2（包络盒）",
+   "label": {
+    "zh": "泰山派 1M (RK3566) 小元件：LED × 2（包络盒）",
+    "en": "TaishanPi 1M (RK3566) small parts: LED × 2 (envelopes)"
+   },
    "cat": "led"
   },
   "t1m_small_cap": {
-   "label": "泰山派 1M (RK3566) 小元件：电容 × 276（包络盒）",
+   "label": {
+    "zh": "泰山派 1M (RK3566) 小元件：电容 × 276（包络盒）",
+    "en": "TaishanPi 1M (RK3566) small parts: capacitor × 276 (envelopes)"
+   },
    "cat": "cap"
   },
   "drv_pcb": {
-   "label": "驱动板（未设计） PCB（占位，外形/孔位来自 boards.py）",
+   "label": {
+    "zh": "驱动板（未设计） PCB（占位，外形/孔位来自 boards.py）",
+    "en": "Driver board (not designed yet) PCB (placeholder; outline and holes from boards.py)"
+   },
    "cat": "pcb_placeholder"
   },
   "drv_J_DSI": {
-   "label": "J_DSI · DSI 屏线座 31P（占位）",
+   "label": {
+    "zh": "J_DSI · DSI 屏线座 31P（占位）",
+    "en": "J_DSI · DSI connector, 31P (placeholder)"
+   },
    "cat": "conn_fpc"
   },
   "drv_J_TOUCH": {
-   "label": "J_TOUCH · 触摸座 6P（占位）",
+   "label": {
+    "zh": "J_TOUCH · 触摸座 6P（占位）",
+    "en": "J_TOUCH · touch connector, 6P (placeholder)"
+   },
    "cat": "conn_fpc"
   },
   "drv_J_USBC": {
-   "label": "J_USBC · USB-C（占位）",
+   "label": {
+    "zh": "J_USBC · USB-C（占位）",
+    "en": "J_USBC · USB-C (placeholder)"
+   },
    "cat": "conn_metal"
   },
   "drv_J_HDMI": {
-   "label": "J_HDMI · mini HDMI（占位）",
+   "label": {
+    "zh": "J_HDMI · mini HDMI（占位）",
+    "en": "J_HDMI · mini HDMI (placeholder)"
+   },
    "cat": "conn_metal"
   },
   "drv_TP_BL_EN": {
-   "label": "TP_BL_EN · BL_EN 焊盘（占位）",
+   "label": {
+    "zh": "TP_BL_EN · BL_EN 焊盘（占位）",
+    "en": "TP_BL_EN · BL_EN pad (placeholder)"
+   },
    "cat": "brass"
   },
   "dsi_ffc_raspberry_pi_5": {
-   "label": "DSI FFC：31P，0.3 mm 间距，宽 11.5，厚 0.15。从 LCM 槽穿出接到 MIPI1，画出的走线长 117 mm（原装线 150 mm，余量没有画）",
+   "label": {
+    "zh": "DSI FFC：31P，0.3 mm 间距，宽 11.5，厚 0.15。从 LCM 槽穿出接到 MIPI1，画出的走线长 117 mm（原装线 150 mm，余量没有画）",
+    "en": "DSI FFC: 31P, 0.3 mm pitch, 11.5 wide, 0.15 thick. Out of the LCM slot to MIPI1; drawn run 117 mm (stock cable 150 mm, slack not drawn)"
+   },
    "cat": "ffc"
   },
   "touch_ext_raspberry_pi_5": {
-   "label": "触摸 6P FFC 延长线：宽 3.5。从板托上的 6P 转接板接到 J8，画出的走线长 85 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
+   "label": {
+    "zh": "触摸 6P FFC 延长线：宽 3.5。从板托上的 6P 转接板接到 J8，画出的走线长 85 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
+    "en": "Touch 6P FFC extension: 3.5 wide. From the 6P adapter on the board tray to J8; drawn run 85 mm (`TOUCH_EXT_LEN` 100 mm, ASSUMED)"
+   },
    "cat": "ffc"
   },
   "dsi_ffc_taishanpi_3m": {
-   "label": "DSI FFC：31P，0.3 mm 间距，宽 9.6，厚 0.15。从 LCM 槽穿出接到 FPC2，画出的走线长 84 mm（原装线 150 mm，余量没有画）",
+   "label": {
+    "zh": "DSI FFC：31P，0.3 mm 间距，宽 9.6，厚 0.15。从 LCM 槽穿出接到 FPC2，画出的走线长 84 mm（原装线 150 mm，余量没有画）",
+    "en": "DSI FFC: 31P, 0.3 mm pitch, 9.6 wide, 0.15 thick. Out of the LCM slot to FPC2; drawn run 84 mm (stock cable 150 mm, slack not drawn)"
+   },
    "cat": "ffc"
   },
   "touch_ext_taishanpi_3m": {
-   "label": "触摸 6P FFC 延长线：宽 3.5。从板托上的 6P 转接板接到 FPC3，画出的走线长 89 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
+   "label": {
+    "zh": "触摸 6P FFC 延长线：宽 3.5。从板托上的 6P 转接板接到 FPC3，画出的走线长 89 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
+    "en": "Touch 6P FFC extension: 3.5 wide. From the 6P adapter on the board tray to FPC3; drawn run 89 mm (`TOUCH_EXT_LEN` 100 mm, ASSUMED)"
+   },
    "cat": "ffc"
   },
   "dsi_ffc_taishanpi_1m": {
-   "label": "DSI FFC：31P，0.3 mm 间距，宽 9.6，厚 0.15。从 LCM 槽穿出接到 FPC2，画出的走线长 74 mm（原装线 150 mm，余量没有画）",
+   "label": {
+    "zh": "DSI FFC：31P，0.3 mm 间距，宽 9.6，厚 0.15。从 LCM 槽穿出接到 FPC2，画出的走线长 74 mm（原装线 150 mm，余量没有画）",
+    "en": "DSI FFC: 31P, 0.3 mm pitch, 9.6 wide, 0.15 thick. Out of the LCM slot to FPC2; drawn run 74 mm (stock cable 150 mm, slack not drawn)"
+   },
    "cat": "ffc"
   },
   "touch_ext_taishanpi_1m": {
-   "label": "触摸 6P FFC 延长线：宽 3.5。从板托上的 6P 转接板接到 FPC3，画出的走线长 68 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
+   "label": {
+    "zh": "触摸 6P FFC 延长线：宽 3.5。从板托上的 6P 转接板接到 FPC3，画出的走线长 68 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
+    "en": "Touch 6P FFC extension: 3.5 wide. From the 6P adapter on the board tray to FPC3; drawn run 68 mm (`TOUCH_EXT_LEN` 100 mm, ASSUMED)"
+   },
    "cat": "ffc"
   },
   "dsi_ffc_driver_board": {
-   "label": "DSI FFC：31P，0.3 mm 间距，宽 9.6，厚 0.15。从 LCM 槽穿出接到 J_DSI，画出的走线长 82 mm（原装线 150 mm，余量没有画）",
+   "label": {
+    "zh": "DSI FFC：31P，0.3 mm 间距，宽 9.6，厚 0.15。从 LCM 槽穿出接到 J_DSI，画出的走线长 82 mm（原装线 150 mm，余量没有画）",
+    "en": "DSI FFC: 31P, 0.3 mm pitch, 9.6 wide, 0.15 thick. Out of the LCM slot to J_DSI; drawn run 82 mm (stock cable 150 mm, slack not drawn)"
+   },
    "cat": "ffc"
   },
   "touch_ext_driver_board": {
-   "label": "触摸 6P FFC 延长线：宽 3.5。从板托上的 6P 转接板接到 J_TOUCH，画出的走线长 89 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
+   "label": {
+    "zh": "触摸 6P FFC 延长线：宽 3.5。从板托上的 6P 转接板接到 J_TOUCH，画出的走线长 89 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
+    "en": "Touch 6P FFC extension: 3.5 wide. From the 6P adapter on the board tray to J_TOUCH; drawn run 89 mm (`TOUCH_EXT_LEN` 100 mm, ASSUMED)"
+   },
    "cat": "ffc"
   },
   "case_foot_1": {
-   "label": "外壳脚 1（可拆，PETG；平放时装上）",
+   "label": {
+    "zh": "外壳脚 1（可拆，PETG；平放时装上）",
+    "en": "Case foot 1 (removable, PETG; fitted to lie the case flat)"
+   },
    "cat": "petg"
   },
   "case_foot_2": {
-   "label": "外壳脚 2（可拆，PETG；平放时装上）",
+   "label": {
+    "zh": "外壳脚 2（可拆，PETG；平放时装上）",
+    "en": "Case foot 2 (removable, PETG; fitted to lie the case flat)"
+   },
    "cat": "petg"
   },
   "case_foot_3": {
-   "label": "外壳脚 3（可拆，PETG；平放时装上）",
+   "label": {
+    "zh": "外壳脚 3（可拆，PETG；平放时装上）",
+    "en": "Case foot 3 (removable, PETG; fitted to lie the case flat)"
+   },
    "cat": "petg"
   },
   "case_foot_4": {
-   "label": "外壳脚 4（可拆，PETG；平放时装上）",
+   "label": {
+    "zh": "外壳脚 4（可拆，PETG；平放时装上）",
+    "en": "Case foot 4 (removable, PETG; fitted to lie the case flat)"
+   },
    "cat": "petg"
   },
   "poe_mount": {
-   "label": "PoE 分离器托架（可选）",
+   "label": {
+    "zh": "PoE 分离器托架（可选）",
+    "en": "PoE splitter bracket (optional)"
+   },
    "cat": "petg_addon"
   },
   "poe_splitter": {
-   "label": "PoE 分离器（外购件包络，尺寸 ASSUMED）",
+   "label": {
+    "zh": "PoE 分离器（外购件包络，尺寸 ASSUMED）",
+    "en": "PoE splitter (bought-in part, envelope; size ASSUMED)"
+   },
    "cat": "splitter"
   }
  },
  "files": {
   "core": {
    "file": "core.glb",
-   "bytes": 163988,
+   "bytes": 163868,
    "triangles": 31730,
    "triangles_raw": 31745,
    "parts": 14
@@ -649,11 +970,20 @@
  "boards": [
   {
    "id": "taishanpi_3m",
-   "label": "泰山派 3M (RK3576)",
+   "label": {
+    "zh": "泰山派 3M (RK3576)",
+    "en": "TaishanPi 3M (RK3576)"
+   },
    "kind": "简化",
-   "source": "厂商 LCEDA Pro PCB 工程（taishanpi3m_v1.4_extracted.epru，仓库外）：板外形、孔位、939 个元件的位置/层/角度/封装外形 → 包络盒。工程内不含 3D 实体（只有在线库 uuid）。高度：234 个有依据（boards.py 数据手册 / 3D 模型尺寸 / 封装名），705 个按封装类别 ASSUMED。摆放规则（顶层只旋转，底层先 Y 镜像再旋转）已用铜皮核对：见 screenshots/overlay_taishanpi_3m.png。",
+   "source": {
+    "zh": "厂商 LCEDA Pro PCB 工程（taishanpi3m_v1.4_extracted.epru，仓库外）：板外形、孔位、939 个元件的位置/层/角度/封装外形 → 包络盒。工程内不含 3D 实体（只有在线库 uuid）。高度：234 个有依据（boards.py 数据手册 / 3D 模型尺寸 / 封装名），705 个按封装类别 ASSUMED。摆放规则（顶层只旋转，底层先 Y 镜像再旋转）已用铜皮核对：见 screenshots/overlay_taishanpi_3m.png。",
+    "en": "The vendor's LCEDA Pro PCB project (taishanpi3m_v1.4_extracted.epru, kept outside the repo): board outline, holes, and the position, layer, angle and footprint outline of 939 components, turned into envelope boxes. The project holds no 3D bodies (only online-library UUIDs). Heights: 234 from a source (boards.py datasheets, 3D model size, package name), 705 ASSUMED per package class. The placement rule (top side: rotate only; bottom side: mirror in Y, then rotate) is checked against the copper: see screenshots/overlay_taishanpi_3m.png."
+   },
    "file": "board_taishanpi_3m",
-   "note": "",
+   "note": {
+    "zh": "",
+    "en": ""
+   },
    "standoffs": "standoffs_bay",
    "explode": [
     0.0,
@@ -663,11 +993,20 @@
   },
   {
    "id": "taishanpi_1m",
-   "label": "泰山派 1M (RK3566)",
+   "label": {
+    "zh": "泰山派 1M (RK3566)",
+    "en": "TaishanPi 1M (RK3566)"
+   },
    "kind": "简化",
-   "source": "厂商 LCEDA Pro PCB 工程（ProPrj_LCSC TaishanPi Dev Board_2026-11-30.epro2，仓库外）：板外形、孔位、491 个元件的位置/层/角度/封装外形 → 包络盒。工程内不含 3D 实体（只有在线库 uuid）。高度：82 个有依据（boards.py 数据手册 / 3D 模型尺寸 / 封装名），409 个按封装类别 ASSUMED。摆放规则（顶层只旋转，底层先 Y 镜像再旋转）已用铜皮核对：见 screenshots/overlay_taishanpi_1m.png。",
+   "source": {
+    "zh": "厂商 LCEDA Pro PCB 工程（ProPrj_LCSC TaishanPi Dev Board_2026-11-30.epro2，仓库外）：板外形、孔位、491 个元件的位置/层/角度/封装外形 → 包络盒。工程内不含 3D 实体（只有在线库 uuid）。高度：82 个有依据（boards.py 数据手册 / 3D 模型尺寸 / 封装名），409 个按封装类别 ASSUMED。摆放规则（顶层只旋转，底层先 Y 镜像再旋转）已用铜皮核对：见 screenshots/overlay_taishanpi_1m.png。",
+    "en": "The vendor's LCEDA Pro PCB project (ProPrj_LCSC TaishanPi Dev Board_2026-11-30.epro2, kept outside the repo): board outline, holes, and the position, layer, angle and footprint outline of 491 components, turned into envelope boxes. The project holds no 3D bodies (only online-library UUIDs). Heights: 82 from a source (boards.py datasheets, 3D model size, package name), 409 ASSUMED per package class. The placement rule (top side: rotate only; bottom side: mirror in Y, then rotate) is checked against the copper: see screenshots/overlay_taishanpi_1m.png."
+   },
    "file": "board_taishanpi_1m",
-   "note": "",
+   "note": {
+    "zh": "",
+    "en": ""
+   },
    "standoffs": "standoffs_taishanpi_1m",
    "explode": [
     0.0,
@@ -677,11 +1016,20 @@
   },
   {
    "id": "raspberry_pi_5",
-   "label": "树莓派 5",
+   "label": {
+    "zh": "树莓派 5",
+    "en": "Raspberry Pi 5"
+   },
    "kind": "真实",
-   "source": "Raspberry Pi Ltd 官方 STEP：rpi-5b_no_graphics.step（https://datasheets.raspberrypi.com/rpi5/RaspberryPi5-step.zip，sha256 78164070c1cc7ab8…，MIT, Copyright (c) 2026 Raspberry Pi Ltd）。网格由 857224 简化到 136395 个三角形；颜色来自 STEP。",
+   "source": {
+    "zh": "Raspberry Pi Ltd 官方 STEP：rpi-5b_no_graphics.step（https://datasheets.raspberrypi.com/rpi5/RaspberryPi5-step.zip，sha256 78164070c1cc7ab8…，MIT, Copyright (c) 2026 Raspberry Pi Ltd）。网格由 857224 简化到 136395 个三角形；颜色来自 STEP。",
+    "en": "Raspberry Pi Ltd's official STEP: rpi-5b_no_graphics.step (https://datasheets.raspberrypi.com/rpi5/RaspberryPi5-step.zip, sha256 78164070c1cc7ab8…, MIT, Copyright (c) 2026 Raspberry Pi Ltd). Mesh simplified from 857224 to 136395 triangles; colours from the STEP."
+   },
    "file": "board_raspberry_pi_5",
-   "note": "官方模型仅供外观和装配参考，不保证精度（MIT 许可，见同目录 LICENSE-raspberry-pi-5-step.txt）",
+   "note": {
+    "zh": "官方模型仅供外观和装配参考，不保证精度（MIT 许可，见同目录 LICENSE-raspberry-pi-5-step.txt）",
+    "en": "The official model is for appearance and fit reference only; accuracy is not guaranteed (MIT licence, see LICENSE-raspberry-pi-5-step.txt in the same folder)"
+   },
    "standoffs": "standoffs_bay",
    "explode": [
     0.0,
@@ -691,11 +1039,20 @@
   },
   {
    "id": "driver_board",
-   "label": "驱动板（未设计）",
+   "label": {
+    "zh": "驱动板（未设计）",
+    "en": "Driver board (not designed yet)"
+   },
    "kind": "占位",
-   "source": "驱动板还没设计：boards.DRIVER_BOARD 的外形、孔位和接口约束位置（docs/driver-board-constraints.md），接口尺寸均为 ASSUMED",
+   "source": {
+    "zh": "驱动板还没设计：boards.DRIVER_BOARD 的外形、孔位和接口约束位置（docs/driver-board-constraints.md），接口尺寸均为 ASSUMED",
+    "en": "The driver board is not designed yet: outline, holes and connector keep-out positions from boards.DRIVER_BOARD (docs/driver-board-constraints.md); all connector sizes are ASSUMED"
+   },
    "file": "board_driver_board",
-   "note": "",
+   "note": {
+    "zh": "",
+    "en": ""
+   },
    "standoffs": "standoffs_bay",
    "explode": [
     0.0,
@@ -707,13 +1064,19 @@
  "addons": [
   {
    "id": "case_feet",
-   "label": "外壳脚（可拆，平放用）",
+   "label": {
+    "zh": "外壳脚（可拆，平放用）",
+    "en": "Case feet (removable, for lying flat)"
+   },
    "file": "case_feet",
    "needs": null
   },
   {
    "id": "poe_mount",
-   "label": "PoE 位",
+   "label": {
+    "zh": "PoE 位",
+    "en": "PoE splitter mount"
+   },
    "file": "addon_poe_mount",
    "needs": null
   }
@@ -727,7 +1090,8 @@
    ],
    "metalness": 0.0,
    "roughness": 0.9,
-   "zh": "PETG 打印件"
+   "zh": "PETG 打印件",
+   "en": "PETG print"
   },
   "petg_frame": {
    "color": [
@@ -737,7 +1101,8 @@
    ],
    "metalness": 0.0,
    "roughness": 0.92,
-   "zh": "PETG 打印件"
+   "zh": "PETG 打印件",
+   "en": "PETG print"
   },
   "petg_back": {
    "color": [
@@ -747,17 +1112,19 @@
    ],
    "metalness": 0.0,
    "roughness": 0.9,
-   "zh": "PETG 打印件"
+   "zh": "PETG 打印件",
+   "en": "PETG print"
   },
   "petg_stand": {
    "color": [
-    0.27,
-    0.4,
-    0.46
+    0.105,
+    0.11,
+    0.115
    ],
    "metalness": 0.0,
-   "roughness": 0.8,
-   "zh": "PETG 打印件"
+   "roughness": 0.92,
+   "zh": "PETG 打印件",
+   "en": "PETG print"
   },
   "ffc": {
    "color": [
@@ -767,7 +1134,8 @@
    ],
    "metalness": 0.0,
    "roughness": 0.45,
-   "zh": "FFC 排线"
+   "zh": "FFC 排线",
+   "en": "FFC cable"
   },
   "petg_addon": {
    "color": [
@@ -777,7 +1145,8 @@
    ],
    "metalness": 0.0,
    "roughness": 0.85,
-   "zh": "PETG 可选件"
+   "zh": "PETG 可选件",
+   "en": "PETG add-on"
   },
   "glass": {
    "color": [
@@ -786,9 +1155,10 @@
     0.02
    ],
    "metalness": 0.0,
-   "roughness": 0.08,
-   "clearcoat": 1.0,
-   "zh": "玻璃"
+   "roughness": 0.45,
+   "clearcoat": 0.25,
+   "zh": "玻璃",
+   "en": "glass"
   },
   "screen": {
    "color": [
@@ -797,9 +1167,10 @@
     0.09
    ],
    "metalness": 0.0,
-   "roughness": 0.04,
-   "clearcoat": 1.0,
-   "zh": "显示区"
+   "roughness": 0.45,
+   "clearcoat": 0.2,
+   "zh": "显示区",
+   "en": "active area"
   },
   "sensor": {
    "color": [
@@ -808,9 +1179,10 @@
     0.14
    ],
    "metalness": 0.0,
-   "roughness": 0.15,
-   "clearcoat": 0.6,
-   "zh": "触摸 sensor"
+   "roughness": 0.5,
+   "clearcoat": 0.15,
+   "zh": "触摸 sensor",
+   "en": "touch sensor"
   },
   "lcm": {
    "color": [
@@ -820,7 +1192,8 @@
    ],
    "metalness": 0.85,
    "roughness": 0.4,
-   "zh": "LCM 背板"
+   "zh": "LCM 背板",
+   "en": "LCM back"
   },
   "fpc": {
    "color": [
@@ -830,7 +1203,8 @@
    ],
    "metalness": 0.1,
    "roughness": 0.5,
-   "zh": "FPC"
+   "zh": "FPC",
+   "en": "FPC"
   },
   "brass": {
    "color": [
@@ -840,7 +1214,8 @@
    ],
    "metalness": 1.0,
    "roughness": 0.24,
-   "zh": "黄铜"
+   "zh": "黄铜",
+   "en": "brass"
   },
   "pcb": {
    "color": [
@@ -850,7 +1225,8 @@
    ],
    "metalness": 0.0,
    "roughness": 0.55,
-   "zh": "PCB"
+   "zh": "PCB",
+   "en": "PCB"
   },
   "pcb_placeholder": {
    "color": [
@@ -860,7 +1236,8 @@
    ],
    "metalness": 0.0,
    "roughness": 0.6,
-   "zh": "占位 PCB"
+   "zh": "占位 PCB",
+   "en": "placeholder PCB"
   },
   "conn_metal": {
    "color": [
@@ -870,7 +1247,8 @@
    ],
    "metalness": 0.95,
    "roughness": 0.3,
-   "zh": "金属外壳连接器"
+   "zh": "金属外壳连接器",
+   "en": "metal-shell connector"
   },
   "conn_black": {
    "color": [
@@ -880,7 +1258,8 @@
    ],
    "metalness": 0.0,
    "roughness": 0.5,
-   "zh": "塑料连接器"
+   "zh": "塑料连接器",
+   "en": "plastic connector"
   },
   "conn_fpc": {
    "color": [
@@ -890,7 +1269,8 @@
    ],
    "metalness": 0.0,
    "roughness": 0.6,
-   "zh": "FPC 座"
+   "zh": "FPC 座",
+   "en": "FPC connector"
   },
   "chip": {
    "color": [
@@ -900,7 +1280,8 @@
    ],
    "metalness": 0.0,
    "roughness": 0.4,
-   "zh": "芯片"
+   "zh": "芯片",
+   "en": "IC"
   },
   "inductor": {
    "color": [
@@ -910,7 +1291,8 @@
    ],
    "metalness": 0.2,
    "roughness": 0.6,
-   "zh": "电感"
+   "zh": "电感",
+   "en": "inductor"
   },
   "cap": {
    "color": [
@@ -920,7 +1302,8 @@
    ],
    "metalness": 0.0,
    "roughness": 0.6,
-   "zh": "电容"
+   "zh": "电容",
+   "en": "capacitor"
   },
   "res": {
    "color": [
@@ -930,7 +1313,8 @@
    ],
    "metalness": 0.0,
    "roughness": 0.6,
-   "zh": "电阻"
+   "zh": "电阻",
+   "en": "resistor"
   },
   "crystal": {
    "color": [
@@ -940,7 +1324,8 @@
    ],
    "metalness": 0.9,
    "roughness": 0.35,
-   "zh": "晶振"
+   "zh": "晶振",
+   "en": "crystal"
   },
   "led": {
    "color": [
@@ -950,7 +1335,8 @@
    ],
    "metalness": 0.0,
    "roughness": 0.4,
-   "zh": "LED"
+   "zh": "LED",
+   "en": "LED"
   },
   "splitter": {
    "color": [
@@ -960,7 +1346,8 @@
    ],
    "metalness": 0.0,
    "roughness": 0.5,
-   "zh": "外购件（包络）"
+   "zh": "外购件（包络）",
+   "en": "bought-in part (envelope)"
   }
  },
  "finishes": {
@@ -979,6 +1366,11 @@
     0.15,
     0.155,
     0.165
+   ],
+   "petg_stand": [
+    0.105,
+    0.11,
+    0.115
    ]
   },
   "white": {
@@ -993,9 +1385,14 @@
     0.89
    ],
    "petg": [
-    0.8,
-    0.8,
-    0.79
+    0.88,
+    0.88,
+    0.865
+   ],
+   "petg_stand": [
+    0.86,
+    0.86,
+    0.84
    ]
   }
  },
@@ -1137,8 +1534,14 @@
  "hotspots": [
   {
    "id": "vesa",
-   "label": "VESA 75 居中",
-   "text": "支架用 M4 螺丝和螺母装在背板的 VESA 75 孔位上，把屏幕撑成 70°。孔位在外壳正中。",
+   "label": {
+    "zh": "VESA 75 居中",
+    "en": "VESA 75, centred"
+   },
+   "text": {
+    "zh": "支架用 M4 螺丝和螺母装在背板的 VESA 75 孔位上，把屏幕撑成 70°。孔位在外壳正中。",
+    "en": "The stand bolts to the back plate's VESA 75 holes with M4 screws and nuts and holds the screen at 70°. The hole pattern is centred on the case."
+   },
    "pos": [
     0.12049,
     0.078543,
@@ -1152,8 +1555,14 @@
   },
   {
    "id": "tray",
-   "label": "板托：树莓派/泰山派/驱动板通用",
-   "text": "板托上是一个固定的板区，树莓派、泰山派、驱动板都装在这里，一次装一块。板子架在铜柱上，离背板 10 mm。",
+   "label": {
+    "zh": "板托：树莓派/泰山派/驱动板通用",
+    "en": "Board tray for Raspberry Pi / TaishanPi / driver board"
+   },
+   "text": {
+    "zh": "板托上是一个固定的板区，树莓派、泰山派、驱动板都装在这里，一次装一块。板子架在铜柱上，离背板 10 mm。",
+    "en": "One fixed board bay on the tray takes a Raspberry Pi, TaishanPi or driver board, one at a time. The board sits on standoffs 10 mm off the back plate."
+   },
    "pos": [
     0.231402,
     0.086343,
@@ -1167,8 +1576,14 @@
   },
   {
    "id": "usb",
-   "label": "USB 朝下走线",
-   "text": "板子的 USB 和网口朝下，线从板区的下边缘直接往下走。",
+   "label": {
+    "zh": "USB 朝下走线",
+    "en": "USB cables exit downward"
+   },
+   "text": {
+    "zh": "板子的 USB 和网口朝下，线从板区的下边缘直接往下走。",
+    "en": "The board's USB and Ethernet ports face down, so cables drop straight off the bottom edge of the bay."
+   },
    "pos": [
     0.19354,
     0.044148,
@@ -1182,8 +1597,14 @@
   },
   {
    "id": "wall",
-   "label": "可挂墙",
-   "text": "背板上有两个钥匙孔，间距 150 mm，可以直接挂在墙上的螺丝上。挂之前取下外壳脚。",
+   "label": {
+    "zh": "可挂墙",
+    "en": "Wall mount"
+   },
+   "text": {
+    "zh": "背板上有两个钥匙孔，间距 150 mm，可以直接挂在墙上的螺丝上。挂之前取下外壳脚。",
+    "en": "Two keyhole slots in the back plate, 150 mm apart, hang the case on wall screws. Remove the case feet first."
+   },
    "pos": [
     0.04549,
     0.134004,
@@ -1198,24 +1619,54 @@
  ],
  "notes": [
   [
-   "外壳、板托、支架",
-   "build123d 装配体直接导出（src/stand.py 的 build_display_case 和 build_stand），每个零件一个网格。"
+   {
+    "zh": "外壳、板托、支架",
+    "en": "Case, tray, stand"
+   },
+   {
+    "zh": "build123d 装配体直接导出（src/stand.py 的 build_display_case 和 build_stand），每个零件一个网格。",
+    "en": "Exported straight from the build123d assembly (build_display_case and build_stand in src/stand.py), one mesh per part."
+   }
   ],
   [
-   "屏幕",
-   "按 params.py 里 DWG 和规格书的尺寸建模：盖板玻璃、触摸 sensor、LCM、FPC 区和触摸 FPC 尾巴。屏幕上的画面是页面自己画的通用看板示意，不是任何产品的界面。"
+   {
+    "zh": "屏幕",
+    "en": "Display"
+   },
+   {
+    "zh": "按 params.py 里 DWG 和规格书的尺寸建模：盖板玻璃、触摸 sensor、LCM、FPC 区和触摸 FPC 尾巴。屏幕上的画面是页面自己画的通用看板示意，不是任何产品的界面。",
+    "en": "Modelled to the drawing (DWG) and datasheet dimensions in params.py: cover glass, touch sensor, LCM, FPC zone and touch FPC tail. The picture on the screen is a generic dashboard drawn by this page, not any product's UI."
+   }
   ],
   [
-   "排线",
-   "DSI FFC（31P，0.3 mm 间距，宽 9.6，厚 0.15，原装线长 150 mm）从背板的 LCM 槽穿出；触摸 FPC 从底部的触摸槽出来，平铺在板托上到 6P 转接板，再用 6P 延长线接到板子。两条线都按 stand.board_connector_report 检查过的走线画，折弯画成直角，只画当前这块板的。"
+   {
+    "zh": "排线",
+    "en": "Cables"
+   },
+   {
+    "zh": "DSI FFC（31P，0.3 mm 间距，宽 9.6，厚 0.15，原装线长 150 mm）从背板的 LCM 槽穿出；触摸 FPC 从底部的触摸槽出来，平铺在板托上到 6P 转接板，再用 6P 延长线接到板子。两条线都按 stand.board_connector_report 检查过的走线画，折弯画成直角，只画当前这块板的。",
+    "en": "The DSI FFC (31P, 0.3 mm pitch, 9.6 wide, 0.15 thick, stock length 150 mm) leaves through the LCM slot in the back plate. The touch FPC comes out of the touch slot at the bottom, lies flat on the board tray to the 6P adapter, and a 6P extension runs on to the board. Both follow the routes checked by stand.board_connector_report, with square bends, and only the fitted board's pair is shown."
+   }
   ],
   [
-   "支架网格核对",
-   "GLB 里的支架和 build123d 实体一致：632 个三角形，体积 104091 mm³（实体 104090），包围盒 84.3 × 38.98 × 119.86 mm，宽度中点的截面 1237.5 mm²（实体 1237.5）。它是四杆侧面轮廓沿 X 拉伸 84.3 mm 的零件，侧面轮廓有 55% 是空的；从正后方只能看到后杆的整面，所以像一块板。"
+   {
+    "zh": "支架网格核对",
+    "en": "Stand mesh check"
+   },
+   {
+    "zh": "GLB 里的支架和 build123d 实体一致：632 个三角形，体积 104091 mm³（实体 104090），包围盒 84.3 × 38.98 × 119.86 mm，宽度中点的截面 1237.5 mm²（实体 1237.5）。它是四杆侧面轮廓沿 X 拉伸 84.3 mm 的零件，侧面轮廓有 55% 是空的；从正后方只能看到后杆的整面，所以像一块板。",
+    "en": "The stand in the GLB matches the build123d solid: 632 triangles, volume 104091 mm³ (solid 104090), bounding box 84.3 × 38.98 × 119.86 mm, cross-section at mid-width 1237.5 mm² (solid 1237.5). It is a four-bar side profile extruded 84.3 mm along X, and 55% of that profile is open; seen straight from behind only the full face of the rear bar shows, which is why it looks like a plate."
+   }
   ],
   [
-   "颜色",
-   "边框、背板、板托和支架的颜色只是展示用的配色，不代表某种具体的耗材。"
+   {
+    "zh": "颜色",
+    "en": "Colours"
+   },
+   {
+    "zh": "边框、背板、板托和支架的颜色只是展示用的配色，不代表某种具体的耗材。",
+    "en": "The colours of the frame, back plate, tray and stand are for display only and do not stand for any particular filament."
+   }
   ]
  ],
  "build": {
