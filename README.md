@@ -67,7 +67,7 @@ with an error that names the missing parameters.
 | Board | Outline | Holes | Screw | Source |
 |---|---|---|---|---|
 | Raspberry Pi 3B+/4B/5 | 85 × 56 | 58 × 49, 3.5 from edge | M2.5 | official mechanical drawing |
-| TaishanPi 3M (RK3576) | 85 × 57, R3 | 58 × 49, 3.5 from left/bottom edge | M3 (3.2 drill) | LCEDA Pro PCB v1.4 |
+| TaishanPi 3M (RK3576) | 85 × 57, R3 | 58 × 49, 3.5 from left/bottom edge | M2.5 (PCB drill is 3.2, M3-sized) | LCEDA Pro PCB v1.4 |
 | ESP32-P4 | TODO | TODO | | |
 
 ## Print orientation

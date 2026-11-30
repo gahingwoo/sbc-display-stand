@@ -55,7 +55,8 @@ HOLE_MODE = "insert"  # "insert" (M2.5 heat-set) or "through" (plain clearance h
 INSERT_HOLE_D = 3.6  # brief: M2.5 heat-set insert hole
 INSERT_L = None  # TODO: measure from drawing  (length of the insert you buy; sets boss height)
 M25_CLEAR_D = 2.9  # ISO 273 "medium" clearance hole for M2.5
-# TaishanPi 3M uses M3 holes (see boards.py).
+# For boards mounted with M3 screws. Not used by default: TaishanPi 3M has
+# 3.2 mm (M3) PCB holes but is mounted with M2.5 (see boards.py).
 M3_INSERT_HOLE_D = None  # TODO: measure from drawing  (from the M3 insert's datasheet)
 M3_CLEAR_D = 3.4  # ISO 273 "medium" clearance hole for M3
 MIN_HOLE_SPACING = 6.0  # brief: report holes from different boards closer than this

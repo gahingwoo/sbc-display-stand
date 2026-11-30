@@ -65,7 +65,9 @@ TAISHANPI_3M = Board(
         (137.7953 * _MIL, 2066.9291 * _MIL),
         (2421.2598 * _MIL, 2066.9291 * _MIL),
     ],
-    hole_size="M3",
+    # The PCB has M3 holes (3.2 drill), but we mount it with M2.5 screws so the
+    # plate uses one screw size for every board. M2.5 passes through 3.2.
+    hole_size="M2.5",
     standoff_h=P.STANDOFF_H,
     source="LCEDA Pro PCB v1.4 (board outline layer + M1..M4)",
 )
