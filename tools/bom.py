@@ -61,7 +61,7 @@ def main():
         printed += [("case_foot", f"{d}/case_foot.step", n_feet, P.MANUFACTURE)] if n_feet else []
     cnc = P.MANUFACTURE == "cnc"
     st = "M2.5 × %d, " + ("machine screw (ISO 7045), into the tapped boss" if cnc else
-                          "self-tapping screw for plastics, pan head (e.g. PT / ST2.5 type)")
+                          "self-tapping screw for plastics, pan head with captive washer Ø%g" % P.WASHER_D)
     if cov:
         board_rows = [(st % P.LID_SCREW_L, n_board,
                        f"lid → post → board → printed boss "
@@ -71,13 +71,15 @@ def main():
         board_rows = [(st % P.BOARD_SCREW_ST_L, n_board,
                        f"board → printed boss ({P.BOARD_SCREW_ST_L - P.WASHER_T - P.PCB_T:.1f} mm in the boss)")]
     hw = [
-        ("M2.5 × %d, machine screw, pan / cheese head (ISO 7045 / 1207)" % P.FRAME_SCREW_L, n_frame,
-         f"back plate → frame inserts ({engagement(P.FRAME_SCREW_L, P.PLATE_T):.1f} mm in the insert)"),
-    ] + board_rows + [
-        ("M2.5 × %d, machine screw (ISO 7045)" % P.FOOT_SCREW_L, n_feet,
-         "removable feet → seat inserts (from the foot's free end)"),
-        ("M2.5 washer ISO 7089 (Ø%g × %g)" % (P.WASHER_D, P.WASHER_T), n_frame + n_board + n_feet,
-         "under every M2.5 head"),
+        ("M2.5 × %d, machine screw, pan head with captive plain washer Ø%g × %g (combination screw, "
+         "ISO 10644 / GB/T 9074.4 type)" % (P.FRAME_SCREW_L, P.WASHER_D, P.WASHER_T),
+         n_frame + (n_feet if P.FOOT_SCREW_L == P.FRAME_SCREW_L else 0),
+         f"back plate → frame inserts ({engagement(P.FRAME_SCREW_L, P.PLATE_T):.1f} mm in the insert)"
+         + (f"; feet → seat inserts ({engagement(P.FOOT_SCREW_L, P.FOOT_FLOOR):.1f} mm in)"
+            if P.FOOT_SCREW_L == P.FRAME_SCREW_L and n_feet else "")),
+    ] + board_rows + ([] if P.FOOT_SCREW_L == P.FRAME_SCREW_L else [
+        ("M2.5 × %d, combination screw (captive washer)" % P.FOOT_SCREW_L, n_feet,
+         "removable feet → seat inserts (from the foot's free end)")]) + [
         ("M4 × %d (ISO 7045)" % P.VESA_SCREW_L, n_vesa,
          "VESA 75: the printed stand → back plate (with your own VESA arm: use the arm's M4 screws, "
          f"grip = arm + plate {P.PLATE_T:g}, the plate's M4 holes are through)"),

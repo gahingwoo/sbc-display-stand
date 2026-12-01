@@ -687,3 +687,29 @@ of each section. Numbers come from `export.py` output unless noted.
       25 → 17 (frame 13, foot seats 4; the tray's 8 seats gone). Screws:
       M2.5 × 6 machine (13, frame), M2.5 × 30 self-tapping (4, lid + board),
       M2.5 × 8 machine (4, feet), M4 × 16 (4, VESA).
+87. **Frame and foot-seat inserts stay heat-set** (owner decision,
+    2026-12-01) — the 17 M2.5 heat-set inserts (frame 13, foot seats 4) are
+    kept; only the board standoffs went (86). Reasons: the sorting problem was
+    the standoffs' different lengths, the inserts are one part number; the
+    frame is the way into the case for repairs and a plastic thread would not
+    last; self-tapping there needs >= 2 d of engagement, so thicker frame
+    bosses, which moves the glass recess and the outline.
+88. **Back plate printed solid; fasteners trimmed** (owner, 2026-12-01)
+    - Print: both back plate halves at 100 % infill, or 4 walls (0.45 line)
+      + 6 top / 6 bottom layers at 0.2, which comes out the same (2.4 mm
+      plate all solid layers, 1.6 mm ribs two walls a side, Ø6 bosses 1.9 mm
+      wall). Written in PRINT.md. The deflection check assumes solid PETG.
+    - FDM stiffness: at `PRINT_E_FDM_FACTOR` 0.65 (owner range 0.6..0.7,
+      ASSUMED) on top of PRINT_E 1700 the plate deflects 2.55 mm (2.37..2.76),
+      0.6..1.0 mm over the 1.75 target; reported, not asserted, geometry not
+      changed. Options for the owner: the 1.75 came from inside screw heads,
+      which no longer exist (blind pilots), the geometric limit is 4.0;
+      counting the stand's VESA clamp (on the stand / an arm) gives 1.20;
+      PLATE_T 3.0 gives 1.66 (3.2: 1.46); a taller outer rib barely helps
+      (16 mm: 2.39).
+    - No loose washers: every M2.5 is a combination screw with a captive
+      Ø6 × 0.5 washer (same geometry as the washer before). The M4 washers stay.
+    - One machine screw length: the feet's floor goes from 2 WALL to WALL +
+      0.6 = 3.0 mm, so the frame's M2.5 × 6 reaches 2.5 mm into the foot-seat
+      insert (was M2.5 × 8, 2.7 mm). The frame screws cannot be 8: 5.1 mm
+      would leave the 4 mm insert towards the glass.

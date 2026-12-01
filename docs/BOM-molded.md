@@ -24,10 +24,8 @@ takes M2.5 self-tapping screws (pilot `SELF_TAP_HOLE` = 2.2, pick it with
 
 | Item | Qty | Where |
 |---|---|---|
-| M2.5 × 6, machine screw, pan / cheese head (ISO 7045 / 1207) | 13 | back plate → frame inserts (3.1 mm in the insert) |
-| M2.5 × 30, self-tapping screw for plastics, pan head (e.g. PT / ST2.5 type) | 4 | lid → post → board → printed boss (5.1 mm in the boss); holds the lid and the board |
-| M2.5 × 8, machine screw (ISO 7045) | 4 | removable feet → seat inserts (from the foot's free end) |
-| M2.5 washer ISO 7089 (Ø6 × 0.5) | 21 | under every M2.5 head |
+| M2.5 × 6, machine screw, pan head with captive plain washer Ø6 × 0.5 (combination screw, ISO 10644 / GB/T 9074.4 type) | 17 | back plate → frame inserts (3.1 mm in the insert); feet → seat inserts (2.5 mm in) |
+| M2.5 × 30, self-tapping screw for plastics, pan head with captive washer Ø6 | 4 | lid → post → board → printed boss (5.1 mm in the boss); holds the lid and the board |
 | M4 × 16 (ISO 7045) | 4 | VESA 75: the printed stand → back plate (with your own VESA arm: use the arm's M4 screws, grip = arm + plate 2.4, the plate's M4 holes are through) |
 | M4 washer ISO 7089 (Ø9 × 0.8) | 8 | head side + nut side |
 | M4 hex nut ISO 4032 (7 AF × 3.2) | 4 | inside the stand frame |

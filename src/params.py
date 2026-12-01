@@ -164,8 +164,9 @@ SCREW_CLEAR_D = 2.9  # ISO 273 "medium" clearance hole for M2.5
 SCREW_HEAD_D = 5.0  # ISO 7045 M2.5 pan head, dk max: keep-out on the back plate's outer face
 SCREW_HEAD_K = 1.75  # ISO 7045 M2.5 pan head height, k max
 SCREW_LENGTHS = (3, 4, 5, 6, 8, 10, 12, 16, 20, 25)  # ISO 7045 M2.5 preferred lengths
-WASHER_T = 0.5  # ISO 7089 M2.5 washer thickness (under every M2.5 head: less creep on PETG)
-WASHER_D = 6.0  # ISO 7089 M2.5 washer outer diameter
+WASHER_T = 0.5  # ISO 7089 M2.5 washer thickness. Under every M2.5 head (less creep on PETG), now the
+                # captive washer of a combination screw (owner: no loose washers); same size assumed
+WASHER_D = 6.0  # ISO 7089 M2.5 washer outer diameter (captive washer: CHECK the screw you buy)
 SCREW_HEAD_KEEP_D = max(WASHER_D, SCREW_HEAD_D)  # derived: keep-out = larger of washer OD and head dk
 FRAME_SCREW_L = 6  # back plate -> frame insert: PLATE_T + engagement; checked in stand.py
 BOARD_SCREW_L = 6  # HOLE_MODE "through" only: inside -> F-F standoff (not used by the default build)
@@ -422,6 +423,8 @@ BOARD_RIB_OUTER = True  # one more full-height rib between the LCM slot collar a
 BOARD_BOTTOM_PARTS_H = 2.0  # ASSUMED: small parts on a board's bottom side (TaishanPi inductors, chips:
                             # envelopes up to 2.0); ribs under a board stay LCM_BOSS_CLEARANCE below them
 BOARD_RIB_NOTCH_MIN = 2.0  # ASSUMED: a rib notched lower than this under an FFC is cut instead
+PRINT_E_FDM_FACTOR = 0.65  # ASSUMED (owner: 0.6..0.7): FDM part at 100 % infill vs the solid value
+                           # PRINT_E, for the reported (not asserted) back plate deflection
 BOARD_RIB_GAP = 1.0  # ASSUMED: gap where a rib is cut for an FFC band or a vent (each side)
 PLATE_GRID = 2.5  # deflection model grid (mm), the same grid as the earlier tray model
 
@@ -443,9 +446,11 @@ FOOT_GAP = 0.5  # ASSUMED: clearance of a foot to other back plate features (pri
 # the board tray, which is BOSS_H thick too). Each foot is a separate printed
 # post, fixed by one M2.5 screw from its free end, head sunk in a counterbore.
 FOOT_SEAT_H = BOSS_H  # derived: back plate seat boss height = the tray thickness (one foot length)
-FOOT_FLOOR = 2 * WALL  # derived: clamped floor of the foot under the screw head
+FOOT_FLOOR = WALL + 0.6  # derived: clamped floor under the screw head, thin enough that the frame's
+                         # M2.5 x 6 reaches 2.5 mm into the seat insert (one machine screw length)
 FOOT_CB_D = SCREW_HEAD_KEEP_D + 2 * 0.25  # ASSUMED 0.25 per side: counterbore for the head + washer
-FOOT_SCREW_L = 8  # M2.5 through the floor into the seat insert; checked in case_feet.py
+FOOT_SCREW_L = FRAME_SCREW_L  # owner: one machine screw length; M2.5 through the floor into the seat insert
+                              # (checked in case_feet.py)
 
 # ---------------------------------------------------------------------------
 # Board cover (owner decision, option A): a printed lid over the board bay

@@ -368,6 +368,13 @@ def main():
               f"{pd['geometric']:.2f} mm (plate inner face to the LCM worst case - {P.LCM_BOSS_CLEARANCE:g})")
         print(f"  for comparison, same model without the board ribs: {pd['no_ribs']:.2f} mm; the plate alone, "
               f"old one-way strip model A: {d['A']:.2f} mm")
+        if P.FDM:
+            f = P.PRINT_E_FDM_FACTOR
+            fd = pd["max"] / f
+            print(f"  {'WARNING' if fd > pd['allowed'] else 'OK     '} printed at 100 % infill (PRINT.md), E x {f:g} "
+                  f"(ASSUMED, owner 0.6..0.7): {fd:.2f} mm (0.6: {pd['max'] / 0.6:.2f}, 0.7: {pd['max'] / 0.7:.2f}) vs "
+                  f"the {pd['allowed']:.2f} target; geometric limit {pd['geometric']:.2f} (reported, not asserted: "
+                  "owner decision pending)")
     else:
         print(f"  model A (as built: bay half has a free edge at the split, one-way strip): {d['A']:.2f} mm; "
               f"plate needed {d['t_needed_A']:.2f} mm")

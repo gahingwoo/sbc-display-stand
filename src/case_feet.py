@@ -148,7 +148,7 @@ def foot_length(L):
 
 
 def check_foot_screw(L):
-    """M2.5 x FOOT_SCREW_L + washer through the foot floor into the seat
+    """M2.5 x FOOT_SCREW_L (captive washer) through the foot floor into the seat
     insert: a standard length, 2..INSERT_LENGTH engagement, blind seat hole."""
     eng = P.FOOT_SCREW_L - P.WASHER_T - P.FOOT_FLOOR
     bad = []

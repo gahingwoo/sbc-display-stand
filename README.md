@@ -125,8 +125,12 @@ Ribs 1.6 × 8 mm join the bosses in a ring and run on to the stand, the edge
 rib and the plate edges, plus one full-height rib beside the LCM slot. They
 are notched 1 mm under every FFC path, bottom-side part and plug, and cut
 where the touch extension starts low (`board_mounts.py`). Under 20 N on one
-board's bosses the plate deflects **1.66 mm** (allowed 1.75, asserted; the
-same model without ribs: 5.5 mm).
+board's bosses the plate deflects **1.66 mm** with solid PETG (allowed 1.75,
+asserted; the same model without ribs: 5.5 mm). Printed, the back plate must
+be solid (100 % infill, or 4 walls + 6 top / 6 bottom layers, `PRINT.md`);
+even so a printed part is softer: at 0.6–0.7 × E (ASSUMED) it is 2.4–2.8 mm,
+over the 1.75 target and under the 4.0 mm geometric limit (open, see
+DECISIONS 88).
 
 **Stand.** It is printed on its side, with teardrop M4 holes and the nuts on
 the stand side.
@@ -142,7 +146,7 @@ back with the board plugged in. They reach 37.4 mm: the board cover's lid plus 3
 bend space comes within 3 mm of the table. The case keeps only the seats, M2.5
 inserts in a 5 mm boss on the back plate (ribs stop at the seat and pass
 under the foot at seat height). Each foot is a
-separate 32.4 mm post (`case_foot`, ×4) held by an M2.5 × 8 from its free
+separate 32.4 mm post (`case_foot`, ×4) held by an M2.5 × 6 from its free
 end. Fit them to lie the case flat; take them off to stand it or hang it on
 the wall. `FEET_STYLE` "bumper" adds a seat for a silicone pad over the
 screw head.
@@ -160,15 +164,15 @@ panels are a later `io_panel`.
 head passes into the gap behind the LCM, and its clearance is asserted.
 Take the feet off first; the 10 mm board bosses and the ribs then set the wall gap.
 
-**Screws.** M2.5 everywhere except VESA, which is M4. Every head gets a washer.
-Machine screws go into heat-set inserts, self-tapping screws into printed bosses.
+**Screws.** M2.5 everywhere except VESA, which is M4. Every M2.5 is a
+combination screw with a captive washer (no loose washers). Machine screws go
+into heat-set inserts, self-tapping screws into printed bosses.
 
 | Screw | Where | Check |
 |---|---|---|
-| M2.5 × 6 machine | back plate → frame insert (13) | 3.1 mm in a 4 mm insert |
+| M2.5 × 6 machine | back plate → frame insert (13), foot → seat insert (4) | 3.1 / 2.5 mm in a 4 mm insert |
 | M2.5 × 30 self-tapping | lid → post → board → boss (4) | 5.1 mm in, asserted ≥ 2 d |
 | (M2.5 × 8 self-tapping) | board → boss, without the cover | 5.9 mm in |
-| M2.5 × 8 machine | foot → seat insert (4) | 2.7 mm in |
 | M4 × 16 + nut | stand → back plate (VESA 75) | grip + nut, asserted |
 
 **Driver board.** The same case can become a portable monitor:
