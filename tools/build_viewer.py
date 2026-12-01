@@ -319,13 +319,14 @@ def merged(solids):
 
 def standoffs(L, positions):
     """The board cover's posts for one hole set (display coords): printed
-    with the lid, from the board's top up to the lid (the board's bosses are
-    printed on the back plate, in the core model). None without a cover."""
+    with the lid, from its underside down to the board screws' heads (the
+    bosses and the lid's pillars are printed on the back plate, in the core
+    model). None without a cover."""
     if not L.get("cover"):
         return None, P.STANDOFF_H
-    zb = L["cover"]["z"]["board_top"]
-    h = L["cover"]["standoff_h"]
-    out = [Pos(x, y, zb) * Cylinder(P.LID_POST_D / 2, h, align=(Align.CENTER, Align.CENTER, Align.MAX))
+    zu = L["cover"]["z"]["lid_under"]
+    h = L["cover"]["post_h"]
+    out = [Pos(x, y, zu) * Cylinder(P.LID_POST_D / 2, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
            for x, y in positions]
     return merged(out), P.STANDOFF_H
 
@@ -1543,19 +1544,20 @@ def build(tmp, t_start, finish=FRAME_FINISH):
             ("frame_right", bi("边框 右半（PETG）", "Frame, right half (PETG)"), "petg_frame", frame_r, (30, 0, 0)),
             (back_l.label, bi("背板 左半（PETG）", "Back plate, left half (PETG)"), "petg_back",
              S.back_plate_to_assembly(back_l), (-30, 0, -40)),
-            (back_r.label, bi(f"背板 右半（PETG，板区螺柱 {P.BOSS_PRINT_D:g} × {P.STANDOFF_H:g} 和加强筋一体打印，"
-                              f"自攻底孔 {P.SELF_TAP_HOLE:g}）",
-                              f"Back plate, right half (PETG; board bosses {P.BOSS_PRINT_D:g} × {P.STANDOFF_H:g} "
-                              f"and ribs printed on, self-tap pilot {P.SELF_TAP_HOLE:g})"), "petg_back",
+            (back_r.label, bi(f"背板 右半（PETG，板区螺柱 {P.BOSS_PRINT_D:g} × {P.STANDOFF_H:g}、加强筋和 3 根罩壳立柱"
+                              f" Ø{P.LID_PILLAR_D:g} 一体打印，自攻底孔 {P.SELF_TAP_HOLE:g}）",
+                              f"Back plate, right half (PETG; board bosses {P.BOSS_PRINT_D:g} × {P.STANDOFF_H:g}, ribs "
+                              f"and three Ø{P.LID_PILLAR_D:g} cover pillars printed on, self-tap pilot "
+                              f"{P.SELF_TAP_HOLE:g})"), "petg_back",
              S.back_plate_to_assembly(back_r), (30, 0, -40))]
     if C.get("cover") is not None:
         import board_cover as BCV
         lid = BCV.cover_to_assembly(BCV.build_cover(L, posts=False), L)
-        core.append(("board_cover", bi(f"板区罩壳（盖板，带 4 根一体立柱，立柱立在板子上，M2.5×{P.LID_SCREW_L} 自攻螺丝穿过盖板、"
-                                       "立柱和板子拧进背板螺柱）",
-                                       f"Board cover (lid with 4 posts printed on, standing on the board; "
-                                       f"M2.5×{P.LID_SCREW_L} self-tapping screws go through lid, post and board "
-                                       "into the back plate's bosses)"), "petg", lid,
+        core.append(("board_cover", bi(f"板区罩壳（盖板，用 3 颗 M2.5×{P.LID_SCREW_L} 自攻螺丝拧在背板一体打印的 3 根立柱上；"
+                                       "盖板下的短柱压在板子螺丝头上）",
+                                       f"Board cover (lid, three M2.5×{P.LID_SCREW_L} self-tapping screws into three "
+                                       "pillars printed with the back plate; its short posts rest on the board "
+                                       "screws' heads)"), "petg", lid,
                      (0, 0, -230)))
     for d in C["dummy"]:
         label, cat, ex = dummy[d.label]

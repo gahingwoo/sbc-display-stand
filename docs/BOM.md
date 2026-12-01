@@ -14,7 +14,7 @@ supports (`export.py` checks overhangs ≤ 45° and the 220 × 220 bed).
 | frame_left / frame_right | out/frame_left.stl, out/frame_right.stl | 1 | back face down, glass recess up; insert holes end in a 45° point |
 | back_plate_left / back_plate_right (board bosses and ribs printed on) | out/back_plate_left.stl, out/back_plate_right.stl | 1 | inner face down, collars, ribs and bosses up |
 | stand | out/stand.stl | 1 | on its side, profile flat; M4 holes as teardrops |
-| board cover (lid with 4 posts) for taishanpi_3m | out/board_cover_58x49.stl | 1 | lid top down, posts up (the other hole set: out/board_cover_taishanpi_1m.stl) |
+| board cover (lid; 3 screws into the back plate's pillars) for taishanpi_3m | out/board_cover_58x49.stl | 1 | lid top down, posts and pillar pockets up (the other hole set: out/board_cover_taishanpi_1m.stl) |
 | case_foot (removable feet, for lying flat) | out/case_foot.stl | 4 | seat face down (as exported) |
 | Test pieces (print first) | out/strip_test_c015/c025/c035.stl, out/corner_test_c015/c025/c035.stl, out/test_selftap_bosses.stl | 1 each | flat, as exported |
 
@@ -27,7 +27,7 @@ takes M2.5 self-tapping screws (pilot `SELF_TAP_HOLE` = 2.2, pick it with
 | Item | Qty | Where |
 |---|---|---|
 | M2.5 × 6, machine screw, pan head with captive plain washer Ø6 × 0.5 (combination screw, ISO 10644 / GB/T 9074.4 type) | 17 | back plate → frame inserts (3.1 mm in the insert); feet → seat inserts (2.5 mm in) |
-| M2.5 × 30, self-tapping screw for plastics, pan head with captive washer Ø6 | 4 | lid → post → board → printed boss (5.1 mm in the boss); holds the lid and the board |
+| M2.5 × 8, self-tapping screw for plastics, pan head with captive washer Ø6 | 7 | board → printed boss (5.9 mm in), 4; board cover lid → its 3 pillars on the back plate (5.1 mm in) |
 | M4 × 16 (ISO 7045) | 4 | VESA 75: the printed stand → back plate (with your own VESA arm: use the arm's M4 screws, grip = arm + plate 2.4, the plate's M4 holes are through) |
 | M4 washer ISO 7089 (Ø9 × 0.8) | 8 | head side + nut side |
 | M4 hex nut ISO 4032 (7 AF × 3.2) | 4 | inside the stand frame |

@@ -515,13 +515,18 @@ def case_layout(boards=None, thermal_check=True):
         import board_mounts
         L["mounts"] = board_mounts.layout(L)
     check_reliefs(L)
-    if P.BOARD_COVER_ENABLED:  # lid with printed posts on the board (board_cover.py)
+    if P.FEET_ENABLED:  # feet for lying flat (case_feet.py); first: the lid's pillars keep clear of them
+        import case_feet
+        L["feet"] = case_feet.feet_layout(L, boards)
+    if P.BOARD_COVER_ENABLED:  # lid on its own pillars (board_cover.py)
         import board_cover
         L["cover"] = board_cover.cover_layout(L, boards)
         L["cover_report"] = board_cover.check_cover(L)
-    if P.FEET_ENABLED:  # feet for lying flat (case_feet.py)
-        import case_feet
-        L["feet"] = case_feet.feet_layout(L, boards)
+        if L.get("feet"):  # the lid clear of every foot (pillar_spots chose so), asserted
+            for f in L["feet"]["feet"]:
+                if any(_rect_dist(f["x"], f["y"], r) < L["feet"]["r"] + P.FOOT_GAP - 1e-9
+                       for r in board_cover.lid_rects(L["cover"])):
+                    raise AssertionError(f"board cover lid over the foot at ({f['x']:.1f}, {f['y']:.1f})")
     if "mounts" in L:  # ribs cut around the foot seats, then the checks (deflection with the cut ribs)
         board_mounts.cut_at_feet(L)
         board_mounts.check(L, boards)
@@ -987,6 +992,9 @@ def board_connector_report(L, boards=None):
             pa = bay_map(L["board_origin"], ax, ay)
             pc = bay_map(L["board_origin"], ccx, ccy)
             circles = [("frame screw head", x, y, head_r) for x, y in L["frame_screws"]]
+            if L.get("cover"):  # the board cover's pillars (+ gussets), full height
+                circles += [("lid pillar", x, y, P.LID_PILLAR_D / 2 + P.LID_PILLAR_GUSSET_L)
+                            for x, y in L["cover"]["pillars"].values()]
             rects = [("rib", r) for r in L["ribs"]]
             if "mounts" in L:  # board ribs: notched under every final FFC path (board_mounts.rib_layout)
                 rects += [("board rib", r) for r, h in zip(L["mounts"]["ribs"], L["mounts"]["rib_h"])
@@ -1307,6 +1315,9 @@ def build_back_plate(L, extra_holes=()):
     if P.HOLE_MODE == "selftap":
         import board_mounts
         plate = board_mounts.add_to_plate(plate, L, to_back, t)
+        if L.get("cover"):  # the board cover's pillars
+            import board_cover
+            plate = board_cover.add_pillars(plate, L, to_back, t)
     else:
         plate = add_board_mounts(plate, [(b, to_back(x), y) for b, x, y in L["board_holes"]], t)
     for x, y, d in extra_holes:  # through holes asked for by a caller (e.g. an add-on's variant)

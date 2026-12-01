@@ -43,8 +43,8 @@ def main():
         ("back_plate_left / back_plate_right (board bosses and ribs printed on)",
          "out/back_plate_left.stl, out/back_plate_right.stl", 1, "inner face down, collars, ribs and bosses up"),
         ("stand", "out/stand.stl", 1, "on its side, profile flat; M4 holes as teardrops"),
-    ] + ([(f"board cover (lid with 4 posts) for {B.selected().name}", f"out/{lid_file}.stl", 1,
-           "lid top down, posts up (the other hole set: " + ", ".join(
+    ] + ([(f"board cover (lid; 3 screws into the back plate's pillars) for {B.selected().name}",
+           f"out/{lid_file}.stl", 1, "lid top down, posts and pillar pockets up (the other hole set: " + ", ".join(
                f"out/{n}.stl" for n in BCV.variants(L) if n != lid_file) + ")")]
          if cov else []) + ([("case_foot (removable feet, for lying flat)", "out/case_foot.stl", n_feet,
                               "seat face down (as exported)")] if n_feet else []) + [
@@ -56,20 +56,18 @@ def main():
         printed = [("frame (one piece)", f"{d}/frame.step", 1, P.MANUFACTURE),
                    ("back_plate (one piece, board bosses and ribs on it)", f"{d}/back_plate.step", 1, P.MANUFACTURE),
                    ("stand", f"{d}/stand.step", 1, P.MANUFACTURE)]
-        printed += [(f"board cover (lid with posts) for {B.selected().name}", f"{d}/{lid_file}.step", 1,
+        printed += [(f"board cover (lid) for {B.selected().name}", f"{d}/{lid_file}.step", 1,
                      P.MANUFACTURE)] if cov else []
         printed += [("case_foot", f"{d}/case_foot.step", n_feet, P.MANUFACTURE)] if n_feet else []
     cnc = P.MANUFACTURE == "cnc"
     st = "M2.5 × %d, " + ("machine screw (ISO 7045), into the tapped boss" if cnc else
                           "self-tapping screw for plastics, pan head with captive washer Ø%g" % P.WASHER_D)
-    if cov:
-        board_rows = [(st % P.LID_SCREW_L, n_board,
-                       f"lid → post → board → printed boss "
-                       f"({P.LID_SCREW_L - P.WASHER_T - P.LID_T - cov['standoff_h'] - P.PCB_T:.1f} mm in the boss); "
-                       "holds the lid and the board")]
-    else:
-        board_rows = [(st % P.BOARD_SCREW_ST_L, n_board,
-                       f"board → printed boss ({P.BOARD_SCREW_ST_L - P.WASHER_T - P.PCB_T:.1f} mm in the boss)")]
+    board_rows = [(st % P.BOARD_SCREW_ST_L, n_board + (len(cov["pillars"]) if cov else 0),
+                   f"board → printed boss ({P.BOARD_SCREW_ST_L - P.WASHER_T - P.PCB_T:.1f} mm in), {n_board}"
+                   + (f"; board cover lid → its {len(cov['pillars'])} pillars on the back plate "
+                      f"({P.LID_SCREW_L - P.WASHER_T - P.LID_UNDER_HEAD:.1f} mm in)" if cov else ""))]
+    if cov and P.LID_SCREW_L != P.BOARD_SCREW_ST_L:
+        raise SystemExit("bom: LID_SCREW_L != BOARD_SCREW_ST_L, list them apart")
     hw = [
         ("M2.5 × %d, machine screw, pan head with captive plain washer Ø%g × %g (combination screw, "
          "ISO 10644 / GB/T 9074.4 type)" % (P.FRAME_SCREW_L, P.WASHER_D, P.WASHER_T),

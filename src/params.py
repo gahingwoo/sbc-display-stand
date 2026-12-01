@@ -423,8 +423,10 @@ BOARD_RIB_OUTER = True  # one more full-height rib between the LCM slot collar a
 BOARD_BOTTOM_PARTS_H = 2.0  # ASSUMED: small parts on a board's bottom side (TaishanPi inductors, chips:
                             # envelopes up to 2.0); ribs under a board stay LCM_BOSS_CLEARANCE below them
 BOARD_RIB_NOTCH_MIN = 2.0  # ASSUMED: a rib notched lower than this under an FFC is cut instead
-PRINT_E_FDM_FACTOR = 0.65  # ASSUMED (owner: 0.6..0.7): FDM part at 100 % infill vs the solid value
-                           # PRINT_E, for the reported (not asserted) back plate deflection
+PRINT_E_FDM_FACTOR = 0.85  # ASSUMED: estimate for the back plate printed flat at 100 % infill (bending
+                           # stress lies in the layer plane, where solid FDM keeps most of the
+                           # stiffness; PRINT_E is already ~15 % under moulded PETG). Reported.
+PRINT_E_FDM_MIN = 0.6  # owner's conservative bound (0.6..0.7): the hard deflection check uses it
 BOARD_RIB_GAP = 1.0  # ASSUMED: gap where a rib is cut for an FFC band or a vent (each side)
 PLATE_GRID = 2.5  # deflection model grid (mm), the same grid as the earlier tray model
 
@@ -453,10 +455,10 @@ FOOT_SCREW_L = FRAME_SCREW_L  # owner: one machine screw length; M2.5 through th
                               # (checked in case_feet.py)
 
 # ---------------------------------------------------------------------------
-# Board cover (owner decision, option A): a printed lid over the board bay
-# with 4 posts printed on its underside, standing on the board (no brass):
-# one long M2.5 self-tapping screw per hole goes lid -> post -> board ->
-# printed boss and holds both the lid and the board. One lid per hole set. Left side (stand, DSI FFC) and the port
+# Board cover (owner decisions, option B, DECISIONS 90): a printed lid over
+# the board bay on 3 pillars printed with the back plate, short self-tapping
+# screws; the board is screwed to its bosses on its own (BOARD_SCREW_ST_L),
+# the lid's posts stand on those screws' heads. One lid per hole set. Left side (stand, DSI FFC) and the port
 # sides stay open; per-board side panels are the io_panel hook in boards.py
 # (not made yet). board_cover.py.
 # ---------------------------------------------------------------------------
@@ -464,5 +466,15 @@ BOARD_COVER_ENABLED = True  # owner decision
 LID_GAP_MIN = 1.0  # ASSUMED: lid underside at least this far above the bay envelope (board top + BOARD_TOP_H)
 LID_T = 2 * WALL  # derived: lid thickness (stiff enough between 4 posts with vent slots in it)
 LID_MARGIN = 1.0  # ASSUMED: lid reach past the bay edges (not on the stand side)
-LID_POST_D = BOSS_PRINT_D  # derived: post on the lid, on the board's top side, same keep-out as the boss
-LID_SCREW_L = 30  # M2.5 self-tap + washer: lid + post + board into the boss; checked in board_cover.py
+LID_POST_D = BOSS_PRINT_D  # derived: post on the lid, on the board screw's head, same keep-out as the boss
+LID_SCREW_L = BOARD_SCREW_ST_L  # owner: one self-tapping length; lid -> pillar, checked in board_cover.py
+LID_UNDER_HEAD = WALL  # derived: lid left under the screw head in the counterbore (>= 2 d in the pillar)
+LID_POCKET_GAP = 0.3  # ASSUMED: radial gap of the pillar top in its pocket under the lid
+LID_PILLAR_D = 8.0  # ASSUMED: pillar diameter (pilot + >= WALL; stiffer than a 6 mm boss at ~30 mm long)
+LID_PILLAR_ROOT_R = 1.0  # brief (owner): R1 root fillet
+LID_PILLAR_GUSSETS = 4  # brief (owner): triangular gussets at the root
+LID_PILLAR_GUSSET_L = 4.0  # ASSUMED: gusset reach from the pillar surface
+LID_PILLAR_GUSSET_H = 8.0  # ASSUMED: gusset height up the pillar
+LID_PILLAR_GUSSET_T = BOARD_RIB_T  # derived: same thickness as the board ribs
+LID_PILLAR_GAP = 0.5  # ASSUMED: pillar footprint to other features
+LID_PILOT_DEPTH = 8.0  # ASSUMED: blind self-tap pilot from the pillar top (screw reaches 5.1)

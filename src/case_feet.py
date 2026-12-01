@@ -42,8 +42,9 @@ def lowest_behind(L, boards):
     """Lowest z (display coords, most negative) of anything behind the case
     that must not touch the table: [(what, z)]."""
     out = [("bay envelope (board top + BOARD_TOP_H)", -(P.PLATE_T + P.STANDOFF_H + P.PCB_T + P.BOARD_TOP_H))]
-    if L.get("cover"):  # the board cover's lid sits further out than the board
-        out.append(("board cover lid", L["cover"]["z"]["lid_top"]))
+    if P.BOARD_COVER_ENABLED:  # the board cover's lid sits further out than the board
+        import board_cover
+        out.append(("board cover lid", board_cover.z_levels()["lid_top"]))
     for b in boards:
         for con in (b.connectors or ()):
             if con.kind in P.PLUGS:
@@ -85,6 +86,7 @@ def feet_layout(L, boards=None):
     rects += [(f"{k} slot collar", c) for k, c in L["collars"].items()]
     rects += [("rib", rb) for rb in L["ribs"]] + [("vent", v) for v in L["vents"]]
     # board ribs are no obstacle: board_mounts.cut_at_feet cuts them around the seats
+    # the board cover's lid and pillars are placed after the feet, clear of them (board_cover.pillar_spots)
     kr = P.KEYHOLE_HEAD_D / 2
     rects += [("keyhole", S._grow((x - kr, y - kr, x + kr, y + P.KEYHOLE_SLOT_L + kr), P.WALL))
               for x, y in L["keyholes"]]

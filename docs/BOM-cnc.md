@@ -13,7 +13,7 @@ Process **cnc**, material **6061-T6** (ASSUMED default, `params.MATERIALS`). One
 | frame (one piece) | out/cnc/frame.step | 1 | cnc |
 | back_plate (one piece, board bosses and ribs on it) | out/cnc/back_plate.step | 1 | cnc |
 | stand | out/cnc/stand.step | 1 | cnc |
-| board cover (lid with posts) for taishanpi_3m | out/cnc/board_cover_58x49.step | 1 | cnc |
+| board cover (lid) for taishanpi_3m | out/cnc/board_cover_58x49.step | 1 | cnc |
 | case_foot | out/cnc/case_foot.step | 4 | cnc |
 
 ## Screws, nuts, inserts
@@ -25,7 +25,7 @@ takes M2.5 self-tapping screws (pilot `SELF_TAP_HOLE` = 2.2, pick it with
 | Item | Qty | Where |
 |---|---|---|
 | M2.5 × 6, machine screw, pan head with captive plain washer Ø6 × 0.5 (combination screw, ISO 10644 / GB/T 9074.4 type) | 17 | back plate → frame inserts (3.1 mm in the insert); feet → seat inserts (2.5 mm in) |
-| M2.5 × 30, machine screw (ISO 7045), into the tapped boss | 4 | lid → post → board → printed boss (5.1 mm in the boss); holds the lid and the board |
+| M2.5 × 8, machine screw (ISO 7045), into the tapped boss | 7 | board → printed boss (5.9 mm in), 4; board cover lid → its 3 pillars on the back plate (5.1 mm in) |
 | M4 × 16 (ISO 7045) | 4 | VESA 75: the printed stand → back plate (with your own VESA arm: use the arm's M4 screws, grip = arm + plate 2.4, the plate's M4 holes are through) |
 | M4 washer ISO 7089 (Ø9 × 0.8) | 8 | head side + nut side |
 | M4 hex nut ISO 4032 (7 AF × 3.2) | 4 | inside the stand frame |

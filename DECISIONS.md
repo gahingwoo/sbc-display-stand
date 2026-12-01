@@ -713,3 +713,33 @@ of each section. Numbers come from `export.py` output unless noted.
       0.6 = 3.0 mm, so the frame's M2.5 × 6 reaches 2.5 mm into the foot-seat
       insert (was M2.5 × 8, 2.7 mm). The frame screws cannot be 8: 5.1 mm
       would leave the 4 mm insert towards the glass.
+89. **Back plate deflection: hard limit 4.0, 1.75 a soft target** (owner,
+    2026-12-01) — the 1.75 came in with the first deflection check (23,
+    commit 79b8723): `plate_deflection` allowed `head_lcm_gap -
+    LCM_BOSS_CLEARANCE` = 2.75 - 1.0, "the inside board screw heads must keep
+    LCM_BOSS_CLEARANCE to the LCM worst case"; 64 kept it as "the stricter
+    old limit" once no head was inside. With blind pilots (86) there is no
+    head inside, so the hard limit is the plate's inner face to the LCM worst
+    case minus LCM_BOSS_CLEARANCE = 4.0, asserted with the owner's low
+    stiffness bound (E x `PRINT_E_FDM_MIN` 0.6: 2.76 mm). 1.75 stays as a
+    soft target for feel (estimate at E x `PRINT_E_FDM_FACTOR` 0.85, ASSUMED:
+    1.95). PRINT.md asks for a hand check on the real part before deciding on
+    a thicker plate; no geometry change.
+90. **Board cover on its own pillars, short screws (option B)** (owner,
+    2026-12-01) — original: one M2.5 x 30 self-tapping screw per hole
+    through lid, post and board into the boss (86) → problem: the x 30 may
+    not be on sale; and the cover is optional, so with option A the board
+    would need a different screw length with and without the cover: sorting
+    again → decision: the board is screwed to its bosses on its own (M2.5 x
+    8 self-tapping, always); the lid is screwed with three M2.5 x 8
+    self-tapping screws to three pillars printed with the back plate (Ø8,
+    32 mm to the top of a 2.4 mm pocket under the lid, R1 root fillet, four
+    triangular gussets, blind pilot, printed along Z with the back plate);
+    four short posts under the lid rest on the board screws' heads. Pillars
+    placed by rule (board_cover.pillar_spots): the free spot nearest each
+    bay corner except the stand side, clear of the stand, the cables going
+    down, plugs, collars, the touch FPC, keyholes, frame screw heads, FFC
+    paths and the feet (the feet are now placed before the cover; the lid is
+    the bay rectangle plus a tab to each pillar, so it stays off the feet).
+    The self-tap test print got one pillar to test at the root. Self-tapping
+    screws: one length, 7 off.

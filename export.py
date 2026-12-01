@@ -364,17 +364,16 @@ def main():
               f"{len(pd['supports'])} frame screws of the bay half, free edge at the split): {pd['max']:.2f} mm, "
               f"hole set {pd['worst']} (at the bosses " + ", ".join(f"{v:.2f}" for v in pd["sets"][pd["worst"]]["bosses"])
               + "); " + ", ".join(f"{k} {v['max']:.2f}" for k, v in pd["sets"].items()))
-        print(f"  allowed {pd['allowed']:.2f} mm (owner target, the old inside-head limit), asserted; geometric limit "
-              f"{pd['geometric']:.2f} mm (plate inner face to the LCM worst case - {P.LCM_BOSS_CLEARANCE:g})")
+        print(f"  hard limit {pd['allowed']:.2f} mm (plate inner face to the LCM worst case - "
+              f"{P.LCM_BOSS_CLEARANCE:g}), asserted with {pd['hard_basis']}: {pd['hard']:.2f} mm; soft target "
+              f"{pd['target']:.2f} (the old inside-head limit, DECISIONS 89): "
+              + ("met" if pd["fdm"] <= pd["target"] else f"not met by {pd['fdm'] - pd['target']:.2f} (estimate)"))
         print(f"  for comparison, same model without the board ribs: {pd['no_ribs']:.2f} mm; the plate alone, "
               f"old one-way strip model A: {d['A']:.2f} mm")
         if P.FDM:
-            f = P.PRINT_E_FDM_FACTOR
-            fd = pd["max"] / f
-            print(f"  {'WARNING' if fd > pd['allowed'] else 'OK     '} printed at 100 % infill (PRINT.md), E x {f:g} "
-                  f"(ASSUMED, owner 0.6..0.7): {fd:.2f} mm (0.6: {pd['max'] / 0.6:.2f}, 0.7: {pd['max'] / 0.7:.2f}) vs "
-                  f"the {pd['allowed']:.2f} target; geometric limit {pd['geometric']:.2f} (reported, not asserted: "
-                  "owner decision pending)")
+            print(f"  printed at 100 % infill (PRINT.md): estimate E x {P.PRINT_E_FDM_FACTOR:g} (ASSUMED) "
+                  f"{pd['fdm']:.2f} mm; owner bounds x 0.6 {pd['max'] / 0.6:.2f}, x 0.7 {pd['max'] / 0.7:.2f}; "
+                  "check by hand on the real part (PRINT.md)")
     else:
         print(f"  model A (as built: bay half has a free edge at the split, one-way strip): {d['A']:.2f} mm; "
               f"plate needed {d['t_needed_A']:.2f} mm")

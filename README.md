@@ -76,9 +76,9 @@ it on the frame's ledge.
 | Part | What it does | Files |
 |---|---|---|
 | frame | Holds the glass in a recess. Open back, with M2.5 insert bosses in the 5 mm gap behind the LCM. | `frame.step`; `frame_left/right.stl` |
-| back plate | Screws to the frame from behind. Has two FPC slots, vents, two wall keyholes, four foot seats, and the board bosses with their ribs printed on. | `back_plate.step`; `back_plate_left/right.stl` |
+| back plate | Screws to the frame from behind. Has two FPC slots, vents, two wall keyholes, four foot seats, and the board bosses, their ribs and the cover's three pillars printed on. Print it solid (`PRINT.md`). | `back_plate.step`; `back_plate_left/right.stl` |
 | stand | Four-bar side profile on the back plate's VESA 75 pattern (M4 + nuts). Tilts the screen to `TILT_DEG` 70°. | `stand.step/.stl` |
-| board cover | Lid over the board with four posts printed on, standing on the board; one long self-tapping screw per hole holds lid and board. Vent slots; the left and port sides stay open. One file per hole set. | `board_cover_58x49`, `board_cover_taishanpi_1m` `.step/.stl` |
+| board cover | Lid over the board on three pillars of the back plate (M2.5 × 8 self-tapping); its four short posts rest on the board screws. Vent slots; the left and port sides stay open. One file per hole set. | `board_cover_58x49`, `board_cover_taishanpi_1m` `.step/.stl` |
 | case_foot | Removable foot, ×4, screwed to a seat on the back plate. | `case_foot.step/.stl` |
 | assemblies | Case + glass stack; and the whole thing standing on the table. | `display_case_assembly.step`, `full_assembly.step` |
 | test pieces | `strip_test_c015/025/035` measure the glass gap; `corner_test_*` the corner fit; `test_selftap_bosses` picks the self-tap pilot (2.0 / 2.1 / 2.2 / 2.3); `back_plate_test` the hole pattern. | `.step` + `.stl` |
@@ -125,12 +125,12 @@ Ribs 1.6 × 8 mm join the bosses in a ring and run on to the stand, the edge
 rib and the plate edges, plus one full-height rib beside the LCM slot. They
 are notched 1 mm under every FFC path, bottom-side part and plug, and cut
 where the touch extension starts low (`board_mounts.py`). Under 20 N on one
-board's bosses the plate deflects **1.66 mm** with solid PETG (allowed 1.75,
-asserted; the same model without ribs: 5.5 mm). Printed, the back plate must
-be solid (100 % infill, or 4 walls + 6 top / 6 bottom layers, `PRINT.md`);
-even so a printed part is softer: at 0.6–0.7 × E (ASSUMED) it is 2.4–2.8 mm,
-over the 1.75 target and under the 4.0 mm geometric limit (open, see
-DECISIONS 88).
+board's bosses the plate deflects **1.66 mm** with solid PETG (the same model
+without ribs: 5.5 mm). Printed solid (100 % infill, or 4 walls + 6 top /
+6 bottom layers, `PRINT.md`) it is estimated at 1.95 mm (E × 0.85, ASSUMED).
+Hard limit 4.0 mm (plate inner face to the LCM worst case − 1, asserted with
+the owner's low bound E × 0.6: 2.76); 1.75 is a soft target (DECISIONS 89).
+Check it by hand on the real part.
 
 **Stand.** It is printed on its side, with teardrop M4 holes and the nuts on
 the stand side.
@@ -151,14 +151,18 @@ end. Fit them to lie the case flat; take them off to stand it or hang it on
 the wall. `FEET_STYLE` "bumper" adds a seat for a silicone pad over the
 screw head.
 
-**Board cover.** A 4.8 mm lid with four Ø6 × 18 posts printed on its
-underside (`BOARD_TOP_H` + 1). The posts stand on the board's hole
-keep-outs; an M2.5 × 30 self-tapping screw goes through lid, post and board
-5.1 mm into the boss and holds both. A press on the lid goes down the posts
-into the bosses, not into the board. The posts follow one hole set, so there
-are two lids: 58 × 49 and TaishanPi 1M. Cut-out at the right keyhole. The
-left side (stand, DSI FFC) and the port sides stay open; per-board side
-panels are a later `io_panel`.
+**Board cover.** The board is screwed to its bosses on its own (M2.5 × 8
+self-tapping), so it does not matter whether the cover is fitted. The 4.8 mm
+lid sits 1 mm over `BOARD_TOP_H` and is screwed with three M2.5 × 8
+self-tapping screws to three pillars printed with the back plate (Ø8 × 32,
+R1 root, four gussets, blind pilot; placed by rule at the bay's top-left,
+top-right and bottom-right, clear of the stand, the cables going down, the
+plugs, the FFCs and the feet). The pillar tops sit in 2.4 mm pockets under
+the lid, so 5.1 mm of thread is in the pillar. Four short posts under the
+lid rest on the board screws' heads: a press on the lid goes into the
+bosses. Two lid files (58 × 49 and TaishanPi 1M posts). The left side
+(stand, DSI FFC) and the port sides stay open; per-board side panels are a
+later `io_panel`.
 
 **Wall mounting.** Two keyholes, 150 mm apart (ASSUMED sizes). The screw
 head passes into the gap behind the LCM, and its clearance is asserted.
@@ -171,8 +175,7 @@ into heat-set inserts, self-tapping screws into printed bosses.
 | Screw | Where | Check |
 |---|---|---|
 | M2.5 × 6 machine | back plate → frame insert (13), foot → seat insert (4) | 3.1 / 2.5 mm in a 4 mm insert |
-| M2.5 × 30 self-tapping | lid → post → board → boss (4) | 5.1 mm in, asserted ≥ 2 d |
-| (M2.5 × 8 self-tapping) | board → boss, without the cover | 5.9 mm in |
+| M2.5 × 8 self-tapping | board → boss (4), lid → pillar (3) | 5.9 / 5.1 mm in, asserted ≥ 2 d |
 | M4 × 16 + nut | stand → back plate (VESA 75) | grip + nut, asserted |
 
 **Driver board.** The same case can become a portable monitor:
@@ -190,10 +193,10 @@ into heat-set inserts, self-tapping screws into printed bosses.
 3. From behind, plug the FFCs into the LCM-side adapter and the touch FPC,
    and pass them through the slots.
 4. Screw the back plate halves to the frame (M2.5 × 6). Lay the touch FPC
-   on the plate, plug in the FFCs, put the board on its four bosses, put
-   the lid on it (posts on the board's holes) and drive the four M2.5 × 30
-   self-tapping screws through lid and board into the bosses. Turn them in
-   gently: the thread is cut in the plastic.
+   on the plate, plug in the FFCs, screw the board to its four bosses
+   (M2.5 × 8 self-tapping), then put the lid on the three pillars and screw
+   it down (M2.5 × 8 self-tapping). Turn them in gently: the thread is cut
+   in the plastic.
 5. Bolt the stand to the VESA holes (M4 × 16, washers, nuts). To lie the
    case flat instead, take the stand off and screw on the four feet.
 
@@ -254,9 +257,8 @@ Check these on real parts before printing more than one sample.
 - `PRINT_E`, the masses and the CTEs are ASSUMED. Press 20 N on a mounted
   board and measure the deflection.
 - `SELF_TAP_HOLE` 2.2: print `test_selftap_bosses` and pick the pilot.
-  The M2.5 × 30 self-tapping screw length (`SELF_TAP_LENGTHS`) is ASSUMED
-  available: check the supplier. PETG threads wear after about ten
-  screw-ins; then use a heat-set insert.
+  The test print also has one cover pillar: screw in and bend it by hand.
+  PETG threads wear after about ten screw-ins; then use a heat-set insert.
 - The ribs leave 2 mm under the board (1 mm under any part ≤ 2 mm,
   `BOARD_BOTTOM_PARTS_H` ASSUMED); taller bottom-side parts (3M CN1 5.2,
   TF slots 1.9, 1M H1 8.5, heights ASSUMED) get notches.

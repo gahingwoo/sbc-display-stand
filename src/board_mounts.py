@@ -395,8 +395,8 @@ def check(L, boards):
                 bad.append(f"bosses ({x:.1f}, {y:.1f}) and ({a:.1f}, {c:.1f}) closer than 2 boss radii + WALL")
     # board screws (self-tap; cnc: tapped)
     eng = P.BOARD_SCREW_ST_L - P.WASHER_T - P.PCB_T
-    L["screws"]["board"] = (f"M2.5x{P.BOARD_SCREW_ST_L} self-tapping + washer through the board: {eng:.1f} mm "
-                            f"into the {P.STANDOFF_H:g} mm boss (without the board cover)")
+    L["screws"]["board"] = (f"M2.5x{P.BOARD_SCREW_ST_L} self-tapping (captive washer) through the board: {eng:.1f} mm "
+                            f"into the {P.STANDOFF_H:g} mm boss (with or without the board cover)")
     if P.BOARD_SCREW_ST_L not in P.SELF_TAP_LENGTHS:
         bad.append(f"BOARD_SCREW_ST_L {P.BOARD_SCREW_ST_L} not in SELF_TAP_LENGTHS")
     if not P.SELF_TAP_ENGAGE_MIN <= eng <= P.STANDOFF_H - 1.0:
@@ -404,8 +404,9 @@ def check(L, boards):
     # FFC bands are checked in stand.board_connector_report (ribs are obstacles there)
     d = deflection(L)
     L["plate_ribbed"] = d
-    if d["max"] > d["allowed"] + 1e-9 and not getattr(P, "_SKIP_DEFL", False):
-        bad.append(f"back plate deflects {d['max']:.2f} mm (set {d['worst']}) > {d['allowed']:.2f} allowed")
+    if d["hard"] > d["allowed"] + 1e-9 and not getattr(P, "_SKIP_DEFL", False):
+        bad.append(f"back plate deflects {d['hard']:.2f} mm (set {d['worst']}, {d['hard_basis']}) > "
+                   f"{d['allowed']:.2f} (plate inner face to the LCM worst case - LCM_BOSS_CLEARANCE)")
     L["mounts_report"] = rep
     if bad:
         raise AssertionError("Board bosses / ribs:\n  " + "\n  ".join(bad))
@@ -558,8 +559,19 @@ def deflection(L, rib_h=None):
     w, xy, act = _grillage(L, [], sup, loads, P.PLATE_GRID, P.PLATE_T)
     res["no_ribs"] = float(w[act].max())
     lcm_low = L["z_ledge"] + P.COVER_T - (P.STACK_T + P.STACK_TOL)
-    res["allowed"] = lcm_low - (P.SCREW_HEAD_K + P.WASHER_T) - P.LCM_BOSS_CLEARANCE
-    res["geometric"] = lcm_low - P.LCM_BOSS_CLEARANCE
+    # Hard limit (DECISIONS 89): the plate's inner face must keep
+    # LCM_BOSS_CLEARANCE to the LCM worst case. The old 1.75 (an inside screw
+    # head + washer keeping that clearance) is a soft target now: the pilots
+    # are blind, no head is inside.
+    res["allowed"] = res["geometric"] = lcm_low - P.LCM_BOSS_CLEARANCE
+    res["target"] = lcm_low - (P.SCREW_HEAD_K + P.WASHER_T) - P.LCM_BOSS_CLEARANCE
+    if P.FDM:  # printed: softer than PRINT_E; the hard check takes the owner's low bound
+        res["fdm"] = res["max"] / P.PRINT_E_FDM_FACTOR
+        res["hard"] = res["max"] / P.PRINT_E_FDM_MIN
+        res["hard_basis"] = f"E x {P.PRINT_E_FDM_MIN:g}"
+    else:
+        res["fdm"] = res["hard"] = res["max"]
+        res["hard_basis"] = "solid"
     return res
 
 
@@ -567,12 +579,16 @@ def deflection(L, rib_h=None):
 def build_selftap_test():
     """A strip of bosses, one per SELF_TAP_TEST_HOLES, as tall as the real
     ones on a PLATE_T base, the pilot size embossed as notches (1..4 from
-    the left). Print orientation, base on the bed."""
+    the left), and at the right end one board-cover pillar as on the back
+    plate (pilot SELF_TAP_HOLE): screw the lid screw in and bend it by hand
+    to see whether it breaks at the root. Print orientation, base on the bed."""
     S = _S()
+    import board_cover
     n = len(P.SELF_TAP_TEST_HOLES)
     pitch = P.BOSS_PRINT_D + 2 * P.BOSS_ROOT_R + 6.0
-    w = n * pitch
-    d = P.BOSS_PRINT_D + 2 * P.BOSS_ROOT_R + 2 * P.WALL
+    pw = P.LID_PILLAR_D + 2 * P.LID_PILLAR_GUSSET_L + 2 * P.WALL  # the pillar's own square of base
+    w = n * pitch + pw
+    d = max(P.BOSS_PRINT_D + 2 * P.BOSS_ROOT_R + 2 * P.WALL, pw)
     t = P.PLATE_T
     part = S._rbox(0, 0, w, d, 2.0, 0, t)
     up = (Align.CENTER, Align.CENTER, Align.MIN)
@@ -588,5 +604,8 @@ def build_selftap_test():
         part -= Pos(x, y, t) * Cylinder(hd / 2, P.STANDOFF_H + 1, align=up)
         for k in range(i + 1):  # notches on the base edge: 1..4
             part -= S._box(x - 3 + 1.6 * k, -1, x - 3 + 1.6 * k + 0.8, 0.8, t - 0.6, t + 1)
+    p, cut = board_cover.pillar(n * pitch + pw / 2, d / 2, t, board_cover.pillar_h(), hole_d())
+    part += p
+    part -= cut
     part.label = "test_selftap_bosses"
     return part
