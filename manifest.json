@@ -23,22 +23,15 @@
   },
   "back_plate_right": {
    "label": {
-    "zh": "背板 右半（PETG）",
-    "en": "Back plate, right half (PETG)"
+    "zh": "背板 右半（PETG，板区螺柱 6 × 10、加强筋和 3 根罩壳立柱 Ø8 一体打印，自攻底孔 2.2）",
+    "en": "Back plate, right half (PETG; board bosses 6 × 10, ribs and three Ø8 cover pillars printed on, self-tap pilot 2.2)"
    },
    "cat": "petg_back"
   },
-  "board_tray": {
-   "label": {
-    "zh": "板托（PETG，拧在边框铜螺母上）",
-    "en": "Board tray (PETG, screwed to the frame's brass inserts)"
-   },
-   "cat": "petg"
-  },
   "board_cover": {
    "label": {
-    "zh": "板区罩壳（盖板，架在板子上方的 20 mm 铜柱上）",
-    "en": "Board cover (lid on 20 mm standoffs above the board)"
+    "zh": "板区罩壳（盖板，用 3 颗 M2.5×8 自攻螺丝拧在背板一体打印的 3 根立柱上；盖板下的短柱压在板子螺丝头上）",
+    "en": "Board cover (lid, three M2.5×8 self-tapping screws into three pillars printed with the back plate; its short posts rest on the board screws' heads)"
    },
    "cat": "petg"
   },
@@ -100,17 +93,17 @@
   },
   "standoffs_bay": {
    "label": {
-    "zh": "M2.5 黄铜六角铜柱 × 4（5 mm，Pi 孔位）",
-    "en": "M2.5 brass hex standoffs × 4 (5 mm, Pi hole pattern)"
+    "zh": "罩壳立柱 × 4（和盖板一体打印，58 × 49 孔位）",
+    "en": "Cover posts × 4 (printed with the lid, 58 × 49 hole pattern)"
    },
-   "cat": "brass"
+   "cat": "petg"
   },
   "standoffs_taishanpi_1m": {
    "label": {
-    "zh": "M2.5 黄铜六角铜柱 × 4（5 mm，taishanpi_1m 自己的孔位）",
-    "en": "M2.5 brass hex standoffs × 4 (5 mm, taishanpi_1m hole pattern)"
+    "zh": "罩壳立柱 × 4（和盖板一体打印，taishanpi_1m 孔位）",
+    "en": "Cover posts × 4 (printed with the lid, taishanpi_1m hole pattern)"
    },
-   "cat": "brass"
+   "cat": "petg"
   },
   "t3m_pcb": {
    "label": {
@@ -149,8 +142,8 @@
   },
   "t3m_CN1": {
    "label": {
-    "zh": "CN1 · PCI-SMD_52P-P0.80_1759547-1（包络盒，底面，高 5.20 mm，高度 ASSUMED）",
-    "en": "CN1 · PCI-SMD_52P-P0.80_1759547-1 (envelope, bottom side, 5.20 mm high, height ASSUMED)"
+    "zh": "CN1 · PCI-SMD_52P-P0.80_1759547-1（包络盒，底面，高 5.20 mm，高度来自 boards.py）",
+    "en": "CN1 · PCI-SMD_52P-P0.80_1759547-1 (envelope, bottom side, 5.20 mm high, height from boards.py)"
    },
    "cat": "conn_black"
   },
@@ -163,8 +156,8 @@
   },
   "t3m_CARD3": {
    "label": {
-    "zh": "CARD3 · TF-SMD_MCS-204（包络盒，底面，高 1.90 mm，高度 ASSUMED）",
-    "en": "CARD3 · TF-SMD_MCS-204 (envelope, bottom side, 1.90 mm high, height ASSUMED)"
+    "zh": "CARD3 · TF-SMD_MCS-204（包络盒，底面，高 1.90 mm，高度来自 boards.py）",
+    "en": "CARD3 · TF-SMD_MCS-204 (envelope, bottom side, 1.90 mm high, height from boards.py)"
    },
    "cat": "conn_metal"
   },
@@ -415,8 +408,8 @@
   },
   "t1m_CARD1": {
    "label": {
-    "zh": "CARD1 · TF-SMD_TF-15-15（包络盒，底面，高 1.90 mm，高度 ASSUMED）",
-    "en": "CARD1 · TF-SMD_TF-15-15 (envelope, bottom side, 1.90 mm high, height ASSUMED)"
+    "zh": "CARD1 · TF-SMD_TF-15-15（包络盒，底面，高 1.90 mm，高度来自 boards.py）",
+    "en": "CARD1 · TF-SMD_TF-15-15 (envelope, bottom side, 1.90 mm high, height from boards.py)"
    },
    "cat": "conn_metal"
   },
@@ -464,8 +457,8 @@
   },
   "t1m_H1": {
    "label": {
-    "zh": "H1 · RK调试排针（包络盒，底面，高 8.50 mm，高度 ASSUMED）",
-    "en": "H1 · RK debug header (envelope, bottom side, 8.50 mm high, height ASSUMED)"
+    "zh": "H1 · RK调试排针（包络盒，底面，高 8.50 mm，高度来自 boards.py）",
+    "en": "H1 · RK debug header (envelope, bottom side, 8.50 mm high, height from boards.py)"
    },
    "cat": "conn_black"
   },
@@ -660,8 +653,8 @@
   },
   "touch_ext_raspberry_pi_5": {
    "label": {
-    "zh": "触摸 6P FFC 延长线：宽 3.5。从板托上的 6P 转接板接到 J8，画出的走线长 85 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
-    "en": "Touch 6P FFC extension: 3.5 wide. From the 6P adapter on the board tray to J8; drawn run 85 mm (`TOUCH_EXT_LEN` 100 mm, ASSUMED)"
+    "zh": "触摸 6P FFC 延长线：宽 3.5。从背板上的 6P 转接板接到 J8，画出的走线长 86 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
+    "en": "Touch 6P FFC extension: 3.5 wide. From the 6P adapter on the back plate to J8; drawn run 86 mm (`TOUCH_EXT_LEN` 100 mm, ASSUMED)"
    },
    "cat": "ffc"
   },
@@ -674,8 +667,8 @@
   },
   "touch_ext_taishanpi_3m": {
    "label": {
-    "zh": "触摸 6P FFC 延长线：宽 3.5。从板托上的 6P 转接板接到 FPC3，画出的走线长 89 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
-    "en": "Touch 6P FFC extension: 3.5 wide. From the 6P adapter on the board tray to FPC3; drawn run 89 mm (`TOUCH_EXT_LEN` 100 mm, ASSUMED)"
+    "zh": "触摸 6P FFC 延长线：宽 3.5。从背板上的 6P 转接板接到 FPC3，画出的走线长 89 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
+    "en": "Touch 6P FFC extension: 3.5 wide. From the 6P adapter on the back plate to FPC3; drawn run 89 mm (`TOUCH_EXT_LEN` 100 mm, ASSUMED)"
    },
    "cat": "ffc"
   },
@@ -688,8 +681,8 @@
   },
   "touch_ext_taishanpi_1m": {
    "label": {
-    "zh": "触摸 6P FFC 延长线：宽 3.5。从板托上的 6P 转接板接到 FPC3，画出的走线长 68 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
-    "en": "Touch 6P FFC extension: 3.5 wide. From the 6P adapter on the board tray to FPC3; drawn run 68 mm (`TOUCH_EXT_LEN` 100 mm, ASSUMED)"
+    "zh": "触摸 6P FFC 延长线：宽 3.5。从背板上的 6P 转接板接到 FPC3，画出的走线长 68 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
+    "en": "Touch 6P FFC extension: 3.5 wide. From the 6P adapter on the back plate to FPC3; drawn run 68 mm (`TOUCH_EXT_LEN` 100 mm, ASSUMED)"
    },
    "cat": "ffc"
   },
@@ -702,8 +695,8 @@
   },
   "touch_ext_driver_board": {
    "label": {
-    "zh": "触摸 6P FFC 延长线：宽 3.5。从板托上的 6P 转接板接到 J_TOUCH，画出的走线长 89 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
-    "en": "Touch 6P FFC extension: 3.5 wide. From the 6P adapter on the board tray to J_TOUCH; drawn run 89 mm (`TOUCH_EXT_LEN` 100 mm, ASSUMED)"
+    "zh": "触摸 6P FFC 延长线：宽 3.5。从背板上的 6P 转接板接到 J_TOUCH，画出的走线长 89 mm（`TOUCH_EXT_LEN` 100 mm，ASSUMED）",
+    "en": "Touch 6P FFC extension: 3.5 wide. From the 6P adapter on the back plate to J_TOUCH; drawn run 89 mm (`TOUCH_EXT_LEN` 100 mm, ASSUMED)"
    },
    "cat": "ffc"
   },
@@ -753,16 +746,16 @@
  "files": {
   "core": {
    "file": "core.glb",
-   "bytes": 163868,
-   "triangles": 31730,
-   "triangles_raw": 31745,
-   "parts": 14
+   "bytes": 204676,
+   "triangles": 45050,
+   "triangles_raw": 45065,
+   "parts": 13
   },
   "standoffs": {
    "file": "standoffs.glb",
-   "bytes": 6100,
-   "triangles": 320,
-   "triangles_raw": 320,
+   "bytes": 10140,
+   "triangles": 1312,
+   "triangles_raw": 1312,
    "parts": 2
   },
   "board_taishanpi_3m": {
@@ -795,14 +788,14 @@
   },
   "cables": {
    "file": "cables.glb",
-   "bytes": 9912,
+   "bytes": 9972,
    "triangles": 354,
    "triangles_raw": 400,
    "parts": 8
   },
   "case_feet": {
    "file": "case_feet.glb",
-   "bytes": 6336,
+   "bytes": 6320,
    "triangles": 630,
    "triangles_raw": 2520,
    "parts": 4
@@ -835,11 +828,6 @@
    0.03,
    -0.013681,
    -0.037588
-  ],
-  "board_tray": [
-   0.0,
-   -0.025652,
-   -0.070477
   ],
   "board_cover": [
    0.0,
@@ -888,13 +876,13 @@
   ],
   "standoffs_bay": [
    0.0,
-   -0.034202,
-   -0.093969
+   -0.078665,
+   -0.216129
   ],
   "standoffs_taishanpi_1m": [
    0.0,
-   -0.034202,
-   -0.093969
+   -0.078665,
+   -0.216129
   ],
   "dsi_ffc_raspberry_pi_5": [
    0.0,
@@ -976,8 +964,8 @@
    },
    "kind": "简化",
    "source": {
-    "zh": "厂商 LCEDA Pro PCB 工程（taishanpi3m_v1.4_extracted.epru，仓库外）：板外形、孔位、939 个元件的位置/层/角度/封装外形 → 包络盒。工程内不含 3D 实体（只有在线库 uuid）。高度：234 个有依据（boards.py 数据手册 / 3D 模型尺寸 / 封装名），705 个按封装类别 ASSUMED。摆放规则（顶层只旋转，底层先 Y 镜像再旋转）已用铜皮核对：见 screenshots/overlay_taishanpi_3m.png。",
-    "en": "The vendor's LCEDA Pro PCB project (taishanpi3m_v1.4_extracted.epru, kept outside the repo): board outline, holes, and the position, layer, angle and footprint outline of 939 components, turned into envelope boxes. The project holds no 3D bodies (only online-library UUIDs). Heights: 234 from a source (boards.py datasheets, 3D model size, package name), 705 ASSUMED per package class. The placement rule (top side: rotate only; bottom side: mirror in Y, then rotate) is checked against the copper: see screenshots/overlay_taishanpi_3m.png."
+    "zh": "厂商 LCEDA Pro PCB 工程（taishanpi3m_v1.4_extracted.epru，仓库外）：板外形、孔位、939 个元件的位置/层/角度/封装外形 → 包络盒。工程内不含 3D 实体（只有在线库 uuid）。高度：236 个有依据（boards.py 数据手册 / 3D 模型尺寸 / 封装名），703 个按封装类别 ASSUMED。摆放规则（顶层只旋转，底层先 Y 镜像再旋转）已用铜皮核对：见 screenshots/overlay_taishanpi_3m.png。",
+    "en": "The vendor's LCEDA Pro PCB project (taishanpi3m_v1.4_extracted.epru, kept outside the repo): board outline, holes, and the position, layer, angle and footprint outline of 939 components, turned into envelope boxes. The project holds no 3D bodies (only online-library UUIDs). Heights: 236 from a source (boards.py datasheets, 3D model size, package name), 703 ASSUMED per package class. The placement rule (top side: rotate only; bottom side: mirror in Y, then rotate) is checked against the copper: see screenshots/overlay_taishanpi_3m.png."
    },
    "file": "board_taishanpi_3m",
    "note": {
@@ -999,8 +987,8 @@
    },
    "kind": "简化",
    "source": {
-    "zh": "厂商 LCEDA Pro PCB 工程（ProPrj_LCSC TaishanPi Dev Board_2026-11-30.epro2，仓库外）：板外形、孔位、491 个元件的位置/层/角度/封装外形 → 包络盒。工程内不含 3D 实体（只有在线库 uuid）。高度：82 个有依据（boards.py 数据手册 / 3D 模型尺寸 / 封装名），409 个按封装类别 ASSUMED。摆放规则（顶层只旋转，底层先 Y 镜像再旋转）已用铜皮核对：见 screenshots/overlay_taishanpi_1m.png。",
-    "en": "The vendor's LCEDA Pro PCB project (ProPrj_LCSC TaishanPi Dev Board_2026-11-30.epro2, kept outside the repo): board outline, holes, and the position, layer, angle and footprint outline of 491 components, turned into envelope boxes. The project holds no 3D bodies (only online-library UUIDs). Heights: 82 from a source (boards.py datasheets, 3D model size, package name), 409 ASSUMED per package class. The placement rule (top side: rotate only; bottom side: mirror in Y, then rotate) is checked against the copper: see screenshots/overlay_taishanpi_1m.png."
+    "zh": "厂商 LCEDA Pro PCB 工程（ProPrj_LCSC TaishanPi Dev Board_2026-11-30.epro2，仓库外）：板外形、孔位、491 个元件的位置/层/角度/封装外形 → 包络盒。工程内不含 3D 实体（只有在线库 uuid）。高度：84 个有依据（boards.py 数据手册 / 3D 模型尺寸 / 封装名），407 个按封装类别 ASSUMED。摆放规则（顶层只旋转，底层先 Y 镜像再旋转）已用铜皮核对：见 screenshots/overlay_taishanpi_1m.png。",
+    "en": "The vendor's LCEDA Pro PCB project (ProPrj_LCSC TaishanPi Dev Board_2026-11-30.epro2, kept outside the repo): board outline, holes, and the position, layer, angle and footprint outline of 491 components, turned into envelope boxes. The project holds no 3D bodies (only online-library UUIDs). Heights: 84 from a source (boards.py datasheets, 3D model size, package name), 407 ASSUMED per package class. The placement rule (top side: rotate only; bottom side: mirror in Y, then rotate) is checked against the copper: see screenshots/overlay_taishanpi_1m.png."
    },
    "file": "board_taishanpi_1m",
    "note": {
@@ -1400,22 +1388,22 @@
  "checks": {
   "stand": {
    "triangles": 632,
-   "volume_glb": 104090.7,
-   "volume_solid": 104090.2,
+   "volume_glb": 103313.7,
+   "volume_solid": 103313.2,
    "bbox_glb": [
     84.3,
-    38.98,
+    37.2,
     119.86
    ],
    "bbox_solid": [
     84.3,
-    38.98,
+    37.2,
     119.86
    ],
-   "section_glb": 1237.5,
-   "section_solid": 1237.5,
-   "section_outline": 2718.3,
-   "open_share": 0.545,
+   "section_glb": 1228.3,
+   "section_solid": 1228.3,
+   "section_outline": 2682.0,
+   "open_share": 0.542,
    "width": 84.3
   }
  },
@@ -1484,7 +1472,7 @@
   "min": [
    -0.002685,
    0.002,
-   -0.081388
+   -0.084365
   ],
   "max": [
    0.243665,
@@ -1556,17 +1544,17 @@
   {
    "id": "tray",
    "label": {
-    "zh": "板托：树莓派/泰山派/驱动板通用",
-    "en": "Board tray for Raspberry Pi / TaishanPi / driver board"
+    "zh": "板区：树莓派/泰山派/驱动板通用",
+    "en": "Board bay for Raspberry Pi / TaishanPi / driver board"
    },
    "text": {
-    "zh": "板托上是一个固定的板区，树莓派、泰山派、驱动板都装在这里，一次装一块。板子架在铜柱上，离背板 10 mm。",
-    "en": "One fixed board bay on the tray takes a Raspberry Pi, TaishanPi or driver board, one at a time. The board sits on standoffs 10 mm off the back plate."
+    "zh": "背板上一个固定的板区，树莓派、泰山派、驱动板都装在这里，一次装一块。板子直接拧在背板一体打印的螺柱上（自攻螺丝，没有铜柱），离背板 10 mm，螺柱之间有加强筋。",
+    "en": "One fixed board bay on the back plate takes a Raspberry Pi, TaishanPi or driver board, one at a time. The board screws straight onto bosses printed with the back plate (self-tapping screws, no standoffs), 10 mm off the plate, with ribs between the bosses."
    },
    "pos": [
-    0.231402,
-    0.086343,
-    -0.037004
+    0.16504,
+    0.088053,
+    -0.032305
    ],
    "normal": [
     0.0,
@@ -1620,8 +1608,8 @@
  "notes": [
   [
    {
-    "zh": "外壳、板托、支架",
-    "en": "Case, tray, stand"
+    "zh": "外壳、支架",
+    "en": "Case, stand"
    },
    {
     "zh": "build123d 装配体直接导出（src/stand.py 的 build_display_case 和 build_stand），每个零件一个网格。",
@@ -1644,8 +1632,8 @@
     "en": "Cables"
    },
    {
-    "zh": "DSI FFC（31P，0.3 mm 间距，宽 9.6，厚 0.15，原装线长 150 mm）从背板的 LCM 槽穿出；触摸 FPC 从底部的触摸槽出来，平铺在板托上到 6P 转接板，再用 6P 延长线接到板子。两条线都按 stand.board_connector_report 检查过的走线画，折弯画成直角，只画当前这块板的。",
-    "en": "The DSI FFC (31P, 0.3 mm pitch, 9.6 wide, 0.15 thick, stock length 150 mm) leaves through the LCM slot in the back plate. The touch FPC comes out of the touch slot at the bottom, lies flat on the board tray to the 6P adapter, and a 6P extension runs on to the board. Both follow the routes checked by stand.board_connector_report, with square bends, and only the fitted board's pair is shown."
+    "zh": "DSI FFC（31P，0.3 mm 间距，宽 9.6，厚 0.15，原装线长 150 mm）从背板的 LCM 槽穿出；触摸 FPC 从底部的触摸槽出来，平铺在背板上到 6P 转接板，再用 6P 延长线接到板子。两条线都按 stand.board_connector_report 检查过的走线画，折弯画成直角，只画当前这块板的。",
+    "en": "The DSI FFC (31P, 0.3 mm pitch, 9.6 wide, 0.15 thick, stock length 150 mm) leaves through the LCM slot in the back plate. The touch FPC comes out of the touch slot at the bottom, lies flat on the back plate to the 6P adapter, and a 6P extension runs on to the board. Both follow the routes checked by stand.board_connector_report, with square bends, and only the fitted board's pair is shown."
    }
   ],
   [
@@ -1654,8 +1642,8 @@
     "en": "Stand mesh check"
    },
    {
-    "zh": "GLB 里的支架和 build123d 实体一致：632 个三角形，体积 104091 mm³（实体 104090），包围盒 84.3 × 38.98 × 119.86 mm，宽度中点的截面 1237.5 mm²（实体 1237.5）。它是四杆侧面轮廓沿 X 拉伸 84.3 mm 的零件，侧面轮廓有 55% 是空的；从正后方只能看到后杆的整面，所以像一块板。",
-    "en": "The stand in the GLB matches the build123d solid: 632 triangles, volume 104091 mm³ (solid 104090), bounding box 84.3 × 38.98 × 119.86 mm, cross-section at mid-width 1237.5 mm² (solid 1237.5). It is a four-bar side profile extruded 84.3 mm along X, and 55% of that profile is open; seen straight from behind only the full face of the rear bar shows, which is why it looks like a plate."
+    "zh": "GLB 里的支架和 build123d 实体一致：632 个三角形，体积 103314 mm³（实体 103313），包围盒 84.3 × 37.2 × 119.86 mm，宽度中点的截面 1228.3 mm²（实体 1228.3）。它是四杆侧面轮廓沿 X 拉伸 84.3 mm 的零件，侧面轮廓有 54% 是空的；从正后方只能看到后杆的整面，所以像一块板。",
+    "en": "The stand in the GLB matches the build123d solid: 632 triangles, volume 103314 mm³ (solid 103313), bounding box 84.3 × 37.2 × 119.86 mm, cross-section at mid-width 1228.3 mm² (solid 1228.3). It is a four-bar side profile extruded 84.3 mm along X, and 54% of that profile is open; seen straight from behind only the full face of the rear bar shows, which is why it looks like a plate."
    }
   ],
   [
@@ -1664,8 +1652,8 @@
     "en": "Colours"
    },
    {
-    "zh": "边框、背板、板托和支架的颜色只是展示用的配色，不代表某种具体的耗材。",
-    "en": "The colours of the frame, back plate, tray and stand are for display only and do not stand for any particular filament."
+    "zh": "边框、背板、罩壳和支架的颜色只是展示用的配色，不代表某种具体的耗材。",
+    "en": "The colours of the frame, back plate, cover and stand are for display only and do not stand for any particular filament."
    }
   ]
  ],
@@ -1673,8 +1661,8 @@
   "three": "0.180.0",
   "gltfpack": "1.3.0",
   "patternfly": "6.1.0",
-  "date": "2026-11-30",
-  "standoff_h": 5.0,
-  "tray": true
+  "date": "2026-12-01",
+  "standoff_h": 10.0,
+  "tray": false
  }
 }
