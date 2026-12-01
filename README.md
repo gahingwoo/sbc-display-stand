@@ -269,9 +269,11 @@ Check these on real parts before printing more than one sample.
 
 **Boards**
 
-- Raspberry Pi 5: its MIPI connectors span a mounting-hole row, so the
-  22P FFC passes a corner boss. The route stays a warning until the
-  31P → 22P adapter is chosen. The hole keep-out isn't dimensioned (TODO).
+- Raspberry Pi 5: in v1 it drives the panel over HDMI through the driver
+  board. Native DSI needs an adapter (the panel's 31P tail carries the
+  backlight and reset, the Pi's 22P port has neither): a later add-on, no
+  mount on the v1 back plate (DECISIONS 91, 92). The hole keep-out isn't
+  dimensioned (TODO).
 - Driver board: every connector position is a proposal.
 
 ## Optional parts

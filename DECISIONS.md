@@ -743,3 +743,35 @@ of each section. Numbers come from `export.py` output unless noted.
     the bay rectangle plus a tab to each pillar, so it stays off the feet).
     The self-tap test print got one pillar to test at the root. Self-tapping
     screws: one length, 7 off.
+91. **Raspberry Pi in v1: through the driver board; native DSI is a later
+    add-on** (owner, 2026-12-01). Constraints, from the panel spec
+    CC10128007-31C (the file stays out of the repo); 12 V / 140 mA and the
+    31P pin table were already cited here as [SPEC] p.6–7, the other values
+    are the owner's reading of the spec and of the panel's init code:
+    - the panel is a bare OLB module with no backlight driver: the 31P tail
+      brings out LED+ / LED- directly, about 12 V at 140 mA, constant current;
+    - 800 x 1280, native portrait: landscape use needs a software rotation;
+    - MIPI DSI, 4 lanes, driver IC ILI9881C, about 430 Mbps per lane by the
+      timing in the init code;
+    - VDD 3.3 V, 160 mA max; VDDIO comes in 1.8 V and 3.3 V versions, and
+      RESET follows VDDIO;
+    - the Raspberry Pi 5's DSI ports are 22P 0.5 mm with DSI, I2C and 3.3 V
+      only: no backlight supply and no reset, so this panel cannot plug into
+      a Pi directly.
+    Why not another panel: one panel for every board. Why the driver board
+    for v1: it does not hold up the first print. Only the constraints are
+    recorded here, not an adapter circuit.
+92. **No DSI adapter mount on the v1 back plate** (owner, 2026-12-01) —
+    proposal: a ~35 x 25 mount with two printed bosses near the display's
+    FFC exits, a 22P FFC channel to the Pi's DSI port and a channel for
+    jumper wires to the 40-pin header → problem: the adapter circuit is not
+    designed, so its size and mounting are open; the only free ~35 x 25 spot
+    near the exits, x 187..222, y 20..45 (front coords, under the bay, above
+    the touch slot), is where the board's USB / Ethernet cables go down and
+    where the touch FPC lies on the plate (a spot clear of both, above the
+    stand at x 128..163, y 125..150, is ~77 mm from the LCM slot and its 22P
+    exit would pass the cover's top-left pillar and post) → decision: no
+    mount and no channels in v1; already-fixed routing is not given up for
+    an undecided part. Another direction for later: mount the adapter on the
+    LCM's back next to its FFC exit (as Luckfox does on its panels); choose
+    once the circuit exists.

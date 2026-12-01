@@ -8,11 +8,15 @@
 Only this project's own design files. Reference data (vendor drawings, the
 Raspberry Pi STEP, board projects) is never packaged.
 
-Run after the exports:
+Run after the exports AND after committing: downloads.json carries the
+commit the page shows, so it is stamped from a clean tree (it stops if a
+tracked file has uncommitted changes; --allow-dirty marks the stamp
+"<hash>+dirty" instead):
     .venv/bin/python export.py
     SBC_MANUFACTURE=cnc .venv/bin/python export.py
     SBC_MANUFACTURE=molded .venv/bin/python export.py
     .venv/bin/python tools/print_pack.py
+    git commit ...
     .venv/bin/python tools/build_downloads.py
 """
 
@@ -34,14 +38,23 @@ DOCS = ["README.md", "DECISIONS.md", "LICENSE", "docs/BOM.md", "docs/BOM-cnc.md"
         "docs/taishanpi-1m.md", "docs/driver-board-constraints.md"]
 
 
-def commit():
+def commit(allow_dirty=False):
+    """The HEAD commit; stops if a tracked file has uncommitted changes (the
+    stamp would name a commit the files do not match)."""
     try:
-        return subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], text=True).strip()
+        head = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], text=True).strip()
+        dirty = subprocess.check_output(["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=no"],
+                                        text=True).strip()
     except Exception:  # noqa: BLE001
         return ""
+    if dirty and not allow_dirty:
+        sys.exit("build_downloads: uncommitted changes in tracked files; commit first so the page shows the right "
+                 "commit (or --allow-dirty):\n" + dirty)
+    return head + ("+dirty" if dirty else "")
 
 
 def main():
+    stamp = commit("--allow-dirty" in sys.argv)  # first: stop before writing anything
     DL.mkdir(parents=True, exist_ok=True)
     missing = []
     # 1. print pack (built by tools/print_pack.py)
@@ -67,7 +80,7 @@ def main():
             f = ROOT / d
             if f.exists():
                 z.write(f, f"sbc-display-stand-step/{d}")
-    info = {"date": date.today().isoformat(), "commit": commit(),
+    info = {"date": date.today().isoformat(), "commit": stamp,
             "files": [{"name": p.name, "bytes": p.stat().st_size,
                        "what": what} for p, what in ((pz, "print"), (sz, "step"))],
             "missing": missing}
