@@ -168,15 +168,15 @@ WASHER_T = 0.5  # ISO 7089 M2.5 washer thickness (under every M2.5 head: less cr
 WASHER_D = 6.0  # ISO 7089 M2.5 washer outer diameter
 SCREW_HEAD_KEEP_D = max(WASHER_D, SCREW_HEAD_D)  # derived: keep-out = larger of washer OD and head dk
 FRAME_SCREW_L = 6  # back plate -> frame insert: PLATE_T + engagement; checked in stand.py
-BOARD_SCREW_L = 6  # inside -> F-F standoff: PLATE_T + engagement; checked in stand.py
+BOARD_SCREW_L = 6  # HOLE_MODE "through" only: inside -> F-F standoff (not used by the default build)
 if SCREW != "M2.5":
     raise ValueError("SCREW_D / INSERT_HOLE_D / SCREW_CLEAR_D are M2.5 values; update them with SCREW")
 
-# Board mounts: M2.5 brass hex standoffs (no printed board bosses). A heat-set
-# insert (INSERT_LENGTH 4) does not fit the 2.4 mm plate without a printed
-# boss, so the plate gets SCREW clearance holes and a female-female standoff
-# is screwed on from the inside (head in the gap behind the LCM).
-HOLE_MODE = "through"  # "insert" would need a printed boss again
+# Board mounts (owner feedback, DECISIONS.md 86): one-piece printed bosses on
+# the back plate, M2.5 self-tapping screws straight into them. No brass
+# standoffs, no board tray, no inserts at the board (fewer printed parts, no
+# standoff sorting). Bosses and their ribs: board_mounts.py.
+HOLE_MODE = "selftap"  # "selftap": printed boss + self-tap pilot; "through" / "insert": older variants
 MIN_HOLE_SPACING = 6.0  # brief: report holes from different boards closer than this
 
 # Board placement on the back plate: {board name: (x, y)} offset of the
@@ -200,18 +200,18 @@ TSPI1M_BAY_OFFSET = (5.5, 5.5)
 # viewer's default. Every board in boards.ENABLED_BOARDS is still checked.
 BOARD = "taishanpi_3m"  # "taishanpi_3m" | "taishanpi_1m" | "raspberry_pi_5" | "driver_board"
 
-# Brass hex standoff, M2.5 female-female (purchased part).
+# Brass hex standoff (HOLE_MODE "through" only, not used by the default build).
 STANDOFF_HEX_AF = 5.0  # across flats of a common M2.5 brass standoff; CHECK the part you buy.
-                       # Across corners = AF / cos(30) = 5.774 must fit the PCB keepout (asserted).
 STANDOFF_COMMON_H = (5.0, 6.0, 8.0, 10.0, 12.0, 15.0, 20.0)  # common M2.5 standoff lengths
-# Standoff length = board bottom above the back plate's outer face.
+# Board height = board bottom above the back plate's outer face (the printed
+# boss height; the name is kept from the brass standoffs).
 # Derivation (stand.standoff_h_min(), asserted): the FFC leaves an FPC slot
 # vertically at the collar top (2 R - PLATE_T = 3.6 above the outer face),
 # bends 90 deg with FPC_MIN_BEND_R (3.0), and runs flat into a bottom-side
 # connector whose far face is "height above board" below the board:
 #   TaishanPi FPC2 (DSI, H 1.0): 3.6 + 3.0 + 1.0 = 7.6
 #   TaishanPi FPC3 (touch, H 2.0): 3.6 + 3.0 + 2.0 = 8.6   <- governs
-# Smallest common length >= 8.6 -> 10.
+# Kept at 10 (the brass standoff length it was): the board does not move.
 STANDOFF_H = 10.0
 
 # ---------------------------------------------------------------------------
@@ -399,19 +399,31 @@ def check_display_stack():
 
 
 # ---------------------------------------------------------------------------
-# Board tray (owner decision): the board's standoffs sit on a separate printed
-# tray, screwed to the FRAME bosses through the back plate (board load ->
-# frame, not -> back plate). board_tray.py; DECISIONS.md 63-66.
+# Printed board bosses (HOLE_MODE "selftap", owner feedback): board_mounts.py.
+# The board stays STANDOFF_H above the back plate's outer face, as with the
+# earlier brass standoffs and board tray.
 # ---------------------------------------------------------------------------
-TRAY_ENABLED = True  # owner decision
-TRAY_T = BOSS_H  # derived: the tray holds the standoff heat-set inserts (brief: boss = insert + 1)
-TRAY_STANDOFF_H = STANDOFF_H - TRAY_T  # derived: M2.5 male-female standoff body, so the board stays at
-                                       # STANDOFF_H above the back plate (asserted to be a common length)
-TRAY_STUD_L = 6.0  # ASSUMED: male thread of a common M2.5 M-F standoff ("5 + 6"); CHECK the part you buy
-TRAY_GAP = 0.5  # ASSUMED: printed fit gap per side, tray <-> back plate features (collars, rib, rail)
-TRAY_SCREW_L = 10  # frame screws through washer + tray + plate into the insert; checked in board_tray.py
-TRAY_BOARD_SCREW_L = 6  # board -> M-F standoff (washer + PCB_T + engagement); checked in board_tray.py
-TRAY_GRID = 2.5  # deflection model grid (mm); 1.25 gives 4 % less (the coarser grid is kept: it errs high)
+SELF_TAP_HOLE = 2.2  # brief (owner): M2.5 self-tap pilot in the printed boss; set it from the test row
+SELF_TAP_TEST_HOLES = (2.0, 2.1, 2.2, 2.3)  # brief (owner): pilot sizes on the self-tap test print
+BOSS_PRINT_D = 6.0  # brief (owner): boss outer diameter, "about 6"; must fit each board's hole keep-out
+BOSS_ROOT_R = 0.8  # brief (owner): root fillet R0.5..1 against cracking at the plate
+SELF_TAP_ENGAGE_MIN = 2 * SCREW_D  # ASSUMED rule of thumb: thread engagement >= 2 d in PETG
+SELF_TAP_LENGTHS = (6, 8, 10, 12, 14, 16, 20, 25, 30)  # ASSUMED common lengths of M2.5 self-tapping
+                                                       # screws for plastics (pan head); CHECK the supplier
+INSERT_REPAIR_HOLE_D = 3.6  # brief: M2.5 heat-set insert hole (fdm INSERT_HOLE_D): the repair if a pilot strips
+INSERT_REPAIR_WALL_MIN = 1.0  # ASSUMED: least boss wall around a repair insert
+BOARD_SCREW_ST_L = 8  # M2.5 self-tap + washer through the board into the boss (no board cover); checked
+BOARD_RIB_T = 1.6  # brief (owner): rib thickness 1.6 (0.6..0.8 x WALL), FDM and moulding
+BOARD_RIB_H = 8.0  # brief (owner): rib height 6..8; the deflection needs 8 (6: 2.0, 7: 1.82, 8: 1.65 mm
+                  # with the FFC notches, limit 1.75). Leaves 2 mm under the board over a rib (asserted
+                  # against the known bottom-side connectors)
+BOARD_RIB_OUTER = True  # one more full-height rib between the LCM slot collar and the frame screws
+                        # (board_mounts.rib_layout); without it the plate deflects 2.0 mm at 7 mm ribs
+BOARD_BOTTOM_PARTS_H = 2.0  # ASSUMED: small parts on a board's bottom side (TaishanPi inductors, chips:
+                            # envelopes up to 2.0); ribs under a board stay LCM_BOSS_CLEARANCE below them
+BOARD_RIB_NOTCH_MIN = 2.0  # ASSUMED: a rib notched lower than this under an FFC is cut instead
+BOARD_RIB_GAP = 1.0  # ASSUMED: gap where a rib is cut for an FFC band or a vent (each side)
+PLATE_GRID = 2.5  # deflection model grid (mm), the same grid as the earlier tray model
 
 # ---------------------------------------------------------------------------
 # Case feet (owner decision): 4 feet on the back so the case can lie flat on
@@ -425,7 +437,7 @@ BUMPER_H = 3.0  # ASSUMED: bumper pad height (uncompressed)
 BUMPER_SEAT_DEPTH = 1.0  # ASSUMED: depth of the shallow seat the pad sits in
 FOOT_SEAT_GAP = 0.25  # ASSUMED: radial gap pad <-> seat
 FOOT_D = BUMPER_D + 2 * (FOOT_SEAT_GAP + WALL)  # derived: seat + one WALL; printed feet use the same post
-FOOT_GAP = TRAY_GAP  # clearance of a foot to other back plate / tray features (same fit gap)
+FOOT_GAP = 0.5  # ASSUMED: clearance of a foot to other back plate features (printed fit gap)
 # Removable feet (owner decision): the case only carries a seat per foot (an
 # M2.5 heat-set insert: in a BOSS_H boss on the back plate, or straight in
 # the board tray, which is BOSS_H thick too). Each foot is a separate printed
@@ -436,14 +448,16 @@ FOOT_CB_D = SCREW_HEAD_KEEP_D + 2 * 0.25  # ASSUMED 0.25 per side: counterbore f
 FOOT_SCREW_L = 8  # M2.5 through the floor into the seat insert; checked in case_feet.py
 
 # ---------------------------------------------------------------------------
-# Board cover (owner decision, option A): a printed lid over the board bay,
-# standing on the board's own standoffs (a second M-F standoff on top of the
-# board, its stud replacing the board screw). Left side (stand, DSI FFC) and
-# the port sides stay open; per-board side panels are the io_panel hook in
-# boards.py (not made yet). board_cover.py.
+# Board cover (owner decision, option A): a printed lid over the board bay
+# with 4 posts printed on its underside, standing on the board (no brass):
+# one long M2.5 self-tapping screw per hole goes lid -> post -> board ->
+# printed boss and holds both the lid and the board. One lid per hole set. Left side (stand, DSI FFC) and the port
+# sides stay open; per-board side panels are the io_panel hook in boards.py
+# (not made yet). board_cover.py.
 # ---------------------------------------------------------------------------
 BOARD_COVER_ENABLED = True  # owner decision
 LID_GAP_MIN = 1.0  # ASSUMED: lid underside at least this far above the bay envelope (board top + BOARD_TOP_H)
-LID_T = 2 * WALL  # derived: lid thickness (stiff enough between 4 standoffs with vent slots in it)
+LID_T = 2 * WALL  # derived: lid thickness (stiff enough between 4 posts with vent slots in it)
 LID_MARGIN = 1.0  # ASSUMED: lid reach past the bay edges (not on the stand side)
-LID_SCREW_L = 8  # M2.5 + washer through the lid into the upper standoff; checked in board_cover.py
+LID_POST_D = BOSS_PRINT_D  # derived: post on the lid, on the board's top side, same keep-out as the boss
+LID_SCREW_L = 30  # M2.5 self-tap + washer: lid + post + board into the boss; checked in board_cover.py

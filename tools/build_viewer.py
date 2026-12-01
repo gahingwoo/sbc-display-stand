@@ -73,7 +73,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import numpy as np  # noqa: E402
 import pygltflib  # noqa: E402
-from build123d import (Box, Color, Compound, Cylinder, Location, Pos, RegularPolygon, Rot, Solid,  # noqa: E402
+from build123d import (Align, Box, Color, Compound, Cylinder, Location, Pos, RegularPolygon, Rot, Solid,  # noqa: E402
                        export_gltf, extrude)
 
 import boards as B  # noqa: E402
@@ -318,19 +318,16 @@ def merged(solids):
 
 
 def standoffs(L, positions):
-    """Hex standoffs of one board (display coords): from the tray top (or
-    the back plate's outer face, without a tray) up to the board's bottom,
-    plus the lid standoffs on top of the board when the board cover is on."""
-    tray = bool(getattr(P, "TRAY_ENABLED", False)) and "tray" in L
-    z_base = -(P.PLATE_T + (P.TRAY_T if tray else 0.0))
-    z_top = -(P.PLATE_T + P.STANDOFF_H)
-    hexagon = RegularPolygon(S.standoff_corner_d() / 2, 6)
-    out = [Pos(x, y, z_top) * extrude(hexagon, amount=z_base - z_top) for x, y in positions]
-    if L.get("cover"):  # second standoff on the board, up to the lid
-        zb = L["cover"]["z"]["board_top"]
-        h = L["cover"]["standoff_h"]
-        out += [Pos(x, y, zb - h) * extrude(hexagon, amount=h) for x, y in positions]
-    return merged(out), z_base - z_top
+    """The board cover's posts for one hole set (display coords): printed
+    with the lid, from the board's top up to the lid (the board's bosses are
+    printed on the back plate, in the core model). None without a cover."""
+    if not L.get("cover"):
+        return None, P.STANDOFF_H
+    zb = L["cover"]["z"]["board_top"]
+    h = L["cover"]["standoff_h"]
+    out = [Pos(x, y, zb) * Cylinder(P.LID_POST_D / 2, h, align=(Align.CENTER, Align.CENTER, Align.MAX))
+           for x, y in positions]
+    return merged(out), P.STANDOFF_H
 
 
 # ---------------------------------------------------------------------------
@@ -1017,7 +1014,7 @@ def board_cables(L, board):
              top + FPC_MIN_BEND_R above the back plate, then to the connector's
              level and into it.
       touch  from the 6P adapter at the end of the panel's touch tail (which
-             lies on the board tray, stand.touch_run), flat on the tray, then
+             lies on the back plate, stand.touch_run), flat on the plate, then
              to the connector's level and into it."""
     if "ffc_paths" not in L:
         S.board_connector_report(L)
@@ -1045,9 +1042,9 @@ def board_cables(L, board):
         elif con.kind == "touch":
             pts = [(*p0, z_touch), (*pa, z_touch), (*pa, z_con), (*pc, z_con)]
             solid, n = ribbon(pts, 2 * hw, TOUCH_EXT_T)
-            label = bi(f"触摸 6P FFC 延长线：宽 {2 * hw:g}。从板托上的 6P 转接板接到 {cname}，画出的走线长 {n:.0f} mm"
+            label = bi(f"触摸 6P FFC 延长线：宽 {2 * hw:g}。从背板上的 6P 转接板接到 {cname}，画出的走线长 {n:.0f} mm"
                        f"（`TOUCH_EXT_LEN` {P.TOUCH_EXT_LEN:g} mm，ASSUMED）",
-                       f"Touch 6P FFC extension: {2 * hw:g} wide. From the 6P adapter on the board tray to {cname}; "
+                       f"Touch 6P FFC extension: {2 * hw:g} wide. From the 6P adapter on the back plate to {cname}; "
                        f"drawn run {n:.0f} mm (`TOUCH_EXT_LEN` {P.TOUCH_EXT_LEN:g} mm, ASSUMED)")
             out.append((f"touch_ext_{bname}", label, "ffc", solid))
     return out
@@ -1092,13 +1089,15 @@ def hotspots(L, to_gl, back):
             f"The stand bolts to the back plate's VESA {P.VESA_PITCH:g} holes with M4 screws and nuts and holds "
             f"the screen at {P.TILT_DEG:g}°." + (" The hole pattern is centred on the case." if centred else "")),
          (vx, vy, z_plate - P.STAND_T)),
-        ("tray", bi(f"板托：{boards.replace('、', '/')}通用", "Board tray for " + " / ".join(e for _, e in families)),
-         bi(f"板托上是一个固定的板区，{boards}都装在这里，一次装一块。板子架在铜柱上，离背板 {P.STANDOFF_H:g} mm。",
-            f"One fixed board bay on the tray takes a {boards_or}, one at a time. The board sits on standoffs "
-            f"{P.STANDOFF_H:g} mm off the back plate."),
-         # on the tray, beside the board bay (the board itself would hide a point at the tray's middle)
+        ("tray", bi(f"板区：{boards.replace('、', '/')}通用", "Board bay for " + " / ".join(e for _, e in families)),
+         bi(f"背板上一个固定的板区，{boards}都装在这里，一次装一块。板子直接拧在背板一体打印的螺柱上"
+            f"（自攻螺丝，没有铜柱），离背板 {P.STANDOFF_H:g} mm，螺柱之间有加强筋。",
+            f"One fixed board bay on the back plate takes a {boards_or}, one at a time. The board screws straight "
+            f"onto bosses printed with the back plate (self-tapping screws, no standoffs), {P.STANDOFF_H:g} mm off "
+            "the plate, with ribs between the bosses."),
+         # on the plate, beside the board bay (the board itself would hide a point at the bay's middle)
          ((bx1 + tx1) / 2 if tx1 - bx1 > bx0 - tx0 else (tx0 + bx0) / 2, (by0 + by1) / 2,
-          z_plate - (P.TRAY_T if tray else 0))),
+          z_plate)),
         ("usb", bi("USB 朝下走线", "USB cables exit downward"),
          bi("板子的 USB 和网口朝下，线从板区的下边缘直接往下走。",
             "The board's USB and Ethernet ports face down, so cables drop straight off the bottom edge of the bay."),
@@ -1544,15 +1543,19 @@ def build(tmp, t_start, finish=FRAME_FINISH):
             ("frame_right", bi("边框 右半（PETG）", "Frame, right half (PETG)"), "petg_frame", frame_r, (30, 0, 0)),
             (back_l.label, bi("背板 左半（PETG）", "Back plate, left half (PETG)"), "petg_back",
              S.back_plate_to_assembly(back_l), (-30, 0, -40)),
-            (back_r.label, bi("背板 右半（PETG）", "Back plate, right half (PETG)"), "petg_back",
+            (back_r.label, bi(f"背板 右半（PETG，板区螺柱 {P.BOSS_PRINT_D:g} × {P.STANDOFF_H:g} 和加强筋一体打印，"
+                              f"自攻底孔 {P.SELF_TAP_HOLE:g}）",
+                              f"Back plate, right half (PETG; board bosses {P.BOSS_PRINT_D:g} × {P.STANDOFF_H:g} "
+                              f"and ribs printed on, self-tap pilot {P.SELF_TAP_HOLE:g})"), "petg_back",
              S.back_plate_to_assembly(back_r), (30, 0, -40))]
-    if C.get("tray") is not None:
-        core.append(("board_tray", bi("板托（PETG，拧在边框铜螺母上）",
-                                      "Board tray (PETG, screwed to the frame's brass inserts)"), "petg", C["tray"],
-                     (0, 0, -75)))
     if C.get("cover") is not None:
-        core.append(("board_cover", bi("板区罩壳（盖板，架在板子上方的 20 mm 铜柱上）",
-                                       "Board cover (lid on 20 mm standoffs above the board)"), "petg", C["cover"],
+        import board_cover as BCV
+        lid = BCV.cover_to_assembly(BCV.build_cover(L, posts=False), L)
+        core.append(("board_cover", bi(f"板区罩壳（盖板，带 4 根一体立柱，立柱立在板子上，M2.5×{P.LID_SCREW_L} 自攻螺丝穿过盖板、"
+                                       "立柱和板子拧进背板螺柱）",
+                                       f"Board cover (lid with 4 posts printed on, standing on the board; "
+                                       f"M2.5×{P.LID_SCREW_L} self-tapping screws go through lid, post and board "
+                                       "into the back plate's bosses)"), "petg", lid,
                      (0, 0, -230)))
     for d in C["dummy"]:
         label, cat, ex = dummy[d.label]
@@ -1577,11 +1580,13 @@ def build(tmp, t_start, finish=FRAME_FINISH):
     parts, so_h = [], None
     for key, pos in sets.items():
         shape, so_h = standoffs(L, pos)
-        label = bi(f"M2.5 黄铜六角铜柱 × {len(pos)}（{so_h:g} mm，{'Pi 孔位' if key == 'bay' else key + ' 自己的孔位'}）",
-                   f"M2.5 brass hex standoffs × {len(pos)} ({so_h:g} mm, "
-                   f"{'Pi hole pattern' if key == 'bay' else key + ' hole pattern'})")
-        parts.append((f"standoffs_{key}", label, "brass", W(shape)))
-        manifest["explode"][f"standoffs_{key}"] = explode((0, 0, -100))
+        if shape is None:
+            continue
+        label = bi(f"罩壳立柱 × {len(pos)}（和盖板一体打印，{'58 × 49 孔位' if key == 'bay' else key + ' 孔位'}）",
+                   f"Cover posts × {len(pos)} (printed with the lid, "
+                   f"{'58 × 49 hole pattern' if key == 'bay' else key + ' hole pattern'})")
+        parts.append((f"standoffs_{key}", label, "petg", W(shape)))
+        manifest["explode"][f"standoffs_{key}"] = explode((0, 0, -230))  # with the lid: printed on it
     write_group("standoffs", parts, tmp, manifest)
 
     # --- boards -------------------------------------------------------------
@@ -1724,7 +1729,7 @@ def build(tmp, t_start, finish=FRAME_FINISH):
     st = manifest["checks"]["stand"]
     no_cables = [b for b in manifest["boards"] if b["id"] not in manifest["cables"]]
     manifest["notes"] = [  # engineering notes, shown folded at the foot of the page: [{zh, en} term, {zh, en} text]
-        [bi("外壳、板托、支架", "Case, tray, stand"),
+        [bi("外壳、支架", "Case, stand"),
          bi("build123d 装配体直接导出（src/stand.py 的 build_display_case 和 build_stand），每个零件一个网格。",
             "Exported straight from the build123d assembly (build_display_case and build_stand in src/stand.py), "
             "one mesh per part.")],
@@ -1736,12 +1741,12 @@ def build(tmp, t_start, finish=FRAME_FINISH):
             "not any product's UI.")],
         [bi("排线", "Cables"),
          bi(f"DSI FFC（{DSI_FFC['pins']}P，{DSI_FFC['pitch']:g} mm 间距，宽 {DSI_FFC['width']:g}，厚 {DSI_FFC['t']:g}，"
-            f"原装线长 {DSI_FFC['stock_len']:g} mm）从背板的 LCM 槽穿出；触摸 FPC 从底部的触摸槽出来，平铺在板托上到 6P 转接板，"
+            f"原装线长 {DSI_FFC['stock_len']:g} mm）从背板的 LCM 槽穿出；触摸 FPC 从底部的触摸槽出来，平铺在背板上到 6P 转接板，"
             "再用 6P 延长线接到板子。两条线都按 stand.board_connector_report 检查过的走线画，折弯画成直角，只画当前这块板的。"
             + "".join(f"{b['label']['zh']}没有可画的走线（boards.py 里没有它的 DSI / 触摸座位置）。" for b in no_cables),
             f"The DSI FFC ({DSI_FFC['pins']}P, {DSI_FFC['pitch']:g} mm pitch, {DSI_FFC['width']:g} wide, "
             f"{DSI_FFC['t']:g} thick, stock length {DSI_FFC['stock_len']:g} mm) leaves through the LCM slot in the "
-            "back plate. The touch FPC comes out of the touch slot at the bottom, lies flat on the board tray to the "
+            "back plate. The touch FPC comes out of the touch slot at the bottom, lies flat on the back plate to the "
             "6P adapter, and a 6P extension runs on to the board. Both follow the routes checked by "
             "stand.board_connector_report, with square bends, and only the fitted board's pair is shown."
             + "".join(f" {b['label']['en']}: no route drawn (boards.py has no DSI / touch connector position "
@@ -1758,13 +1763,13 @@ def build(tmp, t_start, finish=FRAME_FINISH):
             f"and {st['open_share'] * 100:.0f}% of that profile is open; seen straight from behind only the full "
             "face of the rear bar shows, which is why it looks like a plate.")],
         [bi("颜色", "Colours"),
-         bi("边框、背板、板托和支架的颜色只是展示用的配色，不代表某种具体的耗材。",
-            "The colours of the frame, back plate, tray and stand are for display only and do not stand for any "
+         bi("边框、背板、罩壳和支架的颜色只是展示用的配色，不代表某种具体的耗材。",
+            "The colours of the frame, back plate, cover and stand are for display only and do not stand for any "
             "particular filament.")],
     ]
     manifest["build"] = {"three": THREE_VERSION, "gltfpack": GLTFPACK_VERSION, "patternfly": PF_VERSION,
                          "date": time.strftime("%Y-%m-%d"), "standoff_h": so_h,
-                         "tray": C.get("tray") is not None}
+                         "tray": False}
     write_page(manifest)
     lic = REF / "rpi5" / "step" / "LICENSE.txt"  # the Pi 5 STEP's MIT licence ships next to its model
     if lic.exists():

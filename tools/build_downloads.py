@@ -28,7 +28,7 @@ OUT = ROOT / "out"
 DL = OUT / "viewer" / "downloads"
 
 # STEP parts per process folder (the printed split halves are STL only: in the print pack)
-CORE = ["frame", "back_plate", "board_tray", "board_cover", "stand", "case_foot",
+CORE = ["frame", "back_plate", "board_cover_58x49", "board_cover_taishanpi_1m", "stand", "case_foot",
         "display_case_assembly", "full_assembly"]
 DOCS = ["README.md", "DECISIONS.md", "LICENSE", "docs/BOM.md", "docs/BOM-cnc.md", "docs/BOM-molded.md",
         "docs/taishanpi-1m.md", "docs/driver-board-constraints.md"]

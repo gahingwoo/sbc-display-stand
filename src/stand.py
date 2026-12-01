@@ -32,11 +32,14 @@ _A = (Align.MIN, Align.MIN, Align.MIN)
 def board_hole_d(board=None):
     """Board-mount hole diameter: insert hole or SCREW clearance (HOLE_MODE).
     Every board uses the same SCREW, so `board` is only kept for callers."""
+    if P.HOLE_MODE == "selftap":
+        import board_mounts
+        return board_mounts.hole_d()
     if P.HOLE_MODE == "insert":
         return P.INSERT_HOLE_D
     if P.HOLE_MODE == "through":
         return P.SCREW_CLEAR_D
-    raise ValueError(f"params.HOLE_MODE must be 'insert' or 'through', got {P.HOLE_MODE!r}")
+    raise ValueError(f"params.HOLE_MODE must be 'selftap', 'insert' or 'through', got {P.HOLE_MODE!r}")
 
 
 def test_plate_size(boards=None):
@@ -61,6 +64,10 @@ def add_board_mounts(plate, holes, t):
       insert hole from the boss top down to the plate surface (BOSS_H deep).
     HOLE_MODE "through": a clearance hole through the plate, no boss.
     """
+    if P.HOLE_MODE == "selftap":  # printed boss + pilot (board_mounts), no ribs on a test plate
+        import board_mounts
+        L = {"mounts": {"ribs": [], "rib_h": [], "bosses": [(x, y) for _, x, y in holes]}}
+        return board_mounts.add_to_plate(plate, L, lambda v: v, t)
     for b, x, y in holes:
         d = board_hole_d(b)
         if P.HOLE_MODE == "insert":
@@ -89,6 +96,9 @@ def build_test_plate(boards=None):
     if P.HOLE_MODE == "through":
         notes.append(f"Board mounts: {P.SCREW_CLEAR_D} mm holes for M2.5 brass standoffs ({P.STANDOFF_H} mm), "
                      "screwed from the plate's other side.")
+    if P.HOLE_MODE == "selftap":
+        notes.append(f"Board mounts: printed bosses {P.BOSS_PRINT_D:g} x {P.STANDOFF_H:g}, self-tap pilot "
+                     f"{P.SELF_TAP_HOLE:g} (as on the back plate).")
     plate.label = "back_plate_test"
     return plate, notes
 
@@ -415,7 +425,7 @@ def case_layout(boards=None, thermal_check=True):
 
     # Vents: slots inside the standoff rectangle of the bay (one WALL clear
     # of every standoff), along its longer side.
-    sr_w = standoff_corner_d() / 2 + P.WALL
+    sr_w = board_mount_r() + P.WALL
     hxs = [x for b, x, y in L["board_holes"] if b.name == "bay"]
     hys = [y for b, x, y in L["board_holes"] if b.name == "bay"]
     vx0, vx1 = min(hxs) + sr_w, max(hxs) - sr_w
@@ -432,7 +442,7 @@ def case_layout(boards=None, thermal_check=True):
     # standoffs of boards in another format (boards.in_bay) may sit over a
     # vent: cut that vent around them (mount radius + WALL), keep pieces
     # >= 2 slot widths long
-    d = standoff_corner_d() / 2 + P.WALL
+    d = board_mount_r() + P.WALL
     for b, x, y in L["board_holes"]:
         if b.name == "bay":
             continue
@@ -501,18 +511,20 @@ def case_layout(boards=None, thermal_check=True):
     touch_run(L)
     check_vents_keyholes(L)
     check_screws(L)
-    if P.TRAY_ENABLED:  # board tray on the frame screws (board_tray.py)
-        import board_tray
-        L["tray"] = board_tray.tray_layout(L)
-        board_tray.check_tray(L, boards)
+    if P.HOLE_MODE == "selftap":  # printed bosses + ribs on the back plate (board_mounts.py)
+        import board_mounts
+        L["mounts"] = board_mounts.layout(L)
     check_reliefs(L)
-    if P.BOARD_COVER_ENABLED and L.get("tray"):  # lid on the board's standoffs (board_cover.py)
+    if P.BOARD_COVER_ENABLED:  # lid with printed posts on the board (board_cover.py)
         import board_cover
         L["cover"] = board_cover.cover_layout(L, boards)
         L["cover_report"] = board_cover.check_cover(L)
     if P.FEET_ENABLED:  # feet for lying flat (case_feet.py)
         import case_feet
         L["feet"] = case_feet.feet_layout(L, boards)
+    if "mounts" in L:  # ribs cut around the foot seats, then the checks (deflection with the cut ribs)
+        board_mounts.cut_at_feet(L)
+        board_mounts.check(L, boards)
     L["edge_spans"] = edge_spans(L)
     return L
 
@@ -547,8 +559,7 @@ def touch_run(L):
     s = L["slots"]["touch"]
     sx, sy = (s[0] + s[2]) / 2, (s[1] + s[3]) / 2
     z_sensor = L["z_ledge"] - P.SCA_T - P.SENSOR_T
-    tray_t = P.TRAY_T if P.TRAY_ENABLED else 0.0  # the FPC lies on the board tray's top
-    drop = z_sensor + max(L["slot_t"], P.PLATE_T + tray_t)  # sensor back plane down to the collar / tray top
+    drop = z_sensor + L["slot_t"]  # sensor back plane down to the collar top
     offset = abs(sy - P.SENSOR_Y)
     run = P.TOUCH_FPC_TAIL - offset - drop
     x0 = P.COVER_W - P.TOUCH_FPC_RIGHT - P.TOUCH_FPC_W
@@ -575,7 +586,7 @@ def touch_run(L):
         bad.append("touch FPC run leaves the back plate")
     # [DWG] the touch FPC carries a component area up to COMPONENT_T_MAX thick;
     # it lies on the plate's outer face, so nothing may sit lower above it
-    if _overlap(band, L["bay"]) and P.STANDOFF_H - tray_t - P.COMPONENT_T_MAX < P.LCM_BOSS_CLEARANCE:
+    if _overlap(band, L["bay"]) and P.STANDOFF_H - P.COMPONENT_T_MAX < P.LCM_BOSS_CLEARANCE:
         bad.append("touch FPC component area under the board without clearance")
     if bad:
         raise AssertionError("Touch FPC run:\n  " + "\n  ".join(bad))
@@ -673,7 +684,8 @@ def plate_deflection(L, t=None):
                     w += (4 * Pi / (a * b * D * math.pi ** 4) * math.sin(m * math.pi * xl / a)
                           * math.sin(n * math.pi * yl / b) * sx * sy / k)
         w_b = max(w_b, w)
-    allowed = L["head_lcm_gap"] - P.LCM_BOSS_CLEARANCE
+    lcm_low = L["z_ledge"] + P.COVER_T - (P.STACK_T + P.STACK_TOL)
+    allowed = L.get("head_lcm_gap", lcm_low - (P.SCREW_HEAD_K + P.WASHER_T)) - P.LCM_BOSS_CLEARANCE
     # plate thickness that would pass each model (deflection ~ 1 / t^3)
     return {"A": w_a, "B": w_b, "allowed": allowed, "t": t,
             "t_needed_A": t * (w_a / allowed) ** (1 / 3), "t_needed_B": t * (w_b / allowed) ** (1 / 3)}
@@ -696,8 +708,8 @@ def check_screws(L):
     eng_b = P.BOARD_SCREW_L - P.WASHER_T - P.PLATE_T
     rep["board"] = (f"M2.5x{P.BOARD_SCREW_L} + washer: {eng_b:.1f} mm into the {P.STANDOFF_H:g} mm standoff "
                     "(from inside)")
-    if P.TRAY_ENABLED:
-        pass  # board tray: board screws checked in board_tray.check_tray
+    if P.HOLE_MODE == "selftap":
+        pass  # printed bosses: board screws checked in board_mounts.check
     elif P.BOARD_SCREW_L not in P.SCREW_LENGTHS:
         bad.append(f"BOARD_SCREW_L {P.BOARD_SCREW_L} not a standard length")
     elif not (P.INSERT_LENGTH / 2 <= eng_b <= P.STANDOFF_H / 2):
@@ -827,6 +839,9 @@ def standoff_corner_d():
 
 def board_mount_r():
     """Plan radius of a board mount on the back plate's outer face."""
+    if P.HOLE_MODE == "selftap":  # the boss body; its root fillet (BOSS_ROOT_R) is lower than any clearance
+        import board_mounts          # measured from here (FFC_STANDOFF_CLEARANCE, WALL)
+        return board_mounts.boss_r()
     if P.HOLE_MODE == "insert":
         return boss_d(P.INSERT_HOLE_D) / 2
     return max(P.SCREW_CLEAR_D, standoff_corner_d()) / 2
@@ -854,7 +869,7 @@ def check_standoffs(L, boards=None):
     boards = boards if boards is not None else B.ENABLED_BOARDS
     bad, warn = [], []
     cd = standoff_corner_d()
-    for b in boards:
+    for b in boards if P.HOLE_MODE == "through" else ():  # printed bosses: board_mounts.check
         if b.keepout_d is None:
             warn.append(f"{b.name}: mounting-hole keep-out unknown, standoff ({cd:.3f} across corners) not checked")
         elif cd > b.keepout_d + 1e-9:
@@ -865,14 +880,16 @@ def check_standoffs(L, boards=None):
     else:
         if hmin is not None and P.STANDOFF_H < hmin - 1e-9:
             bad.append(f"STANDOFF_H {P.STANDOFF_H} < FFC-bend minimum {hmin:.2f}")
-        if P.STANDOFF_H not in P.STANDOFF_COMMON_H and not P.TRAY_ENABLED:  # tray: board_tray checks
+        if P.STANDOFF_H not in P.STANDOFF_COMMON_H and P.HOLE_MODE == "through":  # printed bosses: any height
             bad.append(f"STANDOFF_H {P.STANDOFF_H} is not a common length {P.STANDOFF_COMMON_H}")
+    # an M2.5 head + washer on the plate's inner face (board screws in "through"
+    # mode, add-on screws from inside) vs the LCM worst case
+    lcm_low = L["z_ledge"] + P.COVER_T - (P.STACK_T + P.STACK_TOL)  # above the plate's inner face
+    gap = lcm_low - (P.SCREW_HEAD_K + P.WASHER_T)
+    L["head_lcm_gap"] = gap
+    if gap < P.LCM_BOSS_CLEARANCE - 1e-9:
+        bad.append(f"M2.5 heads inside: {gap:.2f} mm to the LCM < {P.LCM_BOSS_CLEARANCE}")
     if P.HOLE_MODE == "through":
-        lcm_low = L["z_ledge"] + P.COVER_T - (P.STACK_T + P.STACK_TOL)  # above the plate's inner face
-        gap = lcm_low - (P.SCREW_HEAD_K + P.WASHER_T)
-        L["head_lcm_gap"] = gap
-        if gap < P.LCM_BOSS_CLEARANCE - 1e-9:
-            bad.append(f"board screw heads inside: {gap:.2f} mm to the LCM < {P.LCM_BOSS_CLEARANCE}")
         hr = P.SCREW_HEAD_KEEP_D / 2
         for bb, x, y in L["board_holes"]:
             if _rect_dist(x, y, L["pocket_lcm"]) > 0 or any(
@@ -971,6 +988,9 @@ def board_connector_report(L, boards=None):
             pc = bay_map(L["board_origin"], ccx, ccy)
             circles = [("frame screw head", x, y, head_r) for x, y in L["frame_screws"]]
             rects = [("rib", r) for r in L["ribs"]]
+            if "mounts" in L:  # board ribs: notched under every final FFC path (board_mounts.rib_layout)
+                rects += [("board rib", r) for r, h in zip(L["mounts"]["ribs"], L["mounts"]["rib_h"])
+                          if h >= P.BOARD_RIB_H - 1e-9]
             rects += [(f"{k} slot collar", c) for k, c in L["collars"].items()
                       if f"{k} slot" != slot_key and not (k == "touch" and slot_key == "touch adapter")]
             hits = _band_hits(p0, pa, hw, circles, rects) + _band_hits(pa, pc, hw, circles, rects)
@@ -1276,7 +1296,7 @@ def build_back_plate(L, extra_holes=()):
         plate -= _ef_chamfer(to_back(x), y, P.M4_CLEAR_D / 2, 0)
     for x, y in L["frame_screws"]:
         plate -= _ef_chamfer(to_back(x), y, P.SCREW_CLEAR_D / 2, 0)
-    for b, x, y in L["board_holes"]:
+    for b, x, y in L["board_holes"] if P.HOLE_MODE != "selftap" else ():  # selftap: blind pilots
         plate -= _ef_chamfer(to_back(x), y, board_hole_d(b) / 2, 0)
     for a_, b_, c_, d_ in L["vents"]:
         plate -= _rbox(to_back(c_), b_, to_back(a_), d_, P.VENT_SLOT_W / 2 - 0.01, -1, t + 1)
@@ -1284,7 +1304,11 @@ def build_back_plate(L, extra_holes=()):
     for x, y in L["keyholes"]:
         plate -= Pos(to_back(x), y, t / 2) * Cylinder(kr, t * 3)
         plate -= _rbox(to_back(x) - sw, y, to_back(x) + sw, y + P.KEYHOLE_SLOT_L + sw, sw - 0.01, -1, t + 1)
-    plate = add_board_mounts(plate, [(b, to_back(x), y) for b, x, y in L["board_holes"]], t)
+    if P.HOLE_MODE == "selftap":
+        import board_mounts
+        plate = board_mounts.add_to_plate(plate, L, to_back, t)
+    else:
+        plate = add_board_mounts(plate, [(b, to_back(x), y) for b, x, y in L["board_holes"]], t)
     for x, y, d in extra_holes:  # through holes asked for by a caller (e.g. an add-on's variant)
         plate -= Pos(to_back(x), y, t / 2) * Cylinder(d / 2, t * 3)
         plate -= _ef_chamfer(to_back(x), y, d / 2, 0)
@@ -1292,6 +1316,9 @@ def build_back_plate(L, extra_holes=()):
         import case_feet
         plate = case_feet.add_feet(plate, L, "back_plate")
     plate.label = "back_plate"
+    if P.MANUFACTURE == "cnc" and P.HOLE_MODE == "selftap":  # ribs + bosses: round the inside corners
+        plate = cnc_round_inside(plate)
+        plate.label = "back_plate"
     return plate
 
 
@@ -1386,21 +1413,17 @@ def build_display_case(boards=None, extra_holes=()):
     dummy = build_display_dummy(L)
     back_asm = back_plate_to_assembly(back)
     back_asm.label = "back_plate"
-    tray = None
-    if P.TRAY_ENABLED:
-        import board_tray
-        tray = board_tray.build_tray(L)
     feet = []
     if L.get("feet"):  # removable feet, fitted (lying-flat configuration)
         import case_feet
         case_feet.check_foot_screw(L)
         feet = case_feet.feet_in_assembly(L)
     cover = None
-    if L.get("cover"):  # board cover: the lid (lid standoffs are purchased parts)
+    if L.get("cover"):  # board cover: the lid with its posts (selected board)
         import board_cover
         cover = board_cover.cover_to_assembly(board_cover.build_cover(L), L)
     assembly = Compound(label="display_case_assembly",
-                        children=[frame, back_asm, *dummy] + ([tray] if tray else []) + feet
+                        children=[frame, back_asm, *dummy] + feet
                         + ([cover] if cover else []))
 
     notes = []
@@ -1412,7 +1435,7 @@ def build_display_case(boards=None, extra_holes=()):
     return {
         "layout": L, "frame": frame, "back_plate": back,
         "split": [frame_l, frame_r, back_l, back_r],
-        "assembly": assembly, "dummy": dummy, "back_asm": back_asm, "notes": notes, "tray": tray,
+        "assembly": assembly, "dummy": dummy, "back_asm": back_asm, "notes": notes,
         "feet": feet, "cover": cover,
     }
 

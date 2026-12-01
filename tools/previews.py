@@ -65,9 +65,9 @@ def plan(L, boards, name, title, plugs=True):
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{max(W * k + 2 * m + 200, 1700):.0f}" height="{H * k + 110 + 18 * len(lines):.0f}" '
          'font-family="Helvetica,Arial,sans-serif" font-size="13"><rect width="100%" height="100%" fill="white"/>',
          f'<text x="{m}" y="28" font-size="18" font-weight="bold">{title}</text>',
-         f'<text x="{m}" y="50" fill="#555" font-size="11">FRONT view x-ray. Grey = frame bosses, gold hex = M2.5 '
-         'standoffs, blue = FFC slots + collars, purple = stand / VESA 75 (M4), green = FFC paths, '
-         'tan = board tray (dashed: its openings), dark discs = feet.</text>',
+         f'<text x="{m}" y="50" fill="#555" font-size="11">FRONT view x-ray. Grey = frame bosses, gold = printed board '
+         'bosses, brown = board ribs (light: notched), blue = FFC slots + collars, purple = stand / VESA 75 (M4), '
+         'green = FFC paths, dark discs = feet.</text>',
          R((x0, y0, x1, y1), fill="#eef1f5", stroke="#222", stroke_width=1.5, rx=L["outline_r"] * k),
          R(L["pocket_lcm"], fill="none", stroke="#999", stroke_dasharray="6,3")]
     if L.get("tray"):  # board tray (on the back plate's outer face), openings drawn on top
@@ -101,8 +101,13 @@ def plan(L, boards, name, title, plugs=True):
     for x, y in L["frame_screws"]:
         o.append(Cc(x, y, L["frame_boss_d"] / 2, fill="#ccc", stroke="#666")
                  + Cc(x, y, P.INSERT_HOLE_D / 2, fill="white", stroke="#666"))
+    for r, h in zip(L.get("mounts", {}).get("ribs", []), L.get("mounts", {}).get("rib_h", [])):
+        o.append(R(r, fill="#8d6e63" if h >= P.BOARD_RIB_H - 1e-9 else "#d7ccc8", stroke="none"))
     for _, x, y in L["board_holes"]:
-        o.append(hexagon(x, y, P.STANDOFF_HEX_AF, fill="#e3c26b", stroke="#8a6500"))
+        if P.HOLE_MODE == "selftap":
+            o.append(Cc(x, y, P.BOSS_PRINT_D / 2, fill="#e3c26b", stroke="#8a6500"))
+        else:
+            o.append(hexagon(x, y, P.STANDOFF_HEX_AF, fill="#e3c26b", stroke="#8a6500"))
     t = L["touch_run"]
     if t.get("band"):
         o.append(R(t["band"], fill="#2e7d32", opacity="0.12", stroke="#2e7d32"))

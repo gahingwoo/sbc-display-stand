@@ -11,28 +11,28 @@ Process **molded**, material **PC/ABS** (ASSUMED default, `params.MATERIALS`). O
 | Part | File | Qty | Orientation |
 |---|---|---|---|
 | frame (one piece) | out/molded/frame.step | 1 | molded |
-| back_plate (one piece) | out/molded/back_plate.step | 1 | molded |
+| back_plate (one piece, board bosses and ribs on it) | out/molded/back_plate.step | 1 | molded |
 | stand | out/molded/stand.step | 1 | molded |
-| board_tray | out/molded/board_tray.step | 1 | molded |
-| board_cover | out/molded/board_cover.step | 1 | molded |
+| board cover (lid with posts) for taishanpi_3m | out/molded/board_cover_58x49.step | 1 | molded |
 | case_foot | out/molded/case_foot.step | 4 | molded |
 
-## Screws, nuts, inserts, standoffs
+## Screws, nuts, inserts
+
+No brass standoffs and no board tray: the board sits on bosses printed on the back plate and
+takes M2.5 self-tapping screws (pilot `SELF_TAP_HOLE` = 2.2, pick it with
+`test_selftap_bosses.stl`). Machine screws go into the frame and foot-seat inserts.
 
 | Item | Qty | Where |
 |---|---|---|
-| M2.5 × 6 pan / cheese head (ISO 7045 / 1207) | 9 | back plate → frame inserts (3.1 mm in the insert) |
-| M2.5 × 10 pan / cheese head | 4 | board tray + back plate → frame inserts (2.1 mm in the insert) |
-| M2.5 × 6 | 0 | board → M-F standoffs (3.9 mm in); not needed with the board cover (the lid standoffs' studs hold the board) |
-| M2.5 × 8 | 4 | removable feet → seat inserts (from the foot's free end) |
-| M2.5 × 8 | 4 | board cover lid → lid standoffs |
-| M2.5 M-F hex standoff, 5 AF × 20 mm + 6 mm stud (stud ASSUMED) | 4 | lid standoffs, on top of the board: the stud goes through the board's hole into the lower standoff |
+| M2.5 × 6, machine screw, pan / cheese head (ISO 7045 / 1207) | 13 | back plate → frame inserts (3.1 mm in the insert) |
+| M2.5 × 30, self-tapping screw for plastics, pan head (e.g. PT / ST2.5 type) | 4 | lid → post → board → printed boss (5.1 mm in the boss); holds the lid and the board |
+| M2.5 × 8, machine screw (ISO 7045) | 4 | removable feet → seat inserts (from the foot's free end) |
 | M2.5 washer ISO 7089 (Ø6 × 0.5) | 21 | under every M2.5 head |
-| M4 × 16 (ISO 7045) | 4 | VESA 75: stand → back plate |
+| M4 × 16 (ISO 7045) | 4 | VESA 75: the printed stand → back plate (with your own VESA arm: use the arm's M4 screws, grip = arm + plate 2.4, the plate's M4 holes are through) |
 | M4 washer ISO 7089 (Ø9 × 0.8) | 8 | head side + nut side |
 | M4 hex nut ISO 4032 (7 AF × 3.2) | 4 | inside the stand frame |
-| M2.5 insert for ultrasonic / heat staking, 4 long, hole Ø3.6 | 25 | frame 13 + board tray seats 8 + foot seats 4 |
-| M2.5 M-F hex standoff, 5 AF × 5 mm + 6 mm stud (stud ASSUMED) | 4 | into the tray inserts; fit the 4 for the board in use; across corners ≤ 6.096 |
+| M2.5 insert for ultrasonic / heat staking, 4 long, hole Ø3.6 | 17 | frame 13 + foot seats 4 (the board bosses take no insert) |
+| Repair only: M2.5 heat-set insert, hole Ø3.6 | 0 | if a board boss's 2.2 pilot strips (about ten screw-ins in PETG): drill to Ø3.6, heat-set an insert, then a machine screw of the same length |
 | Dowel pin ISO 2338, Ø2 × 4 (ASSUMED) | 0 | frame lap joint (printed split frame only) |
 | Silicone bumper pad Ø10 × 3 (ASSUMED) | 0 | case feet seats (FEET_STYLE = "bumper") |
 | Wall screw for keyholes (head ≤ Ø8, shank ≤ Ø4.5) | 2 | only for wall mounting |
@@ -53,7 +53,6 @@ Process **molded**, material **PC/ABS** (ASSUMED default, `params.MATERIALS`). O
 | Display: JD-10054-V1-6pin (cover glass + touch + LCM) | 1 | see README Display |
 | Board: taishanpi_3m (params.BOARD; also supported: raspberry_pi_5, taishanpi_1m, driver_board) | 1 | one at a time |
 | VHB-type compliant tape for the glass | – | ADHESIVE_T TODO; see thermal note |
-| Threadlocker (medium) | – | M-F standoff studs in the tray inserts |
 
 Values marked ASSUMED or TODO are on the README "待验证" list. Check them against
 the parts you buy before ordering in quantity.

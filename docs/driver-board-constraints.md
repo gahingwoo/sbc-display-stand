@@ -8,7 +8,7 @@
 ## What the board does
 
 Portable-monitor mode of the case. The board replaces the development board on the same
-four standoffs, and:
+four printed bosses, and:
 
 - **USB-C, one cable**: video over DisplayPort Alt Mode, touch over USB 2.0, and power (USB PD
   or 5 V).
@@ -29,26 +29,29 @@ four standoffs, and:
 ## Fixed by the case
 
 - Raspberry Pi format: outline **85 × 56 mm**, four M2.5 holes on **58 × 49** at (3.5, 3.5),
-  (61.5, 3.5), (3.5, 52.5), (61.5, 52.5). These are the same standoffs as the dev boards.
-- M2.5 brass hex standoffs, 5 mm across flats (5.77 across
-  corners), 10 mm long. Keep **Ø6.1 mm** around every hole free on both sides.
+  (61.5, 3.5), (3.5, 52.5), (61.5, 52.5). These are the same bosses as the dev boards.
+- Printed bosses Ø6 mm, 10 mm tall, M2.5 self-tapping screws; the board
+  cover's posts (Ø6) stand on the top side. Keep **Ø6.1 mm** around every hole free on
+  both sides.
 - Mounted in **portrait**, component (top) side facing away from the display:
   - board X = 85 short edge **down** (towards the table);
   - board Y = 0 long edge towards the case's **outer edge** (right, front view);
   - board Y = 56 long edge towards the stand.
 - Bottom side: 10 mm to the back plate. Bottom-side FFC connectors ≤ 3.4 mm tall (FFC bend room).
+- Ribs 8 mm tall run under the board on the hole lines (58 × 49 ring): bottom-side parts
+  ≤ 2 mm anywhere; taller ones only where the ribs are notched (ask).
 
 ## Display connectors: same place as on the TaishanPi 3M (constraint)
 
 - **DSI**: 31-pin, 0.3 mm pitch, lower contact, ≤ 1.0 mm tall (e.g. AFE03-S31FMA-1H). It goes on
   the **bottom side**, centred at **(12.35, 53.52)** like TaishanPi FPC2,
   with the FFC entering from **+Y** (from the stand side). The pin-out follows the panel spec
-  (p.6–7). The 9.6 mm FFC from the LCM slot clears the nearest standoff by 1.23 mm, which
+  (p.6–7). The 9.6 mm FFC from the LCM slot clears the nearest boss by 1.11 mm, which
   is tight: confirm at assembly.
 - **Touch**: 6-pin, 0.5 mm pitch, ≤ 2.0 mm tall (e.g. AFC01-S06FCC-00). It goes on the **bottom
   side**, centred at **(3.09, 28.38)** like TaishanPi FPC3, with the
   FFC entering from **−X** (from above, front view). The 6P FFC extension from the touch
-  adapter is about 86 mm in plan (≤ TOUCH_EXT_LEN 100).
+  adapter is about 84 mm in plan (≤ TOUCH_EXT_LEN 100).
 - **BL_EN** pad: ASSUMED at (40, 20), bottom side. Any position that a 3-wire
   lead from the top of the case can reach works.
 
@@ -68,26 +71,26 @@ Allowed receptacle centre positions (mm along the edge, board coords, 1 mm grid)
 | Connector | Edge → direction on the case | Board side | Allowed centres | Main reasons elsewhere |
 |---|---|---|---|---|
 | usb_c | -y: long edge y = 0 -> case outer edge (right) | bottom | **none** | flat: rib, back_plate (53); hole keep-out (61.5, 3.5) (16) |
-| usb_c | -y: long edge y = 0 -> case outer edge (right) | top | 12–53, 70–80 | hole keep-out (61.5, 3.5) (16); outside the board (10) |
-| usb_c | +y: long edge y = 56 -> towards the stand / VESA (left) | bottom | **none** | flat: VESA seat (38); hole keep-out (61.5, 52.5) (16) |
-| usb_c | +y: long edge y = 56 -> towards the stand / VESA (left) | top | 12–19, 75–80 | standing: stand (39); hole keep-out (61.5, 52.5) (16) |
-| usb_c | +x: short edge x = 85 -> down (table) | bottom | 47–51 | flat: back_plate (42); outside the board (10) |
-| usb_c | +x: short edge x = 85 -> down (table) | top | 5–51 | outside the board (10) |
-| usb_c | -x: short edge x = 0 -> up (top of the case) | bottom | 12–19, 38–44 | J_TOUCH connector (16); outside the board (10) |
-| usb_c | -x: short edge x = 0 -> up (top of the case) | top | 12–44 | outside the board (10); hole keep-out (3.5, 3.5) (7) |
+| usb_c | -y: long edge y = 0 -> case outer edge (right) | top | 29–49 | flat: back_plate (32); hole keep-out (61.5, 3.5) (16) |
+| usb_c | +y: long edge y = 56 -> towards the stand / VESA (left) | bottom | **none** | flat: VESA seat (32); hole keep-out (61.5, 52.5) (16) |
+| usb_c | +y: long edge y = 56 -> towards the stand / VESA (left) | top | 15–19, 75–80 | standing: stand (33); hole keep-out (61.5, 52.5) (16) |
+| usb_c | +x: short edge x = 85 -> down (table) | bottom | **none** | flat: back_plate (47); outside the board (10) |
+| usb_c | +x: short edge x = 85 -> down (table) | top | 13–43 | flat: back_plate (16); outside the board (10) |
+| usb_c | -x: short edge x = 0 -> up (top of the case) | bottom | 15–19, 38–41 | J_TOUCH connector (16); outside the board (10) |
+| usb_c | -x: short edge x = 0 -> up (top of the case) | top | 15–41 | outside the board (10); hole keep-out (3.5, 3.5) (7) |
 | mini_hdmi | -y: long edge y = 0 -> case outer edge (right) | bottom | **none** | flat: rib, back_plate (49); hole keep-out (61.5, 3.5) (18) |
-| mini_hdmi | -y: long edge y = 0 -> case outer edge (right) | top | 13–52, 71–79 | hole keep-out (61.5, 3.5) (18); outside the board (12) |
-| mini_hdmi | +y: long edge y = 56 -> towards the stand / VESA (left) | bottom | **none** | flat: VESA seat (35); hole keep-out (61.5, 52.5) (18) |
-| mini_hdmi | +y: long edge y = 56 -> towards the stand / VESA (left) | top | 13–19, 76–79 | standing: stand (38); hole keep-out (61.5, 52.5) (18) |
-| mini_hdmi | +x: short edge x = 85 -> down (table) | bottom | 48–50 | flat: back_plate (42); outside the board (12) |
-| mini_hdmi | +x: short edge x = 85 -> down (table) | top | 6–50 | outside the board (12) |
-| mini_hdmi | -x: short edge x = 0 -> up (top of the case) | bottom | 13–18, 38–43 | J_TOUCH connector (18); outside the board (12) |
-| mini_hdmi | -x: short edge x = 0 -> up (top of the case) | top | 13–43 | outside the board (12); hole keep-out (3.5, 3.5) (7) |
+| mini_hdmi | -y: long edge y = 0 -> case outer edge (right) | top | 30–49 | flat: back_plate (29); hole keep-out (61.5, 3.5) (18) |
+| mini_hdmi | +y: long edge y = 56 -> towards the stand / VESA (left) | bottom | **none** | flat: VESA seat (31); hole keep-out (61.5, 52.5) (18) |
+| mini_hdmi | +y: long edge y = 56 -> towards the stand / VESA (left) | top | 15–19, 76–79 | standing: stand (34); hole keep-out (61.5, 52.5) (18) |
+| mini_hdmi | +x: short edge x = 85 -> down (table) | bottom | **none** | flat: back_plate (45); outside the board (12) |
+| mini_hdmi | +x: short edge x = 85 -> down (table) | top | 13–43 | flat: back_plate (14); outside the board (12) |
+| mini_hdmi | -x: short edge x = 0 -> up (top of the case) | bottom | 15–18, 38–41 | J_TOUCH connector (18); outside the board (12) |
+| mini_hdmi | -x: short edge x = 0 -> up (top of the case) | top | 15–41 | outside the board (12); hole keep-out (3.5, 3.5) (7) |
 
 ## Recommendation
 
 - Put **USB-C and mini HDMI on the Y = 0 long edge, top side**, facing the case's outer edge.
-  Allowed centres: USB-C x 12–53 or x 70–80, mini HDMI x 13–52 or x 71–79.
+  Allowed centres: USB-C x 29–49, mini HDMI x 30–49.
   Keep the two centres ≥ 16.7 mm apart. Current proposal: USB-C x 30,
   mini HDMI x 48.
 - **Bottom side on that edge**: the plugs would pass only ~0.1 mm over the back plate's edge
@@ -104,5 +107,5 @@ Allowed receptacle centre positions (mm along the edge, board coords, 1 mm grid)
 ## Not checked yet
 
 - Real connector parts, plug sizes and the bridge chip (all ASSUMED or to be chosen).
-- Heat of the bridge and backlight driver: the vents sit inside the standoff rectangle.
+- Heat of the bridge and backlight driver: the vents sit inside the boss rectangle.
 - Cable strain relief.

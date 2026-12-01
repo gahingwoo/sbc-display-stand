@@ -76,8 +76,6 @@ def report(C, R):
     out = []
     if P.MANUFACTURE == "cnc":
         parts = [("frame", C["frame"]), ("back_plate", C["back_plate"])]
-        if C.get("tray") is not None:
-            parts.append(("board_tray", C["tray"]))
         if C.get("cover") is not None:
             parts.append(("board_cover", C["cover"]))
         for name, part in parts:
@@ -87,8 +85,10 @@ def report(C, R):
             out.append((lvl, f"cnc {name}: {len(sharp)} sharp inside corner(s) along Z"
                         + (f" at {pts}" if sharp else "")
                         + f"; {len(small)} inside round(s) below CNC_TOOL_R {P.CNC_TOOL_R:g}"
-                        + (" -> left sharp: a relief would cut a tapped hole and a round would reach into the LCM "
-                           "(smaller cutter or hand finish there)" if sharp else "")))
+                        + ((" -> left sharp: a relief would cut a tapped hole and a round would reach into the LCM "
+                            "(smaller cutter or hand finish there)" if name == "frame" else
+                            " -> left sharp: the R1 round failed at the rib junctions and notches (smaller cutter, "
+                            "or simpler rib notches for a machined plate)") if sharp else "")))
         out.append(("OK", f"cnc: M2.5 tapped holes (tap drill {P.INSERT_HOLE_D:g}, {P.INSERT_LENGTH:g} deep thread) "
                           "instead of heat-set inserts; frame and back plate in one piece"))
     elif P.MANUFACTURE == "molded":
@@ -100,6 +100,15 @@ def report(C, R):
         out.append(("OK" if boss_wall <= P.MOLD_BOSS_WALL_MAX else "WARNING",
                     f"molded: insert boss wall = {boss_wall:.2f} x wall (rule <= {P.MOLD_BOSS_WALL_MAX:g}, "
                     "sink marks)"))
+        if P.HOLE_MODE == "selftap":
+            br = P.BOARD_RIB_T / wall
+            bw = (P.BOSS_PRINT_D - P.SELF_TAP_HOLE) / 2 / wall
+            out.append(("OK" if br <= P.MOLD_RIB_MAX else "WARNING",
+                        f"molded: board ribs {P.BOARD_RIB_T:g} = {br:.2f} x wall (rule <= {P.MOLD_RIB_MAX:g}; "
+                        f"owner range 0.6..0.8)"))
+            out.append(("OK" if bw <= P.MOLD_BOSS_WALL_MAX else "WARNING",
+                        f"molded: board boss wall {(P.BOSS_PRINT_D - P.SELF_TAP_HOLE) / 2:.2f} = {bw:.2f} x wall "
+                        f"(rule <= {P.MOLD_BOSS_WALL_MAX:g}, sink marks behind the bosses)"))
         out.append(("WARNING", "molded: draft angles are not modelled (TODO): every wall along the pull "
                                "direction needs ~1 deg before tooling"))
         out.append(("OK", "molded: one-piece frame and back plate; M2.5 inserts (ultrasonic / heat-staked)"))

@@ -184,6 +184,13 @@ TAISHANPI_1M_NATIVE = Board(
         Connector("FPC5", "exp39", _fpc270_bottom(1655.0, 591.149, -264.0, 263.8, -88.2, 61.0), "bottom",
                   "[1M-PCB] FPC5 39P 0.3 expansion (5V, GND, GPIO0_A5, GPIO0_C5); needs a breakout",
                   height=1.0, entry="+x", ffc_w=39 * 0.3 + 0.3),
+        # Tall bottom-side parts (the back plate's ribs stay clear under them).
+        # Footprint boxes from the same PCB (tools/build_viewer.lceda_board,
+        # native coords); heights ASSUMED from the package (no datasheet read).
+        Connector("CARD1", "bottom_part", (17.036, 55.728, 31.786, 70.228), "bottom",
+                  "[1M-PCB] CARD1 TF-SMD_TF-15-15, footprint; height ASSUMED", height=1.9),
+        Connector("H1", "bottom_part", (0.235, 23.050, 2.775, 52.260), "bottom",
+                  "[1M-PCB] H1 RK debug header, footprint; height ASSUMED (2.54 header)", height=8.5),
     ),
     standoff_h=P.STANDOFF_H,
     source="[1M-PCB] LCEDA Pro project LCSC TaishanPi Dev Board, exported 2026-11-30",
@@ -313,6 +320,14 @@ TAISHANPI_3M = Board(
         # (8.36, 49.70): VCC_3V3, pin 2/4 VCC5V0_SYS, pin 6 GND (Pi layout).
         Connector("U13", "header40", (32.489 - 24.130, 52.5 - 2.800, 32.489 + 24.130, 52.5 + 2.800),
                   "top", "LCEDA PCB v1.4 U13"),
+        # Tall bottom-side parts (the back plate's ribs stay clear under them).
+        # Footprint boxes from the same PCB (tools/build_viewer.lceda_board);
+        # heights ASSUMED from the package (no datasheet read).
+        Connector("CN1", "bottom_part", (57.911, 13.229, 66.111, 43.129), "bottom",
+                  "LCEDA PCB v1.4 CN1 PCI-SMD_52P-P0.80_1759547-1 (mini PCIe socket), footprint; height ASSUMED",
+                  height=5.2),
+        Connector("CARD3", "bottom_part", (0.764, 10.143, 19.064, 23.143), "bottom",
+                  "LCEDA PCB v1.4 CARD3 TF-SMD_MCS-204, footprint; height ASSUMED", height=1.9),
     ),
     standoff_h=P.STANDOFF_H,
     source="LCEDA Pro PCB v1.4 (board outline layer + M1..M4)",

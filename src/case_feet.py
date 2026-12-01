@@ -9,8 +9,7 @@ behind the case: the bay envelope (board top + BOARD_TOP_H) and every
 enabled board's cable plug + PLUG_BEND_SPACE (plug_envelope).
 
 Removable (owner decision): the case carries only a seat per foot, an M2.5
-heat-set insert in a FOOT_SEAT_H boss on the back plate, or straight in the
-board tray (TRAY_T thick). Each foot is a separate printed post
+heat-set insert in a FOOT_SEAT_H boss on the back plate. Each foot is a separate printed post
 (`case_foot`, 4 off, one STL), fixed by one M2.5 x FOOT_SCREW_L from its
 free end, the head sunk in a counterbore. Fit them to lie the case flat;
 take them off to stand it or hang it on the wall.
@@ -59,8 +58,7 @@ def feet_layout(L, boards=None):
     FOOT_GAP): the board bay, the outer-edge plug zone and the cables-down
     zone of the stand check (feet reach past the board), the stand footprint
     (+ WALL), the FPC slot collars, ribs, vents, keyholes (+ WALL), frame screw
-    heads and washers, the touch FPC run and adapter,  the back plate split; a foot is either fully on the board tray
-    (clear of its openings, inserts and screw pads) or fully off it; standing
+    heads and washers, the touch FPC run and adapter, the board ribs, the back plate split; standing
     on the stand, a foot must not be lower than the case's own bottom edge.
     The valid candidate nearest the quarter's outline corner is used."""
     import boards as B
@@ -76,7 +74,6 @@ def feet_layout(L, boards=None):
     z_post = z_table + pad  # end of the printed post
     ox0, oy0, ox1, oy1 = L["outline"]
     orr = L["outline_r"]
-    tray = L.get("tray")
     bx0, by0, bx1, by1 = L["bay"]
     reach = max(v[2] for v in P.PLUGS.values()) + P.PLUG_BEND_SPACE
     rects = [("board bay", L["bay"]),
@@ -87,6 +84,7 @@ def feet_layout(L, boards=None):
         rects.append(("stand footprint", S._grow(L["stand_rect"], P.WALL)))
     rects += [(f"{k} slot collar", c) for k, c in L["collars"].items()]
     rects += [("rib", rb) for rb in L["ribs"]] + [("vent", v) for v in L["vents"]]
+    # board ribs are no obstacle: board_mounts.cut_at_feet cuts them around the seats
     kr = P.KEYHOLE_HEAD_D / 2
     rects += [("keyhole", S._grow((x - kr, y - kr, x + kr, y + P.KEYHOLE_SLOT_L + kr), P.WALL))
               for x, y in L["keyholes"]]
@@ -107,22 +105,6 @@ def feet_layout(L, boards=None):
                 return n
         if (y - r) * math.sin(a) + z_table * math.cos(a) < ref:
             return "standing: lower than the case's bottom edge"
-        if tray:
-            tb = tray["box"]
-            on = tb[0] + r <= x <= tb[2] - r and tb[1] + r <= y <= tb[3] - r
-            if on:
-                for n, op in tray["openings"]:
-                    if S._rect_dist(x, y, op) < r + gp:
-                        return f"tray {n} opening"
-                for mx, my in tray["mounts"]:
-                    if math.hypot(x - mx, y - my) < r + tray["boss_r"]:
-                        return "tray insert"
-                for sx, sy in tray["supports"]:
-                    if math.hypot(x - sx, y - sy) < r + tray["pad_r"] + gp:
-                        return "tray screw"
-                return None
-            if S._rect_dist(x, y, tb) < r + gp:
-                return "tray edge"
         if abs(x - L["split_back"]) < r + gp:
             return "back plate split"
         return None
@@ -146,17 +128,14 @@ def feet_layout(L, boards=None):
         if best is None:
             raise AssertionError(f"case feet: no free spot in the quarter towards {corner}")
         x, y = best[1], best[2]
-        on_tray = bool(tray) and tray["box"][0] + r <= x <= tray["box"][2] - r and \
-            tray["box"][1] + r <= y <= tray["box"][3] - r
-        base = tray["z1"] if on_tray else -P.PLATE_T
-        feet.append({"x": x, "y": y, "host": "tray" if on_tray else "back_plate", "z_base": base})
+        feet.append({"x": x, "y": y, "host": "back_plate", "z_base": -P.PLATE_T})
     return {"feet": feet, "r": r, "z_table": z_table, "z_post": z_post, "pad": pad, "low": low, "z_low": z_low,
             "height": -P.PLATE_T - z_table, "why_not": why_not}
 
 
 def seat_z(f):
     """Display z of a foot's seat face (where the foot's base sits)."""
-    return -(P.PLATE_T + (P.TRAY_T if f["host"] == "tray" else P.FOOT_SEAT_H))
+    return -(P.PLATE_T + P.FOOT_SEAT_H)
 
 
 def foot_length(L):
@@ -164,7 +143,7 @@ def foot_length(L):
     F = L["feet"]
     lens = {round(seat_z(f) - F["z_post"], 6) for f in F["feet"]}
     if len(lens) != 1:
-        raise AssertionError(f"case feet: different foot lengths {sorted(lens)} (TRAY_T != FOOT_SEAT_H)")
+        raise AssertionError(f"case feet: different foot lengths {sorted(lens)}")
     return lens.pop()
 
 
@@ -177,7 +156,7 @@ def check_foot_screw(L):
         bad.append(f"FOOT_SCREW_L {P.FOOT_SCREW_L} not a standard length")
     if not P.INSERT_LENGTH / 2 <= eng <= P.INSERT_LENGTH:
         bad.append(f"foot screw engagement {eng:.1f} outside {P.INSERT_LENGTH / 2}..{P.INSERT_LENGTH}")
-    if seat_hole_depth() > min(P.FOOT_SEAT_H, P.TRAY_T) - 0.4:
+    if seat_hole_depth() > P.FOOT_SEAT_H - 0.4:
         bad.append("foot seat hole would break through into the case")
     if foot_length(L) - P.FOOT_FLOOR < P.SCREW_HEAD_K + P.WASHER_T + (P.BUMPER_SEAT_DEPTH if L["feet"]["pad"] else 0):
         bad.append("foot too short for the counterbore")
@@ -191,10 +170,8 @@ def seat_hole_depth():
 
 
 def add_feet(part, L, host, to_print=None):
-    """Add the foot SEATS of `host` ("back_plate" / "tray") to `part`: a boss
-    with an insert hole on the back plate, an insert hole in the tray.
-    Back plate: print coords (back view, outer face at z = PLATE_T, up);
-    tray: assembly coords (plate side at z1, outer face at z1 - TRAY_T)."""
+    """Add the foot SEATS to the back plate (print coords: back view, outer
+    face at z = PLATE_T, up): a boss with an insert hole."""
     F = L["feet"]
     r = F["r"]
     up = (Align.CENTER, Align.CENTER, Align.MIN)
@@ -203,13 +180,9 @@ def add_feet(part, L, host, to_print=None):
     for f in F["feet"]:
         if f["host"] != host:
             continue
-        if host == "back_plate":
-            x, z0 = S.to_back(f["x"]), P.PLATE_T
-            part += Pos(x, f["y"], z0) * Cylinder(r, P.FOOT_SEAT_H, align=up)
-            part -= Pos(x, f["y"], z0 + P.FOOT_SEAT_H - hd) * Cylinder(P.INSERT_HOLE_D / 2, hd + 1, align=up)
-        else:
-            zo = f["z_base"] - P.TRAY_T  # tray outer face
-            part -= Pos(f["x"], f["y"], zo - 1) * Cylinder(P.INSERT_HOLE_D / 2, hd + 1, align=up)
+        x, z0 = S.to_back(f["x"]), P.PLATE_T
+        part += Pos(x, f["y"], z0) * Cylinder(r, P.FOOT_SEAT_H, align=up)
+        part -= Pos(x, f["y"], z0 + P.FOOT_SEAT_H - hd) * Cylinder(P.INSERT_HOLE_D / 2, hd + 1, align=up)
     return part
 
 
@@ -249,9 +222,9 @@ def check_feet_flat(L, boards=None):
     touches the table. Asserts (returns problems, ok lines):
       - the bay envelope (board + BOARD_TOP_H) and every plug + bend space
         stay >= FOOT_MARGIN above the table;
-      - the frame, back plate, collars, ribs, rail, tray and every other case
-        feature stay above the foot ends (they are all within the slot collar
-        / tray / rib height of the plate);
+      - the frame, back plate, collars, ribs and every other case feature
+        stay above the foot ends (they are all within the slot collar / rib /
+        board boss height of the plate);
       - the centre of the display and the board bay centre lie inside the
         feet's support polygon with at least a foot radius to spare;
       - no foot sits on an FFC path (band + FFC_STANDOFF_CLEARANCE) or on a
@@ -265,8 +238,7 @@ def check_feet_flat(L, boards=None):
         gap = z - zt
         (ok if gap >= P.FOOT_MARGIN - 1e-9 else problems).append(
             f"flat on the feet: {what} {gap:.2f} mm above the table (min FOOT_MARGIN {P.FOOT_MARGIN:g})")
-    case_low = -(P.PLATE_T + max(collar_top(), P.RIB_H,
-                                 (P.TRAY_T if P.TRAY_ENABLED else 0.0)))
+    case_low = -(P.PLATE_T + max(collar_top(), P.RIB_H, P.BOARD_RIB_H))
     if case_low - zt < P.FOOT_MARGIN - 1e-9:
         problems.append(f"flat: a case feature is only {case_low - zt:.2f} mm above the table")
     pts = [(f["x"], f["y"]) for f in F["feet"]]

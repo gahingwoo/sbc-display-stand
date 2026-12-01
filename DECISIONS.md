@@ -646,3 +646,44 @@ of each section. Numbers come from `export.py` output unless noted.
     decision: keep the envelope boxes from the PCB projects. The page's
     flex cables are one blue (FPC_BLUE) so they don't read as the brass
     standoffs.
+86. **No board tray, no brass standoffs: printed bosses + ribs** (owner
+    feedback, 2026-12-01) — original: a printed board tray screwed to four
+    frame bosses, M2.5 M-F brass standoffs in its inserts, and a second set
+    of 20 mm M-F standoffs carrying the board cover (63–66, 78). Changed to
+    cut a printed part and the standoff sorting at assembly:
+    - Bosses printed with the back plate, Ø6 (`BOSS_PRINT_D`) × 10
+      (`STANDOFF_H`, the board does not move), R0.8 root fillet, blind
+      `SELF_TAP_HOLE` 2.2 pilot (cnc: tapped), one per hole of both sets
+      (58 × 49 and TaishanPi 1M). M2.5 self-tapping screws.
+    - Cost: a thread cut in PETG wears after about ten screw-ins. Repair: drill
+      to Ø3.6 and heat-set an M2.5 insert (the boss leaves 1.2 mm around it).
+      `test_selftap_bosses` (pilots 2.0 / 2.1 / 2.2 / 2.3, same boss and rib)
+      is printed first to fix `SELF_TAP_HOLE`.
+    - Ribs 1.6 × 8 (`board_mounts.rib_layout`): a ring through the 58 × 49
+      bosses, spokes from the 1M bosses to it, the ring's lines on to the
+      stand footprint, the edge rib and the plate edges, and one full-height
+      rib midway between the LCM slot collar and the right frame screws.
+      Notched 1 mm under every FFC path (DSI flat at ≥ 6.6 mm; the touch
+      extension rising from the adapter), under bottom-side parts (small
+      parts ≤ 2 mm ASSUMED anywhere under a board; 3M CN1 5.2, TF slots 1.9,
+      1M H1 8.5, heights ASSUMED, now in boards.py) and under cable plugs
+      (+ TABLE_CLEARANCE); cut where the touch extension is lower than 3 mm.
+      Where a rib meets a foot seat it stops one FOOT_GAP short of the foot
+      and passes under it at seat height.
+    - Deflection, the tray's load case and grillage method on the bay half of
+      the back plate (20 N on one board's bosses, pinned at the 8 frame
+      screws of that half, free edge at the split): 1.66 mm (TaishanPi 1M
+      set; 58 × 49 set 1.55), allowed 1.75. Same model without ribs 5.46;
+      old strip model of the plate alone 8.34. Rib height 6 / 7 gave 2.0 /
+      1.82 with the notches; the full-height rib beside the slot collar was
+      what brought it under the limit (the half bends as a strip between the
+      top and bottom screw rows).
+    - Board cover: the lid gets its four posts printed on (Ø6 × 18, on the
+      board's hole keep-outs); one M2.5 × 30 self-tapping screw per hole goes
+      through lid, post and board 5.1 mm into the boss and holds both. One lid
+      per hole set (`board_cover_58x49`, `board_cover_taishanpi_1m`).
+    - Counts (one build): printed pieces 11 → 10 (tray gone; frame 2, back
+      plate 2, stand, lid, 4 feet); brass standoffs 8 → 0; heat-set inserts
+      25 → 17 (frame 13, foot seats 4; the tray's 8 seats gone). Screws:
+      M2.5 × 6 machine (13, frame), M2.5 × 30 self-tapping (4, lid + board),
+      M2.5 × 8 machine (4, feet), M4 × 16 (4, VESA).

@@ -6,9 +6,9 @@
 What it does (the model's geometry is not touched)
   1. Builds the case and the stand with src/stand.py (build_display_case +
      build_stand) and takes every part in WORLD coordinates (to_world), as the
-     viewer does: frame and back plate halves, board tray, board cover, the
-     glass stack, the stand, the brass standoffs of the fitted board (tray ->
-     board, board -> cover lid), the fitted board (params.BOARD; the
+     viewer does: frame and back plate halves (board bosses and ribs printed
+     on), the board cover (lid with the fitted board's posts), the glass
+     stack, the stand, the fitted board (params.BOARD; the
      TaishanPi 3M is the simplified model from tools/build_viewer.py) and its
      DSI / touch cables. The case feet are not fitted (the case stands).
   2. Exports one uncompressed GLB per part (build123d export_gltf; one named
@@ -125,8 +125,6 @@ def assembly_parts():
                        (back_l.label, S.back_plate_to_assembly(back_l)),
                        (back_r.label, S.back_plate_to_assembly(back_r))):
         parts.append((pid, "petg", W(shape)))
-    if C.get("tray") is not None:
-        parts.append(("board_tray", "petg", W(C["tray"])))
     if C.get("cover") is not None:
         parts.append(("board_cover", "petg", W(C["cover"])))
     for d in C["dummy"]:
@@ -144,8 +142,7 @@ def assembly_parts():
     V.check_board_holes(L, board, D)
     own = [(x, y) for bb, x, y in L["board_holes"] if bb.name == board.name]
     pos = own or [(x, y) for bb, x, y in L["board_holes"] if bb.name == "bay"]
-    so, _ = V.standoffs(L, pos)
-    parts.append(("standoffs", "brass", W(so)))
+    # no standoffs: the bosses are on the back plate, the posts on the lid (C["cover"])
     names = {"taishanpi_3m": (V.bi("泰山派 3M (RK3576)", "TaishanPi 3M (RK3576)"), "t3m"),
              "taishanpi_1m": (V.bi("泰山派 1M (RK3566)", "TaishanPi 1M (RK3566)"), "t1m")}
     if board.name in names:

@@ -30,19 +30,21 @@
 | Opposite edge (u = 0) | USB-C, HDMI, other top-side connectors |
 
 The 1M doesn't use the Pi 58 × 49 pattern. It sits in the same bay, turned
-90°, at `TSPI1M_BAY_OFFSET` (5.5, 5.5), on its own four standoffs (M2.5 hex,
-the same length). The plate has holes for both sets; fit only the set for
-your board.
+90°, at `TSPI1M_BAY_OFFSET` (5.5, 5.5), on its own four bosses printed on the
+back plate (the same height, spokes to the rib ring). The plate has bosses for
+both sets; its board cover is `board_cover_taishanpi_1m` (posts on the 1M's
+holes).
 
 ## Checks (export.py, same as the 3M)
 
 | Check | Result |
 |---|---|
-| Standoffs vs the Pi pattern | ≥ 2 mount radii + WALL (asserted) |
-| Standoffs vs the panel's touch FPC run | ≥ 1.0 (asserted) |
-| Keep-out | pad Ø6.5 ≥ standoff 5.774 across corners: OK |
-| DSI FFC | 56.5 mm, nearest standoff 3.59 mm: clear |
-| Touch FFC (6P extension) | 63.0 mm, nearest standoff 5.44 mm: clear |
+| Bosses vs the Pi pattern | ≥ 2 boss radii + WALL (asserted) |
+| Bosses vs the panel's touch FPC run | ≥ 1.0 (asserted) |
+| Keep-out | pad Ø6.5 ≥ boss and lid post Ø6: OK |
+| DSI FFC | 56.5 mm, nearest boss 3.48 mm: clear |
+| Touch FFC (6P extension) | 63.0 mm, nearest boss 5.33 mm: clear |
+| Back plate deflection, 20 N on the 1M's bosses | 1.66 mm (allowed 1.75; governs) |
 
 ## Display connector: pin-for-pin check
 

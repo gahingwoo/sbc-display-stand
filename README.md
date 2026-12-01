@@ -10,7 +10,7 @@ Supported boards, one fitted at a time:
 | Board | Source | Status |
 |---|---|---|
 | TaishanPi 3M (RK3576) | vendor PCB v1.4 | DSI and touch FFC routes checked |
-| TaishanPi 1M (RK3566) | vendor PCB | on its own four standoffs in the same bay; DSI and touch checked ([notes](docs/taishanpi-1m.md)) |
+| TaishanPi 1M (RK3566) | vendor PCB | on its own four bosses in the same bay; DSI and touch checked ([notes](docs/taishanpi-1m.md)) |
 | Raspberry Pi 5 | official drawing RP-008347-DS-1 + official STEP | DSI through a 31P → 22P adapter and touch through a header breakout (both TODO); route reported, not final |
 | Display driver board | constraint proposal, not designed | placeholder ([constraints](docs/driver-board-constraints.md)) |
 
@@ -60,7 +60,7 @@ with `SBC_MANUFACTURE=cnc .venv/bin/python export.py`.
 | Process checks | bed fit, overhang ≤ 45° | inside corners vs `CNC_TOOL_R` (pockets get dog-bone reliefs, other inside corners are rounded; 2 frame corners stay sharp) | rib and boss walls; draft TODO |
 
 The material sets the mass, stiffness and expansion, so the tip-over,
-tray deflection and glass-gap checks run with it. The BOM goes to
+back plate deflection and glass-gap checks run with it. The BOM goes to
 `docs/BOM.md` (fdm) or `docs/BOM-<process>.md`.
 
 ## Display
@@ -76,13 +76,12 @@ it on the frame's ledge.
 | Part | What it does | Files |
 |---|---|---|
 | frame | Holds the glass in a recess. Open back, with M2.5 insert bosses in the 5 mm gap behind the LCM. | `frame.step`; `frame_left/right.stl` |
-| back plate | Screws to the frame from behind. Has two FPC slots, vents, two wall keyholes, a rail along the top edge for add-ons, and two foot seats. | `back_plate.step`; `back_plate_left/right.stl` |
-| board tray | Carries the board's standoffs. Lies on the back plate and is screwed through it into four frame bosses, so pressing on the board loads the frame. Has two of the foot seats. | `board_tray.step/.stl` |
+| back plate | Screws to the frame from behind. Has two FPC slots, vents, two wall keyholes, four foot seats, and the board bosses with their ribs printed on. | `back_plate.step`; `back_plate_left/right.stl` |
 | stand | Four-bar side profile on the back plate's VESA 75 pattern (M4 + nuts). Tilts the screen to `TILT_DEG` 70°. | `stand.step/.stl` |
-| board cover | Lid over the board, on a second set of 20 mm standoffs stacked on the board's own (their studs replace the board screws). Vent slots; the left and port sides stay open. | `board_cover.step/.stl` |
-| case_foot | Removable foot, ×4, screwed to a seat on the back plate or the tray. | `case_foot.step/.stl` |
+| board cover | Lid over the board with four posts printed on, standing on the board; one long self-tapping screw per hole holds lid and board. Vent slots; the left and port sides stay open. One file per hole set. | `board_cover_58x49`, `board_cover_taishanpi_1m` `.step/.stl` |
+| case_foot | Removable foot, ×4, screwed to a seat on the back plate. | `case_foot.step/.stl` |
 | assemblies | Case + glass stack; and the whole thing standing on the table. | `display_case_assembly.step`, `full_assembly.step` |
-| test pieces | `strip_test_c015/025/035` measure the glass gap; `corner_test_*` the corner fit; `back_plate_test` the hole pattern. | `.step` + `.stl` |
+| test pieces | `strip_test_c015/025/035` measure the glass gap; `corner_test_*` the corner fit; `test_selftap_bosses` picks the self-tap pilot (2.0 / 2.1 / 2.2 / 2.3); `back_plate_test` the hole pattern. | `.step` + `.stl` |
 
 STEP files are unsplit. STL files are split to fit the bed. The frame and
 back plate split at different X, so each half screws across the other's
@@ -103,25 +102,31 @@ the back plate gets a rib there instead.
 - **LCM slot.** It passes only the 9.6 mm 31P FFC. The panel's own FPC tail
   is 11.48 mm long, so its connector or adapter sits inside, on the LCM back.
 - **Touch slot.** The touch FPC (66.27 mm) comes through it and lies flat on
-  the board tray up to a 6P adapter. From there a 6P FFC extension goes to
+  the back plate up to a 6P adapter. From there a 6P FFC extension goes to
   the board.
 
 For every board, `board_connector_report()` checks:
 
-- no standoff under a bottom-side connector;
-- each FFC path stays ≥ `FFC_STANDOFF_CLEARANCE` (1.0 mm) from standoffs,
+- no boss under a bottom-side connector;
+- each FFC path stays ≥ `FFC_STANDOFF_CLEARANCE` (1.0 mm) from bosses,
   screw heads, ribs and collars.
 
-**Board bay and tray.** The bay is fixed: 57 × 85 in portrait, on the 58 × 49
-Pi pattern, one WALL to the right of the stand. USB and Ethernet face down;
-long-edge ports face the outer edge. Boards in another format (TaishanPi 1M)
-get their own standoff holes in the same bay (`boards.in_bay()`). Only the
-standoffs for the fitted board are installed.
+**Board bay and bosses.** The bay is fixed: 57 × 85 in portrait, on the
+58 × 49 Pi pattern, one WALL to the right of the stand. USB and Ethernet face
+down; long-edge ports face the outer edge. Boards in another format
+(TaishanPi 1M) get their own bosses in the same bay (`boards.in_bay()`).
 
-The tray is 5 mm thick. M2.5 male-female standoffs, 5 mm, screw into its
-inserts, so the board stays 10 mm off the back plate. No board screw is
-inside the case. Under 20 N on one board's standoffs the tray deflects
-**1.39 mm** (allowed 1.75, asserted).
+No tray and no brass standoffs: the bosses (Ø6, 10 mm tall, R0.8 root
+fillet) are printed with the back plate, and the board takes M2.5
+self-tapping screws in a blind 2.2 mm pilot (`SELF_TAP_HOLE`, pick it with
+the test print). The plate's inner face stays closed. A stripped pilot is
+repaired with a heat-set insert (the boss leaves 1.2 mm around a Ø3.6 hole).
+Ribs 1.6 × 8 mm join the bosses in a ring and run on to the stand, the edge
+rib and the plate edges, plus one full-height rib beside the LCM slot. They
+are notched 1 mm under every FFC path, bottom-side part and plug, and cut
+where the touch extension starts low (`board_mounts.py`). Under 20 N on one
+board's bosses the plate deflects **1.66 mm** (allowed 1.75, asserted; the
+same model without ribs: 5.5 mm).
 
 **Stand.** It is printed on its side, with teardrop M4 holes and the nuts on
 the stand side.
@@ -133,34 +138,37 @@ the stand side.
 - The stand keeps clear of the board, its cables and the outer-edge plugs.
 
 **Case feet (removable).** Four screw-on feet let the case lie flat on its
-back with the board plugged in. They reach 39.4 mm: the board cover's lid plus 3 mm. Asserted: no board, plug or plug
+back with the board plugged in. They reach 37.4 mm: the board cover's lid plus 3 mm. Asserted: no board, plug or plug
 bend space comes within 3 mm of the table. The case keeps only the seats, M2.5
-inserts in a 5 mm boss on the back plate or in the tray. Each foot is a
-separate 34.4 mm post (`case_foot`, ×4) held by an M2.5 × 8 from its free
+inserts in a 5 mm boss on the back plate (ribs stop at the seat and pass
+under the foot at seat height). Each foot is a
+separate 32.4 mm post (`case_foot`, ×4) held by an M2.5 × 8 from its free
 end. Fit them to lie the case flat; take them off to stand it or hang it on
 the wall. `FEET_STYLE` "bumper" adds a seat for a silicone pad over the
 screw head.
 
-**Board cover.** A 4.8 mm lid sits on the board's standoffs: a second M-F
-standoff (20 mm, the shortest common length clearing `BOARD_TOP_H` + 1)
-goes on top of the board, its stud through the board's hole into the lower
-standoff, and the lid screws onto it (M2.5 × 8). A press on the lid goes
-down the standoffs into the tray, not into the board. The lid has holes for
-every board's set and a cut-out at the right keyhole. The left side (stand,
-DSI FFC) and the port sides stay open; per-board side panels are a later
-`io_panel`.
+**Board cover.** A 4.8 mm lid with four Ø6 × 18 posts printed on its
+underside (`BOARD_TOP_H` + 1). The posts stand on the board's hole
+keep-outs; an M2.5 × 30 self-tapping screw goes through lid, post and board
+5.1 mm into the boss and holds both. A press on the lid goes down the posts
+into the bosses, not into the board. The posts follow one hole set, so there
+are two lids: 58 × 49 and TaishanPi 1M. Cut-out at the right keyhole. The
+left side (stand, DSI FFC) and the port sides stay open; per-board side
+panels are a later `io_panel`.
 
 **Wall mounting.** Two keyholes, 150 mm apart (ASSUMED sizes). The screw
 head passes into the gap behind the LCM, and its clearance is asserted.
-Take the feet off first; the 5 mm seats and tray then set the wall gap.
+Take the feet off first; the 10 mm board bosses and the ribs then set the wall gap.
 
 **Screws.** M2.5 everywhere except VESA, which is M4. Every head gets a washer.
+Machine screws go into heat-set inserts, self-tapping screws into printed bosses.
 
 | Screw | Where | Check |
 |---|---|---|
-| M2.5 × 6 | back plate → frame insert | 3.1 mm in a 4 mm insert |
-| M2.5 × 10 | tray + plate → frame insert (4 corners) | 2.1 mm in, asserted 2–4 |
-| M2.5 × 6 | board → M-F standoff | 3.9 mm in |
+| M2.5 × 6 machine | back plate → frame insert (13) | 3.1 mm in a 4 mm insert |
+| M2.5 × 30 self-tapping | lid → post → board → boss (4) | 5.1 mm in, asserted ≥ 2 d |
+| (M2.5 × 8 self-tapping) | board → boss, without the cover | 5.9 mm in |
+| M2.5 × 8 machine | foot → seat insert (4) | 2.7 mm in |
 | M4 × 16 + nut | stand → back plate (VESA 75) | grip + nut, asserted |
 
 **Driver board.** The same case can become a portable monitor:
@@ -173,15 +181,15 @@ Take the feet off first; the 5 mm seats and tray then set the wall gap.
 ## Assembly
 
 1. Press the M2.5 heat-set inserts into the frame bosses (from the back)
-   and the tray seats.
+   and the four foot seats.
 2. Stick the glass into the frame recess, from the front.
 3. From behind, plug the FFCs into the LCM-side adapter and the touch FPC,
    and pass them through the slots.
-4. Screw the back plate halves to the frame. Then fit the tray with its four
-   M2.5 × 10 screws; these replace four of the M2.5 × 6 screws. Lay the
-   touch FPC on the tray and screw in the four standoffs for your board.
-   Put the board on, screw the four 20 mm lid standoffs through its holes,
-   and screw the lid on.
+4. Screw the back plate halves to the frame (M2.5 × 6). Lay the touch FPC
+   on the plate, plug in the FFCs, put the board on its four bosses, put
+   the lid on it (posts on the board's holes) and drive the four M2.5 × 30
+   self-tapping screws through lid and board into the bosses. Turn them in
+   gently: the thread is cut in the plastic.
 5. Bolt the stand to the VESA holes (M4 × 16, washers, nuts). To lie the
    case flat instead, take the stand off and screw on the four feet.
 
@@ -203,7 +211,7 @@ Nothing is guessed. Every value is one of:
 | `src/params.py` | every dimension |
 | `src/boards.py` | board definitions, with sources |
 | `src/stand.py` | case, stand and their checks |
-| `src/board_tray.py`, `src/case_feet.py` | tray and feet |
+| `src/board_mounts.py`, `src/board_cover.py`, `src/case_feet.py` | board bosses + ribs, cover, feet |
 | `export.py` | builds and checks the core, writes `out/` |
 | `tools/` | BOM, previews, print pack, driver constraints, `.epro2` reader |
 | `addons/` | optional add-ons, see below |
@@ -226,7 +234,7 @@ Check these on real parts before printing more than one sample.
 **FFC and connectors**
 
 - `FPC_MIN_BEND_R` 3.0 is ASSUMED.
-- TaishanPi FPC2: its FFC passes 1.23 mm from the board's own standoff.
+- TaishanPi FPC2: its FFC passes 1.11 mm from the board's own boss.
   Confirm at assembly.
 - The 31P connector or adapter on the LCM back, and the 6P touch adapter,
   are not chosen yet. The touch adapter must be ≤ 4 mm tall (5 mm under the
@@ -241,9 +249,13 @@ Check these on real parts before printing more than one sample.
 
 - `PRINT_E`, the masses and the CTEs are ASSUMED. Press 20 N on a mounted
   board and measure the deflection.
-- The tray screws engage only 2.1 mm of the insert.
-- The M-F standoff stud is 6 mm (ASSUMED), and `STANDOFF_HEX_AF` is 5.0:
-  check the parts you buy.
+- `SELF_TAP_HOLE` 2.2: print `test_selftap_bosses` and pick the pilot.
+  The M2.5 × 30 self-tapping screw length (`SELF_TAP_LENGTHS`) is ASSUMED
+  available: check the supplier. PETG threads wear after about ten
+  screw-ins; then use a heat-set insert.
+- The ribs leave 2 mm under the board (1 mm under any part ≤ 2 mm,
+  `BOARD_BOTTOM_PARTS_H` ASSUMED); taller bottom-side parts (3M CN1 5.2,
+  TF slots 1.9, 1M H1 8.5, heights ASSUMED) get notches.
 - `BOARD_TOP_H` 17 sets the foot height. The TaishanPi 3M's stacked USB is
   19.56 mm tall per its 3D model: check.
 - Keyholes, dowels, vents, plug overmolds and bumper pads are ASSUMED.
@@ -252,7 +264,7 @@ Check these on real parts before printing more than one sample.
 **Boards**
 
 - Raspberry Pi 5: its MIPI connectors span a mounting-hole row, so the
-  22P FFC passes a corner standoff. The route stays a warning until the
+  22P FFC passes a corner boss. The route stays a warning until the
   31P → 22P adapter is chosen. The hole keep-out isn't dimensioned (TODO).
 - Driver board: every connector position is a proposal.
 
