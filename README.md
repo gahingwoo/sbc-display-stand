@@ -65,10 +65,11 @@ back plate deflection and glass-gap checks run with it. The BOM goes to
 
 ## Display
 
-The display is the touch module **JD-10054-V1-6pin**: cover glass and touch
-sensor laminated onto the CC10128007-31C LCM (800 × 1280, ILI9881C).
-Dimensions come from the vendor drawing `JD-101054-V6翻盖.dwg` and the LCM
-spec. The module has no screw holes: tape on the glass's rear border holds
+The display is a 10.1" MIPI-DSI touch module: cover glass and touch sensor
+laminated onto the LCM. Dimensions come from the vendor's drawing and the
+LCM spec (supplied privately, not in the repo). The panel is a bare module
+without a backlight driver: the backlight needs an external constant-current
+driver. The module has no screw holes: tape on the glass's rear border holds
 it on the frame's ledge.
 
 ## Core parts
@@ -246,11 +247,11 @@ Check these on real parts before printing more than one sample.
 - The 31P connector or adapter on the LCM back, and the 6P touch adapter,
   are not chosen yet. The touch adapter must be ≤ 4 mm tall (5 mm under the
   board).
-- Panel VDDIO: the spec allows 1.7–3.6 V; the 3M and the 1M both give 3.3 V
-  (I/O domains confirmed in the SoC pin-out tables).
-- Backlight: both TaishanPi boards drive about 111 mA (SY7201, 0.2 V / 1.8 Ω);
-  the panel is rated 140 mA typ. That is safe but about 20 % dimmer; see
-  docs/taishanpi-1m.md.
+- Panel supply and reset levels: both TaishanPi boards supply them at 3.3 V,
+  checked against the panel spec (I/O domains confirmed in the SoC pin-out
+  tables).
+- Backlight: both TaishanPi boards set their LED current below the panel's
+  rated current: safe but dimmer than rated; see docs/taishanpi-1m.md.
 
 **Mechanics**
 

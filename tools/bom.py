@@ -125,7 +125,7 @@ def main():
         cables.append(("6P 0.5 mm FFC → 2.54 mm header breakout (TODO: pick part)", 1,
                        f"{sel.name} {touch.name}: 3V3, SDA, SCL, GND, INT, RST"))
     elec = [
-        ("Display: JD-10054-V1-6pin (cover glass + touch + LCM)", 1, "see README Display"),
+        ("Display: 10.1\" MIPI-DSI touch module (cover glass + touch + LCM)", 1, "see README Display"),
         (f"Board: {B.selected().name} (params.BOARD; also supported: "
          + ", ".join(b.name for b in B.ENABLED_BOARDS if b is not B.selected()) + ")", 1, "one at a time"),
         ("VHB-type compliant tape for the glass", "–", "ADHESIVE_T TODO; see thermal note"),

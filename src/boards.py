@@ -139,7 +139,7 @@ RASPBERRY_PI_5 = Board(
 #     FPC2 "FPC-SMD_P0.30-31P_FGS-XJ-H1.0" (1658.685, 2217.5) mil, shape x -216.6..357.1,
 #       y -173.7..62.9 mil. Pins (net names): 1-3 LED+, 4 NC, 5-8 LED-, 9-10 GND,
 #       11/12 D2P/N, 14/15 D1P/N, 17/18 CLKP/N, 20/21 D0P/N, 23/24 D3P/N, 27 RESET,
-#       29-31 VCC_3V3 = pin-for-pin the panel's 31P table ([SPEC] p.6-7) and the 3M's FPC2.
+#       29-31 VCC_3V3 = pin-for-pin the panel's 31P pinout (checked against the panel spec) and the 3M's FPC2.
 #     FPC3 "FPC-SMD_AFC01-S06FCC-00" (6P 0.5, touch) (1600.1175, 1827.5) mil, shape
 #       x +/-145.7, y -173.6..59.1. Pins: TP_RST, VCC_3V3, GND, TP_INT, I2C1_SDA, I2C1_SCL (= 3M order).
 #     FPC1 "FPC-SMD_30P-P0.50_XUNPU_FPC-05F-30PH20" (CSI 4-lane camera) (1612.3295, 1265) mil,
@@ -281,7 +281,7 @@ TAISHANPI_3M = Board(
     #   FPC2 "FPC-SMD_P0.30-31P_FGS-XJ-H1.0", bottom layer, angle 0, centre
     #     (486.38, 2100.24) mil = (12.354, 53.346) mm; shape outline x +/-216.6,
     #     y -76.9..62.9 mil. Pins: MIPI_DPHY_DSI_TX_D0..D3/CLK, LED+/-, RESET,
-    #     VCC_3V3 = pin-for-pin the display's 31-pin FPC ([SPEC] p.6-7).
+    #     VCC_3V3 = pin-for-pin the display's 31-pin FPC (checked against the panel spec).
     #   FPC3 "FPC-SMD_AFC01-S06FCC-00" (6P), bottom layer, angle 90, centre
     #     (4.541, 28.379) mm; shape x +/-145.7, y -173.6..59.1 mil.
     # Bottom-side placement in this file = footprint mirrored in Y (y -> -y),

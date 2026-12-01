@@ -54,7 +54,8 @@
   #tip, #note { position: absolute; z-index: 2; inset-block-start: 0; inset-inline-start: 0; }
   #tip { pointer-events: none; }
   #note { z-index: 4; --pf-v6-c-popover--MinWidth: min(16rem, calc(100% - 1rem)); --pf-v6-c-popover--MaxWidth: min(22rem, calc(100% - 1rem)); }
-  #tip[hidden], #note[hidden], #notice[hidden], #downloads[hidden], .pf-v6-c-card__expandable-content[hidden] { display: none; }
+  #tip[hidden], #note[hidden], #notice[hidden], #board-alert[hidden], #downloads[hidden], .pf-v6-c-card__expandable-content[hidden] { display: none; }
+  #board-alert { margin-block-end: var(--pf-t--global--spacer--md); }
   /* annotation points: a PatternFly badge in a plain button, placed from the model data (manifest.hotspots) */
   .hotspot { position: absolute; z-index: 1; inset-block-start: 0; inset-inline-start: 0; translate: -50% -50%; }
   .hotspot.away { visibility: hidden; }
@@ -172,6 +173,12 @@
                   </div>
                 </div>
                 <div class="pf-v6-c-card__body">
+                  <div class="pf-v6-c-alert pf-m-info pf-m-inline pf-m-plain" id="board-alert" hidden>
+                    <div class="pf-v6-c-alert__icon">
+                      <svg class="pf-v6-svg" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true" role="img" width="1em" height="1em"><path d="M256 8C119.043 8 8 119.083 8 256c0 136.997 111.043 248 248 248s248-111.003 248-248C504 119.083 392.957 8 256 8zm0 110c23.196 0 42 18.804 42 42s-18.804 42-42 42-42-18.804-42-42 18.804-42 42-42zm56 254c0 6.627-5.373 12-12 12h-88c-6.627 0-12-5.373-12-12v-24c0-6.627 5.373-12 12-12h12v-64h-12c-6.627 0-12-5.373-12-12v-24c0-6.627 5.373-12 12-12h64c6.627 0 12 5.373 12 12v100h12c6.627 0 12 5.373 12 12v24z"></path></svg>
+                    </div>
+                    <p class="pf-v6-c-alert__title" id="board-alert-text"></p>
+                  </div>
                   <div id="stage">
                     <div class="pf-v6-c-tooltip pf-m-bottom" role="tooltip" id="tip" hidden>
                       <div class="pf-v6-c-tooltip__arrow"></div>
@@ -616,13 +623,15 @@ let zoomOn = false;
 function setHint() { hintEl.textContent = t(pending ? "hintLoad" : zoomOn ? "hintZoom" : "hintIdle"); }
 relang.push(setHint);
 
+// every asset URL carries the build's commit: a new deploy is never served from the browser cache
+const VQ = "?v=" + encodeURIComponent((M.build && M.build.commit) || "dev");
 function loadFile(key, fallbackUnit = { label: key }) {
   if (files[key]) return files[key].promise;
   const entry = (files[key] = { group: new THREE.Group(), units: [] });
   entry.group.name = key;
   scene.add(entry.group);
   pending++; setHint();
-  entry.promise = loader.loadAsync(M.files[key].file).then((gltf) => {
+  entry.promise = loader.loadAsync(M.files[key].file + VQ).then((gltf) => {
     entry.group.add(gltf.scene);
     entry.group.updateMatrixWorld(true);
     const unitOf = new Map();
@@ -674,6 +683,10 @@ function row(term, text) {
     esc(text) + "</div></dd></div>";
 }
 function renderSources(b) {
+  // a board-specific notice right under the board buttons (e.g. the Pi 5 needs the driver board)
+  const al = b.alert ? L(b.alert) : "";
+  $("board-alert").hidden = !al;
+  $("board-alert-text").textContent = al;
   const mb = Object.values(M.files).reduce((s, f) => s + f.bytes, 0) / 1048576;
   $("board-list").innerHTML = row(t("rowBoard"), L(b.label)) + row(t("rowKind"), t("kind")[b.kind] || b.kind) +
     row(t("rowSource"), L(b.source)) + (L(b.note) ? row(t("rowNote"), L(b.note)) : "");
@@ -1176,11 +1189,11 @@ function renderDownloads(d) {
     "<div class=\"pf-v6-c-data-list__cell pf-m-flex-2\">" + esc(t("dl")[f.what] || "") + "</div>" +
     "<div class=\"pf-v6-c-data-list__cell pf-m-no-fill\">" + (f.bytes / 1e6).toFixed(1) + " MB</div></div>" +
     "<div class=\"pf-v6-c-data-list__item-action\"><a class=\"pf-v6-c-button pf-m-secondary\" href=\"downloads/" +
-    encodeURIComponent(f.name) + "\" download><span class=\"pf-v6-c-button__text\">" + esc(t("download")) +
+    encodeURIComponent(f.name) + "?v=" + encodeURIComponent(d.commit || "") + "\" download=\"" + esc(f.name) + "\"><span class=\"pf-v6-c-button__text\">" + esc(t("download")) +
     "</span></a></div></div></li>").join("");
   $("download-meta").textContent = t("dlMeta")(d);
 }
-fetch("downloads/downloads.json").then((r) => (r.ok ? r.json() : null)).then((d) => {
+fetch("downloads/downloads.json" + VQ, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((d) => {
   if (!d || !Array.isArray(d.files) || !d.files.length) return;
   renderDownloads(d);
   relang.push(() => renderDownloads(d));

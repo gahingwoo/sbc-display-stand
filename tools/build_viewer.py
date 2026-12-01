@@ -248,14 +248,26 @@ def mat(location):
 
 
 # Raspberry Pi 5 in v1: through the driver board (HDMI -> DSI), not its own DSI port (DECISIONS 91, 92).
-PI5_NEEDS_DRIVER = {"note": lambda rest: bi(
-    "需配驱动板：v1 里树莓派 5 用 HDMI 接驱动板（HDMI 转 DSI）带屏。这块屏是裸 OLB 模组，31P 直出背光 LED+/LED−"
-    "（约 12 V、140 mA 恒流）和复位脚，树莓派 5 的 22P DSI 口没有背光供电和复位，不能直接插；原生 DSI 要一块转接板，"
-    "以后作为附件。" + ("" if not rest["zh"] else rest["zh"]),
-    "Needs the driver board: in v1 the Raspberry Pi 5 drives the panel over HDMI through the driver board "
-    "(HDMI -> DSI). The panel is a bare OLB module whose 31P tail carries the backlight LED+/LED- (about 12 V, "
-    "140 mA constant current) and reset; the Pi 5's 22P DSI port has neither backlight supply nor reset, so it "
-    "cannot plug in directly; native DSI needs an adapter board, a later add-on. " + rest["en"])}
+# Shown next to the board buttons when the Pi 5 is picked. No panel figures: the spec is private.
+PI5_ALERT = bi("需配驱动板。屏为裸模组，不带背光驱动，背光需外部恒流驱动；树莓派 5 的 DSI 口不提供背光供电和复位，"
+               "所以 v1 需配驱动板（HDMI 接入）。",
+               "Needs the driver board. The panel is a bare module without a backlight driver: the backlight needs an "
+               "external constant-current driver. The Raspberry Pi 5's DSI port provides neither backlight supply nor "
+               "reset, so in v1 the Pi needs the driver board (over HDMI).")
+
+
+def build_commit():
+    """HEAD's short hash, "+dirty" with uncommitted changes in tracked files.
+    The page puts it on every asset URL (?v=) so a deploy is never served
+    from the browser cache; build_downloads checks it matches its stamp."""
+    import subprocess
+    try:
+        head = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], text=True).strip()
+        dirty = subprocess.check_output(["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=no"],
+                                        text=True).strip()
+    except Exception:  # noqa: BLE001
+        return "dev"
+    return head + ("+dirty" if dirty else "")
 
 
 def bay_to_display(L):
@@ -1611,7 +1623,7 @@ def build(tmp, t_start, finish=FRAME_FINISH):
         check_board_holes(L, board, D)
         manifest["boards"].append({
             "id": bid or board.name, "label": label, "kind": kind, "source": source, "file": file_key,
-            "note": note or bi("", ""),
+            "note": note or bi("", ""), "alert": PI5_ALERT if board.name == "raspberry_pi_5" else None,
             "standoffs": f"standoffs_{board.name}" if board.name in sets else "standoffs_bay",
             "explode": board_ex})
 
@@ -1671,10 +1683,9 @@ def build(tmp, t_start, finish=FRAME_FINISH):
                      f"{PI5_STEP['sha256'][:16]}…, {PI5_STEP['licence']}). Mesh simplified from {t0} to {t1} triangles; "
                      "colours from the STEP."),
                   "board_raspberry_pi_5",
-                  note=PI5_NEEDS_DRIVER["note"](
-                      bi("官方模型仅供外观和装配参考，不保证精度（MIT 许可，见同目录 LICENSE-raspberry-pi-5-step.txt）",
-                         "The official model is for appearance and fit reference only; accuracy is not guaranteed "
-                         "(MIT licence, see LICENSE-raspberry-pi-5-step.txt in the same folder)")),
+                  note=bi("官方模型仅供外观和装配参考，不保证精度（MIT 许可，见同目录 LICENSE-raspberry-pi-5-step.txt）",
+                          "The official model is for appearance and fit reference only; accuracy is not guaranteed "
+                          "(MIT licence, see LICENSE-raspberry-pi-5-step.txt in the same folder)"),
                   bid="raspberry_pi_5")
         manifest["pi5_step"] = {k: str(v) for k, v in PI5_STEP.items() if k != "path"}
     except Exception as e:  # noqa: BLE001
@@ -1683,7 +1694,7 @@ def build(tmp, t_start, finish=FRAME_FINISH):
                     bi(f"官方 STEP 不可用（{e}）：只画 boards.py 的外形",
                        f"Official STEP unavailable ({e}): only the outline from boards.py is drawn"),
                     bid="raspberry_pi_5")
-        manifest["boards"][-1]["note"] = PI5_NEEDS_DRIVER["note"](bi("", ""))
+        pass
 
     placeholder(B.DRIVER_BOARD, "drv", bi("驱动板（未设计）", "Driver board (not designed yet)"),
                 bi("驱动板还没设计：boards.DRIVER_BOARD 的外形、孔位和接口约束位置（docs/driver-board-constraints.md），"
@@ -1784,7 +1795,7 @@ def build(tmp, t_start, finish=FRAME_FINISH):
     ]
     manifest["build"] = {"three": THREE_VERSION, "gltfpack": GLTFPACK_VERSION, "patternfly": PF_VERSION,
                          "date": time.strftime("%Y-%m-%d"), "standoff_h": so_h,
-                         "tray": False}
+                         "tray": False, "commit": build_commit()}
     write_page(manifest)
     lic = REF / "rpi5" / "step" / "LICENSE.txt"  # the Pi 5 STEP's MIT licence ships next to its model
     if lic.exists():

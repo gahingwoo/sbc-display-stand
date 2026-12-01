@@ -48,55 +48,22 @@ holes).
 
 ## Display connector: pin-for-pin check
 
-Panel: CC10128007-31C spec V0.0, p.6–7, "4. Interface connection", FH26 or
-compatible. Board: 1M FPC2 net names.
-
-| Pin | Panel | 1M FPC2 net | Match |
-|---|---|---|---|
-| 1–3 | LED+ | MIPI_DSI_VCC_LED+ | yes |
-| 4 | NC | (no net) | yes |
-| 5–8 | LED− | MIPI_DSI_VCC_LED− | yes |
-| 9, 10 | GND | GND | yes |
-| 11 / 12 | MIPI_2P / 2N | MIPI_DSI_2P / 2N | yes |
-| 13 | GND | GND | yes |
-| 14 / 15 | MIPI_1P / 1N | MIPI_DSI_1P / 1N | yes |
-| 16 | GND | GND | yes |
-| 17 / 18 | CLKP / CLKN | MIPI_DSI_CLKP / CLKN | yes |
-| 19 | GND | GND | yes |
-| 20 / 21 | MIPI_0P / 0N | MIPI_DSI_0P / 0N | yes |
-| 22 | GND | GND | yes |
-| 23 / 24 | MIPI_3P / 3N | MIPI_DSI_3P / 3N | yes |
-| 25 | GND | GND | yes |
-| 26 | NC | (no net) | yes |
-| 27 | RESET | MIPI_DSI_RESET (RK3566 ball AP4) | yes, see the level below |
-| 28 | NC | (no net) | yes |
-| 29 | VDDIO (1.7–3.6 V) | VCC_3V3 | yes, supplied at 3.3 V (see below) |
-| 30, 31 | VDD 3.3 V | VCC_3V3 | yes |
-
-The pin order is the same as the TaishanPi 3M FPC2. The touch FPC3 order is
+The 1M's FPC2 (31P) was checked pin by pin against the panel's 31P pinout
+(panel spec, supplied privately; the table is kept outside the repo). The
+pin order is the same as the TaishanPi 3M FPC2. The touch FPC3 order is
 also the same as the 3M: TP_RST, VCC_3V3, GND, TP_INT, SDA, SCL.
 
 **Result: pin-for-pin compatible.**
 
-## VDDIO and RESET level (3M vs 1M vs panel)
-
-**Panel** (CC10128007-31C spec V0.0, the only revision; one part number in
-the spec, no order variants listed):
-
-- p.5, 3.1: `VDDIO` operating range **1.7 – 3.6 V**, typ. "1.8/3.3". Absolute
-  maximum 3.6 V.
-- p.7, NOTE 1 / NOTE 2: RESET high level is 1.8 V with VDDIO = 1.8 V, or
-  3.3 V with VDDIO = 3.3 V. These are two ways to supply the same panel, not
-  two part numbers.
-- p.5: VIH = 0.7 × VDD, so RESET must reach the VDDIO level.
+## Supply and RESET level (3M vs 1M)
 
 **Boards** (vendor PCBs, net names and the supply of the RESET ball's I/O
 domain):
 
 | | TaishanPi 3M | TaishanPi 1M |
 |---|---|---|
-| FPC2 pin 29 (VDDIO) and 30–31 (VDD) | `VCC_3V3_S3` | `VCC_3V3` |
-| RESET (pin 27) from | RK3576 ball A19 = GPIO2_B4 | RK3566 ball AP4 = GPIO3_C1 |
+| Panel supply pins on FPC2 | `VCC_3V3_S3` | `VCC_3V3` |
+| RESET from | RK3576 ball A19 = GPIO2_B4 | RK3566 ball AP4 = GPIO3_C1 |
 | RESET I/O domain supply | `VCCIO4_VCC` (ball 2A7) = `VCC_3V3_S0` | `VCCIO5` (balls 1N5 / 1N6) = `VCC_3V3` via 0 Ω R30 |
 | RESET level | 3.3 V | 3.3 V |
 
@@ -105,11 +72,11 @@ in the same symbol part as that VCCIO supply pin. Voltages are as the net
 names say; no regulator feedback was traced. The GPIO → VCCIO mapping is
 confirmed (see below).
 
-**Conclusion.** Both boards drive the panel the same way: VDDIO 3.3 V and
-RESET 3.3 V. That is inside the panel's range, and it's the NOTE 2 case. So
-one panel, no level shifter, and both boards are supported. (On the 3M,
-VDDIO is on the standby rail S3 and RESET on S0. In suspend RESET goes low
-while VDDIO stays up, which holds the panel in reset; that's harmless.)
+**Conclusion.** Both boards drive the panel the same way, supply and RESET at
+3.3 V, which the panel spec allows. So one panel, no level shifter, and both
+boards are supported. (On the 3M the supply is on the standby rail S3 and
+RESET on S0. In suspend RESET goes low while the supply stays up, which
+holds the panel in reset; that's harmless.)
 
 ## Backlight current (checked)
 
@@ -126,11 +93,10 @@ rules).
 | R95 ‖ R96 | 1.80 Ω | 1.80 Ω |
 | I_LED = V_FB / R (V_FB 0.200 V typ., 0.196–0.204) | **111 mA** (108–115) | **111 mA** (108–115) |
 
-The panel's spec (p.6) gives IL = 140 mA typ. So both boards run the
-backlight at about 80 % of its rated current. That is safe, but dimmer
-than rated. For 140 mA, R95 ‖ R96 would have to be about 1.43 Ω, for
-example two 2.87 Ω in parallel (≈ 139 mA). That is a board change, not
-part of this case; it is calculated, not tested.
+That is below the panel's rated LED current (panel spec, supplied privately),
+so the backlight is safe but dimmer than rated. Raising it means changing
+R95 ‖ R96 on the board, not part of this case; the numbers are kept outside
+the repo.
 
 On the 3M the boost converter's EN pin is the net LCD_PWR_EN, which is
 the backlight PWM (GPIO3_C5, PWM2_CH2_M3 in the official device tree).

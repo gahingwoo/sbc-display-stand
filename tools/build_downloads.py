@@ -55,6 +55,12 @@ def commit(allow_dirty=False):
 
 def main():
     stamp = commit("--allow-dirty" in sys.argv)  # first: stop before writing anything
+    mf = OUT / "viewer" / "manifest.json"
+    if mf.exists() and "--allow-dirty" not in sys.argv:  # the page and the downloads must name one commit
+        built = json.loads(mf.read_text(encoding="utf-8")).get("build", {}).get("commit")
+        if built != stamp:
+            sys.exit(f"build_downloads: the viewer was built at {built}, HEAD is {stamp}: run tools/build_viewer.py "
+                     "again (after the commit)")
     DL.mkdir(parents=True, exist_ok=True)
     missing = []
     # 1. print pack (built by tools/print_pack.py)

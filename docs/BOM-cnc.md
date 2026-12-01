@@ -48,7 +48,7 @@ takes M2.5 self-tapping screws (pilot `SELF_TAP_HOLE` = 2.2, pick it with
 
 | Item | Qty | Note |
 |---|---|---|
-| Display: JD-10054-V1-6pin (cover glass + touch + LCM) | 1 | see README Display |
+| Display: 10.1" MIPI-DSI touch module (cover glass + touch + LCM) | 1 | see README Display |
 | Board: taishanpi_3m (params.BOARD; also supported: raspberry_pi_5, taishanpi_1m, driver_board) | 1 | one at a time |
 | VHB-type compliant tape for the glass | – | ADHESIVE_T TODO; see thermal note |
 

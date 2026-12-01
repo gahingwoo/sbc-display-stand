@@ -12,14 +12,14 @@ clear message instead of silently using a made-up number.
 """
 
 # ---------------------------------------------------------------------------
-# Display: touch module JD-10054-V1-6pin (Easy Touch, 2024-07-17) =
-#          cover lens + touch sensor fully laminated onto LCM CC10128007-31C
+# Display: 10.1" touch module = cover lens + touch sensor fully laminated
+#          onto the LCM (vendor documents supplied privately, not in the repo)
 # ---------------------------------------------------------------------------
 # Sources:
-#   [DWG]  "JD-101054-V6翻盖.dwg", right-hand sheet "JD-10054-V1-6pin"
-#          (the newer sheet; the left sheet "JD-10054-V1" has the same outline).
-#          Positions read from the drawing geometry, not just dimension text.
-#   [SPEC] "Spec CC10128007-31C" V0.0 (2022-09-29), p.4 and p.11 (LCM only).
+#   [DWG]  the touch module's vendor drawing (newer sheet; the older sheet has
+#          the same outline). Positions read from the drawing geometry, not
+#          just dimension text.
+#   [SPEC] the LCM's vendor spec, mechanical pages (p.4 and p.11) only.
 # Frame: FRONT view, landscape (long edge along X), origin at the cover
 # lens's lower-left corner, X right, Y up. The DWG's back view is this
 # mirrored left-right.

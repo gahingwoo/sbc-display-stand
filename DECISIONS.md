@@ -12,7 +12,7 @@ of each section. Numbers come from `export.py` output unless noted.
    in the README to-verify list.
 2. **Display data** — original: spec PDF only, panel 2.6 mm → problem: the
    spec says the backlight is not included, but its p.11 shows one →
-   decision: use the touch-module DWG (JD-10054-V1-6pin), LCM 2.5 mm →
+   decision: use the touch module's vendor drawing, LCM 2.5 mm →
    reason: the DWG's stack 1.1 + 0.2 + 0.55 + 0.175 + 2.5 = 4.525 matches its
    total-thickness callout.
 3. **Display mounting** — original: screw holes in the display → problem:
@@ -278,12 +278,12 @@ of each section. Numbers come from `export.py` output unless noted.
     supplied by VCC_3V3_S3 (3.3 V, on in suspend), net used only by R486 and
     the SoC; Pi: GPIO22. The 1M has no header → FPC5 GPIO0_A5 / GPIO0_C5,
     owner picks → reason: plain GPIO on both 40-pin boards, wake capable.
-55. **One panel for both TaishanPi boards** — question: does VDDIO differ?
-    → finding: the panel spec allows VDDIO 1.7–3.6 V (one part number);
-    3M and 1M both supply 3.3 V and drive RESET from 3.3 V I/O domains →
-    decision: no second panel version, no level shifter → reason: read from
-    the spec and both PCBs (I/O-domain mapping still to confirm in the SoC
-    datasheets).
+55. **One panel for both TaishanPi boards** — question: do the panel's
+    supply and reset levels differ between the boards? → finding: 3M and 1M
+    both supply 3.3 V and drive RESET from 3.3 V I/O domains, which the panel
+    spec allows (one part number) → decision: no second panel version, no
+    level shifter → reason: read from the spec and both PCBs (I/O-domain
+    mapping still to confirm in the SoC datasheets).
 
 ## PoE splitter mount (optional)
 
@@ -630,9 +630,9 @@ of each section. Numbers come from `export.py` output unless noted.
 84. **Datasheet checks** — the open TODOs from 55 and the 1M notes,
     checked against the vendor datasheets and the TaishanPi 3M SDK
     (sources in `~/sbc-display-stand-ref/datasheets/SOURCES.txt`):
-    - backlight: both TaishanPi boards set the LED current to 111 mA
-      (SY7201 V_FB 0.2 V / 3.6 Ω ‖ 3.6 Ω); the panel is rated 140 mA, so it
-      runs about 20 % below rated. Safe, and not a case change; noted;
+    - backlight: both TaishanPi boards set the LED current with SY7201
+      V_FB 0.2 V / 3.6 Ω ‖ 3.6 Ω, below the panel's rated current: safe but
+      dimmer than rated, and not a case change; noted;
     - RESET I/O domains: 1M GPIO3_C1 in VCCIO5 (3.3 V via 0 Ω R30), 3M
       GPIO2_B4 in VCCIO4 (VCC_3V3_S0). Confirmed, so one 3.3 V panel works
       for both boards;
@@ -744,23 +744,14 @@ of each section. Numbers come from `export.py` output unless noted.
     The self-tap test print got one pillar to test at the root. Self-tapping
     screws: one length, 7 off.
 91. **Raspberry Pi in v1: through the driver board; native DSI is a later
-    add-on** (owner, 2026-12-01). Constraints, from the panel spec
-    CC10128007-31C (the file stays out of the repo); 12 V / 140 mA and the
-    31P pin table were already cited here as [SPEC] p.6–7, the other values
-    are the owner's reading of the spec and of the panel's init code:
-    - the panel is a bare OLB module with no backlight driver: the 31P tail
-      brings out LED+ / LED- directly, about 12 V at 140 mA, constant current;
-    - 800 x 1280, native portrait: landscape use needs a software rotation;
-    - MIPI DSI, 4 lanes, driver IC ILI9881C, about 430 Mbps per lane by the
-      timing in the init code;
-    - VDD 3.3 V, 160 mA max; VDDIO comes in 1.8 V and 3.3 V versions, and
-      RESET follows VDDIO;
-    - the Raspberry Pi 5's DSI ports are 22P 0.5 mm with DSI, I2C and 3.3 V
-      only: no backlight supply and no reset, so this panel cannot plug into
-      a Pi directly.
-    Why not another panel: one panel for every board. Why the driver board
-    for v1: it does not hold up the first print. Only the constraints are
-    recorded here, not an adapter circuit.
+    add-on** (owner, 2026-12-01) — the panel is a bare module without a
+    backlight driver: the backlight needs an external constant-current
+    driver. The Raspberry Pi 5's DSI port provides neither backlight supply
+    nor reset, so in v1 the Pi needs the driver board. Why not another panel:
+    one panel for every board. Why the driver board for v1: it does not hold
+    up the first print. The panel's spec was supplied privately: its model
+    and electrical figures are kept outside the repo
+    (`~/sbc-display-stand-ref/panel/`), and no adapter circuit is recorded.
 92. **No DSI adapter mount on the v1 back plate** (owner, 2026-12-01) —
     proposal: a ~35 x 25 mount with two printed bosses near the display's
     FFC exits, a 22P FFC channel to the Pi's DSI port and a channel for

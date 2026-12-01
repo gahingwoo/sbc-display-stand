@@ -13,8 +13,8 @@ four printed bosses, and:
 - **USB-C, one cable**: video over DisplayPort Alt Mode, touch over USB 2.0, and power (USB PD
   or 5 V).
 - **mini HDMI** as a second video input (power then over USB-C).
-- Converts the video to **MIPI DSI, 4 lanes, 800 × 1280** for the panel (ILI9881C, init code from
-  the panel vendor). Lontium-type bridges do this; check each datasheet for DSI-out at this
+- Converts the video to **MIPI DSI** for the panel (resolution, lanes and init code from the
+  panel vendor, held privately). Lontium-type bridges do this; check each datasheet for DSI-out at this
   resolution:
   - LT7911D: Type-C / DP to MIPI;
   - LT6911C / LT6911UXC: HDMI to MIPI.
@@ -23,8 +23,8 @@ four printed bosses, and:
 - **BL_EN input** (pad `TP_BL_EN`): backlight enable, 3.3 V logic, active high, with a pull-up
   so the backlight is on when nothing drives it. Optional: an external switch can pull it
   low; nothing in the case connects to it.
-- Backlight supply: the panel LED string is 12 V typ. at 140 mA ([SPEC] p.6). It needs a
-  boost LED driver, dimmable, enabled by BL_EN.
+- Backlight supply: the panel is a bare module without a backlight driver. It needs an external
+  constant-current (boost) LED driver, dimmable, enabled by BL_EN.
 
 ## Fixed by the case
 
@@ -45,8 +45,8 @@ four printed bosses, and:
 
 - **DSI**: 31-pin, 0.3 mm pitch, lower contact, ≤ 1.0 mm tall (e.g. AFE03-S31FMA-1H). It goes on
   the **bottom side**, centred at **(12.35, 53.52)** like TaishanPi FPC2,
-  with the FFC entering from **+Y** (from the stand side). The pin-out follows the panel spec
-  (p.6–7). The 9.6 mm FFC from the LCM slot clears the nearest boss by 1.11 mm, which
+  with the FFC entering from **+Y** (from the stand side). The pin-out is the TaishanPi 3M FPC2's
+  (= the panel's). The 9.6 mm FFC from the LCM slot clears the nearest boss by 1.11 mm, which
   is tight: confirm at assembly.
 - **Touch**: 6-pin, 0.5 mm pitch, ≤ 2.0 mm tall (e.g. AFC01-S06FCC-00). It goes on the **bottom
   side**, centred at **(3.09, 28.38)** like TaishanPi FPC3, with the
@@ -76,16 +76,16 @@ Allowed receptacle centre positions (mm along the edge, board coords, 1 mm grid)
 | usb_c | +y: long edge y = 56 -> towards the stand / VESA (left) | top | 15–19, 75–80 | standing: stand (33); hole keep-out (61.5, 52.5) (16) |
 | usb_c | +x: short edge x = 85 -> down (table) | bottom | **none** | flat: back_plate (47); outside the board (10) |
 | usb_c | +x: short edge x = 85 -> down (table) | top | 13–43 | flat: back_plate (16); outside the board (10) |
-| usb_c | -x: short edge x = 0 -> up (top of the case) | bottom | 15–19, 38–41 | J_TOUCH connector (16); outside the board (10) |
-| usb_c | -x: short edge x = 0 -> up (top of the case) | top | 15–41 | outside the board (10); hole keep-out (3.5, 3.5) (7) |
+| usb_c | -x: short edge x = 0 -> up (top of the case) | bottom | 15–19 | J_TOUCH connector (16); outside the board (10) |
+| usb_c | -x: short edge x = 0 -> up (top of the case) | top | 15–37 | outside the board (10); flat: back_plate (10) |
 | mini_hdmi | -y: long edge y = 0 -> case outer edge (right) | bottom | **none** | flat: rib, back_plate (49); hole keep-out (61.5, 3.5) (18) |
 | mini_hdmi | -y: long edge y = 0 -> case outer edge (right) | top | 30–49 | flat: back_plate (29); hole keep-out (61.5, 3.5) (18) |
 | mini_hdmi | +y: long edge y = 56 -> towards the stand / VESA (left) | bottom | **none** | flat: VESA seat (31); hole keep-out (61.5, 52.5) (18) |
 | mini_hdmi | +y: long edge y = 56 -> towards the stand / VESA (left) | top | 15–19, 76–79 | standing: stand (34); hole keep-out (61.5, 52.5) (18) |
 | mini_hdmi | +x: short edge x = 85 -> down (table) | bottom | **none** | flat: back_plate (45); outside the board (12) |
 | mini_hdmi | +x: short edge x = 85 -> down (table) | top | 13–43 | flat: back_plate (14); outside the board (12) |
-| mini_hdmi | -x: short edge x = 0 -> up (top of the case) | bottom | 15–18, 38–41 | J_TOUCH connector (18); outside the board (12) |
-| mini_hdmi | -x: short edge x = 0 -> up (top of the case) | top | 15–41 | outside the board (12); hole keep-out (3.5, 3.5) (7) |
+| mini_hdmi | -x: short edge x = 0 -> up (top of the case) | bottom | 15–18 | J_TOUCH connector (18); outside the board (12) |
+| mini_hdmi | -x: short edge x = 0 -> up (top of the case) | top | 15–37 | outside the board (12); flat: back_plate (8) |
 
 ## Recommendation
 
