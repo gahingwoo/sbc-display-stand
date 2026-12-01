@@ -1,6 +1,6 @@
 {
  "date": "2026-12-01",
- "commit": "1190a0a",
+ "commit": "1498d73",
  "files": [
   {
    "name": "sbc-display-stand-print.zip",
@@ -9,7 +9,7 @@
   },
   {
    "name": "sbc-display-stand-step.zip",
-   "bytes": 5742727,
+   "bytes": 5741807,
    "what": "step"
   }
  ],
